@@ -21,7 +21,7 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-11-26)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- `main` is at cache **`lilnux-v15`** and is live: the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
+- `main` is at cache **`lilnux-v16`** (2026-11-28: smaller text bubbles; goal and lock labels fade out 4 s after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
   `js/ck/sprites.js` and `css/ck.css` return 200). Everything below is merged and pushed. Still to check on a real iPhone: door labels vs the HUD, crossfade and shimmer cost.
 - Local feature branches `ck-action`, `ck-chapter1`, `ck-polish`, `ck-hud-buttons`, `ck-craft-floors`,
   `ck-colonel-look`, `cyberpunk-start`, `handoff-2026-11-26` are all merged into `main` (safe to delete). Old remote branches `colonel-kernel-design`,
@@ -170,7 +170,7 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (currently `lilnux-v15` on `main`; the wiring test asserts the number, so update it there too).
+change** (currently `lilnux-v16` on `main`; the wiring test asserts the number, so update it there too).
 
 ## How we work (this PC)
 

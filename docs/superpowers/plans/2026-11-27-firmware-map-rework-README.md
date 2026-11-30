@@ -24,6 +24,8 @@ Branch `ck-firmware-map`, built 2026-11-27 from the design in `docs/superpowers/
 
 **Three new optional friends** (no commands, no tool slots): CMOS in CMOS Cell, Opti in Option ROM, Acpi in ACPI Table. Press E near them; the first talk is 3 to 4 lines and gives 5 XP, later talks are a one-line toast. Saved in `state.friends` (older saves load with `[]`). The sprites are original pixel art in `sprites.js`.
 
+**Playtest follow-up (2026-11-28, cache v16).** "The text bubbles are too large and overcrowd the screen; persistent bubbles when entering a room should fade in and out." The room banner, door labels and Pip's toasts are smaller (banner title .8rem and blurb .7rem, max 320 px wide; labels .66rem; toasts .82rem in a 380 px column). The goal and lock labels no longer stay up: they fade in on entering a room (or when a door changes), fade out after 4 s (`SIGN_FRESH_MS` in `ui.js`), and fade back in when the Colonel walks up to that door. The gold goal bar in the canvas stays, so the way on is still marked after the label goes.
+
 ## My calls (check these)
 
 - Pip is not a goal after `kill`: he teaches `trap` and `echo` on the way, so pointing at his room again would be wrong.

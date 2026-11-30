@@ -787,6 +787,11 @@ const tests = {
     assert.match(goal.text, /echo the switch/);
     const hidden = await pg.evaluate(() => getComputedStyle(document.querySelector('.ck-sign.s-w')).opacity);
     assert.equal(Number(hidden), 0, 'a far door shows no name');
+    const goalOp = () => pg.evaluate(() => Number(getComputedStyle(document.querySelector('.ck-sign.goal')).opacity));
+    await wait(4900);
+    assert.equal(await goalOp(), 0, 'the goal label fades out after entering');
+    await place(pg, 440, 136); await wait(800);
+    assert.equal(await goalOp(), 1, 'and fades back in at its door');
     assert.deepEqual(pg.errs, []);
   },
   async 'signposting: a sealed room explains itself, names fade in near a door, and the chip clears with the room'(b) {
