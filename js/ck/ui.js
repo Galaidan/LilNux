@@ -36,7 +36,8 @@
     // A name banner on entering a room, and a label at each door: the way to the goal is gold and always shown, a shut door
     // wears a lock chip saying why, and the other doors name where they lead when the Colonel is close.
     const signsEl = $('.ck-signs'); const nameEl = document.createElement('div');
-    let signLabels = {}; let signList = []; let bannerTimer = 0; let bannerOut = 0; let topAt = 0; let topPx = 0;
+    let signLabels = {}; let signList = []; let bannerTimer = 0; let bannerOut = 0; let topAt = 0; let topPx = 0; let freshTimer = 0;
+    const SIGN_FRESH_MS = 4000; // goal and lock labels stay up this long after entering a room or a door change
     const SIGN_IN = { n: [0, 26], s: [0, -26], w: [30, 0], e: [-30, 0] };
     ui.signs = {
       room(info) { // { name, blurb, note }: a banner card that stacks with the toasts, so nothing overlaps it
@@ -49,6 +50,7 @@
       doors(doors) {
         for (const l of Object.values(signLabels)) l.el.remove();
         signLabels = {}; signList = [];
+        signsEl.classList.add('fresh'); clearTimeout(freshTimer); freshTimer = setTimeout(() => signsEl.classList.remove('fresh'), SIGN_FRESH_MS);
         for (const side of Object.keys(doors)) {
           const d = doors[side]; if (d.kind === 'wall') continue;
           const el = document.createElement('div');
