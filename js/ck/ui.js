@@ -38,18 +38,25 @@
     const signsEl = $('.ck-signs'); const nameEl = document.createElement('div');
     let signLabels = {}; let signList = []; let bannerTimer = 0; let bannerOut = 0; let topAt = 0; let topPx = 0; let freshTimer = 0;
     const SIGN_FRESH_MS = 4000; // goal and lock labels stay up this long after entering a room or a door change
+    const SIGN_AFTER_BANNER_MS = 2500; // ...or this long after the room banner fades, whichever is later
+    let blockers = []; // screen boxes labels must not sit under: Pip's bubbles, the room banner, the touch buttons
     const SIGN_IN = { n: [0, 26], s: [0, -26], w: [30, 0], e: [-30, 0] };
     ui.signs = {
       room(info) { // { name, blurb, note }: a banner card that stacks with the toasts, so nothing overlaps it
         clearTimeout(bannerOut); if (nameEl.isConnected) nameEl.remove();
         nameEl.innerHTML = `<b>${esc(info.name)}</b>${info.blurb ? `<span>${esc(info.blurb)}</span>` : ''}${info.note ? `<span class="note">${esc(info.note)}</span>` : ''}`;
-        nameEl.className = 'ck-roomname'; $('.ck-toasts').prepend(nameEl); void nameEl.offsetWidth; nameEl.classList.add('show');
-        clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { nameEl.classList.remove('show'); bannerOut = setTimeout(() => nameEl.remove(), 500); }, 3600);
+        nameEl.className = 'ck-roomname'; $('.ck-toasts').prepend(nameEl); topAt = 0; void nameEl.offsetWidth; nameEl.classList.add('show');
+        clearTimeout(bannerTimer); bannerTimer = setTimeout(() => {
+          nameEl.classList.remove('show'); bannerOut = setTimeout(() => nameEl.remove(), 500);
+          // labels the banner was covering get their own moment once it goes
+          if (signsEl.classList.contains('fresh')) { clearTimeout(freshTimer); freshTimer = setTimeout(() => signsEl.classList.remove('fresh'), SIGN_AFTER_BANNER_MS); }
+        }, 3600);
       },
       // doors: { side: { name, reason, goal, kind, cx, cy } } with the door centre in room pixels
       doors(doors) {
         for (const l of Object.values(signLabels)) l.el.remove();
         signLabels = {}; signList = [];
+        topAt = 0; // re-measure blockers and label sizes on the next frame
         signsEl.classList.add('fresh'); clearTimeout(freshTimer); freshTimer = setTimeout(() => signsEl.classList.remove('fresh'), SIGN_FRESH_MS);
         for (const side of Object.keys(doors)) {
           const d = doors[side]; if (d.kind === 'wall') continue;
@@ -68,6 +75,10 @@
         if (now - topAt > 400) { // measured a couple of times a second, not every frame (layout reads are costly on phones)
           topAt = now; const act = rootEl.querySelector('.ck-act'); const ar = act && !act.hidden ? act.getBoundingClientRect() : null; const rr = rootEl.getBoundingClientRect();
           topPx = Math.max((parseFloat(rootEl.style.getPropertyValue('--hud-h')) || 54), ar ? ar.bottom - rr.top : 0) + 10; // labels never sit under the top HUD or the tool chips
+          blockers = [...document.querySelectorAll('.ck-toasts > :not(.out), .ck-tbtn')].filter((e) => e.offsetParent !== null).map((e) => {
+            const r = e.getBoundingClientRect(); return { l: r.left - rr.left - 4, t: r.top - rr.top - 4, r: r.right - rr.left + 4, b: r.bottom - rr.top + 4 };
+          });
+          for (const l of signList) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
         }
         const top = topPx;
         for (const l of signList) {
@@ -79,6 +90,10 @@
           if (show !== l.shown) { l.shown = show; l.el.classList.toggle('off', !show); }
           const x = Math.round(Math.max(6, Math.min(view.cssW - 6, px))); const y = Math.round(Math.max(top, Math.min(view.cssH - 6, py)));
           if (x !== l.x || y !== l.y) { l.x = x; l.y = y; l.el.style.transform = `translate(${x}px,${y}px)`; }
+          // hidden outright (no fade) while it would sit under a bubble or a touch button; it comes back when that moves away
+          const w = l.w || 0; const hh = l.h || 0; const lx = l.side === 'w' ? x : l.side === 'e' ? x - w : x - w / 2; const ty = y - hh / 2;
+          const blocked = blockers.some((k) => lx < k.r && lx + w > k.l && ty < k.b && ty + hh > k.t);
+          if (blocked !== l.blocked) { l.blocked = blocked; l.el.classList.toggle('blocked', blocked); }
           const near = Math.hypot(P.x - l.cx, P.y - l.cy) < 56;
           if (near !== l.near) { l.near = near; l.el.classList.toggle('near', near); }
         }
@@ -368,7 +383,7 @@
     ui.toast = function (html) {
       record('toast', '', html);
       const t = document.createElement('div'); t.className = 'ck-toast'; t.innerHTML = html;
-      $('.ck-toasts').appendChild(t);
+      $('.ck-toasts').appendChild(t); topAt = 0; // door labels re-check what the new bubble covers
       setTimeout(() => t.classList.add('out'), 3000); setTimeout(() => t.remove(), 3500);
     };
     ui.banner = function (title, subtitle, ms) {

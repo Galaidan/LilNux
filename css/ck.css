@@ -121,6 +121,8 @@ body.ck-open { overflow: hidden; }
 .ck-toasts { position: absolute; top: calc(var(--hud-h, 54px) + 52px); left: 50%; transform: translateX(-50%); display: grid; gap: 6px; width: min(380px, calc(100vw - 24px)); z-index: 6; justify-items: center; }
 .ck-toast { padding: 6px 11px; border-radius: 12px; font-size: .82rem; line-height: 1.3; background: var(--glass-2); border: 1px solid var(--c-mint); box-shadow: 0 0 20px rgba(109, 255, 176, .25); animation: ck-pop .2s ease-out; transition: opacity .4s; }
 .ck-toast.out { opacity: 0; }
+/* On touch screens the bubble column stays between the touch buttons (the cluster reaches 204 px in from the right) */
+@media (pointer: coarse) { .ck-toasts { width: max(240px, min(380px, calc(100vw - 424px))); } }
 .ck-banner { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: radial-gradient(circle, rgba(10, 14, 40, .7), rgba(2, 4, 14, .85)); z-index: 7; animation: ck-pop .3s ease-out; cursor: pointer; padding: 16px; }
 .ck-banner small { font-size: 12px; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; color: var(--c-cyan); }
 .ck-banner h1 { margin: 6px 0 0; font-size: clamp(28px, 7vw, 56px); letter-spacing: .06em; background: linear-gradient(90deg, var(--c-cyan), var(--c-magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 30px rgba(56, 242, 255, .25); }
@@ -292,3 +294,4 @@ body.ck-open { overflow: hidden; }
 .ck-roomname .note { color: #ffe9a8; font-weight: 700; }
 
 .ck-sign.off { display: none; }
+.ck-sign.blocked { visibility: hidden; transition: none; }

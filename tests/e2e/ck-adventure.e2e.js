@@ -788,8 +788,10 @@ const tests = {
     const hidden = await pg.evaluate(() => getComputedStyle(document.querySelector('.ck-sign.s-w')).opacity);
     assert.equal(Number(hidden), 0, 'a far door shows no name');
     const goalOp = () => pg.evaluate(() => Number(getComputedStyle(document.querySelector('.ck-sign.goal')).opacity));
-    await wait(4900);
-    assert.equal(await goalOp(), 0, 'the goal label fades out after entering');
+    await wait(4300);
+    assert.equal(await goalOp(), 1, 'the goal label is still up for a while after the banner goes');
+    await wait(2600);
+    assert.equal(await goalOp(), 0, 'then it fades out');
     await place(pg, 440, 136); await wait(800);
     assert.equal(await goalOp(), 1, 'and fades back in at its door');
     assert.deepEqual(pg.errs, []);
@@ -835,21 +837,27 @@ const tests = {
     assert.equal(p.target, 1); assert.ok(p.k > 0.99, 'the power came on');
     assert.deepEqual(pg.errs, []);
   },
-  async 'signposting: door labels stay clear of the HUD and the tool chips, and the north door stays labelled'(b) {
+  async 'signposting: door labels stay clear of the HUD, bubbles and touch buttons, and the north door stays labelled'(b) {
     for (const vp of [{ width: 844, height: 390, deviceScaleFactor: 3, hasTouch: true }, { width: 667, height: 375, deviceScaleFactor: 2, hasTouch: true }, { width: 1280, height: 720, deviceScaleFactor: 1 }]) {
       const pg = await openWith(b, { node: 'f3', explored: { firmware: FW_SEEN }, ...learnedFw }, null, { viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.deviceScaleFactor, hasTouch: vp.hasTouch });
       await settle(pg); await walk(pg, 'e', 'f5'); await settle(pg); await wait(600);
-      const r = await pg.evaluate(() => {
+      const check = () => pg.evaluate(() => {
         const rect = (e) => e.getBoundingClientRect();
-        const boxes = [...document.querySelectorAll('.ck-hud > *, .ck-act > *')].filter((e) => e.offsetParent !== null).map(rect);
-        const signs = [...document.querySelectorAll('.ck-sign:not(.off)')].filter((e) => Number(getComputedStyle(e).opacity) > 0).map((e) => ({ cls: e.className, r: rect(e) }));
+        const seen = (e) => getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.05;
+        const boxes = [...document.querySelectorAll('.ck-hud > *, .ck-act > *, .ck-toasts > *, .ck-tbtn')].filter((e) => e.offsetParent !== null && seen(e)).map(rect);
+        const signs = [...document.querySelectorAll('.ck-sign:not(.off)')].filter(seen).map((e) => ({ cls: e.className, r: rect(e) }));
         const hit = [];
         for (const s2 of signs) for (const bx of boxes) if (s2.r.left < bx.right && s2.r.right > bx.left && s2.r.top < bx.bottom && s2.r.bottom > bx.top) hit.push(s2.cls);
+        const btns = [...document.querySelectorAll('.ck-tbtn')].filter((e) => e.offsetParent !== null).map(rect);
+        for (const t of [...document.querySelectorAll('.ck-toasts > *')].filter(seen).map(rect)) for (const bx of btns) if (t.left < bx.right && t.right > bx.left && t.top < bx.bottom && t.bottom > bx.top) hit.push('bubble ' + JSON.stringify([t.left, t.top, t.right, t.bottom].map(Math.round)) + ' over button ' + JSON.stringify([bx.left, bx.top, bx.right, bx.bottom].map(Math.round)));
         const north = document.querySelector('.ck-sign.s-n');
-        return { hit, northShown: !!north && !north.classList.contains('off') && Number(getComputedStyle(north).opacity) > 0, count: signs.length };
+        return { coarse: matchMedia('(pointer: coarse)').matches, hit, northShown: !!north && !north.classList.contains('off') && seen(north), count: signs.length };
       });
-      assert.deepEqual(r.hit, [], `${vp.width}px: labels overlap the HUD`);
-      assert.ok(r.northShown, `${vp.width}px: the sealed north door shows its chip`);
+      let r = await check();
+      assert.deepEqual(r.hit, [], `${vp.width}px: on entry, labels overlap the HUD, a bubble or a touch button ${JSON.stringify(r.hit)} coarse=${r.coarse}`);
+      await wait(3800); r = await check();
+      assert.deepEqual(r.hit, [], `${vp.width}px: labels overlap the HUD, a bubble or a touch button`);
+      assert.ok(r.northShown, `${vp.width}px: once the banner goes, the sealed north door shows its chip`);
     }
   },
   async 'signposting: labels are hidden while the circuit puzzle is open'(b) {

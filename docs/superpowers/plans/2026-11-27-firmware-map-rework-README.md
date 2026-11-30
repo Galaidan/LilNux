@@ -33,6 +33,11 @@ Branch `ck-firmware-map`, built 2026-11-27 from the design in `docs/superpowers/
   - The CMOS Cell banner with the friend note is 3 lines (79 px tall at 320 px wide).
   - At the east door, the goal label is drawn over the flashlight touch button. Labels ignore taps, so the button still works.
   - The e2e overlap test only checks the HUD and tool chips, not the toasts or the touch buttons, which is why these got through.
+- Fixed in v17 (2026-11-30):
+  - A door label is hidden outright while it would sit under the banner, one of Pip's bubbles or a touch button, and comes back once that moves away. Blocker boxes are measured about every 400 ms, and immediately when a banner, bubble or room appears.
+  - When the room banner fades, labels still due to fade get another 2.5 s (`SIGN_AFTER_BANNER_MS`), so a label the banner covered is seen.
+  - On touch screens the bubble column narrows to stay between the touch buttons: `max(240px, min(380px, 100vw - 424px))`.
+  - The e2e overlap test now checks labels against bubbles and touch buttons, and bubbles against touch buttons, both on entry and after the banner goes.
 - Frame rate is not known. WebKit on Windows draws in software and gave 6 to 23 fps; the same profile in Chromium gave 60 fps. A real iPhone draws the canvas on the GPU, so neither number stands in for it.
 
 ## My calls (check these)
