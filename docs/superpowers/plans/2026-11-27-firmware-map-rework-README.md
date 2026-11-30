@@ -26,6 +26,15 @@ Branch `ck-firmware-map`, built 2026-11-27 from the design in `docs/superpowers/
 
 **Playtest follow-up (2026-11-28, cache v16).** "The text bubbles are too large and overcrowd the screen; persistent bubbles when entering a room should fade in and out." The room banner, door labels and Pip's toasts are smaller (banner title .8rem and blurb .7rem, max 320 px wide; labels .66rem; toasts .82rem in a 380 px column). The goal and lock labels no longer stay up: they fade in on entering a room (or when a door changes), fade out after 4 s (`SIGN_FRESH_MS` in `ui.js`), and fade back in when the Colonel walks up to that door. The gold goal bar in the canvas stays, so the way on is still marked after the label goes.
 
+**Emulated iPhone check (2026-11-30, live site at v16).** This was Playwright WebKit (Safari's engine family) with the iPhone SE 3rd gen, iPhone 15 and iPhone 16 Pro Max landscape profiles, testing Power Rail, RAM Bank and CMOS Cell. It is emulation, not a real phone.
+- Passed: no page errors; nothing touches the top HUD; every goal and lock label fades out 4 s after entering a room (0% of the screen covered afterwards) and comes back at its door.
+- Found:
+  - On entry, the north door labels sit under the room banner, and a side chip can sit under Pip's toast. This affected 6 of 9 checks.
+  - The CMOS Cell banner with the friend note is 3 lines (79 px tall at 320 px wide).
+  - At the east door, the goal label is drawn over the flashlight touch button. Labels ignore taps, so the button still works.
+  - The e2e overlap test only checks the HUD and tool chips, not the toasts or the touch buttons, which is why these got through.
+- Frame rate is not known. WebKit on Windows draws in software and gave 6 to 23 fps; the same profile in Chromium gave 60 fps. A real iPhone draws the canvas on the GPU, so neither number stands in for it.
+
 ## My calls (check these)
 
 - Pip is not a goal after `kill`: he teaches `trap` and `echo` on the way, so pointing at his room again would be wrong.
