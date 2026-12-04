@@ -47,7 +47,7 @@
   const SKILLS = {
     kill: {
       id: 'kill', cmd: 'kill', name: 'Kill Strike', icon: '⚔️', teacher: 'pip', move: true, learnTest: /^kill\s+(-l|(-s\s+\S+\s+|-\S+\s+)?\d+)$/,
-      blurb: 'Melee combo. Each hit cools your heat a little.',
+      blurb: 'Three-strike combo: keep tapping, and the third hit is a wide finisher. Each hit cools your heat a little.',
       real: '`kill` sends a signal to a process. By default it’s SIGTERM, which asks it to quit politely; `kill -9` sends SIGKILL, which the process can’t catch or ignore.',
       example: 'kill -l', term: killTerm,
       upgrade: { id: 'kill-9', cmd: 'kill -9', cost: 50, needs: 'cpu', blurb: 'hold to charge a heavy strike nothing can catch' },

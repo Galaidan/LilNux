@@ -72,12 +72,17 @@
         case 'reveal': scans.push({ x: P.x, y: P.y - 8, life: 0.6, max: 0.6 }); break;
         case 'dash': hexes.push({ x: P.x, y: P.y - 12, r0: 9, r1: 22, life: 0.22, max: 0.22, color: COL.cyan }); break;
         case 'shield-block': hexes.push({ x: ev.x, y: ev.y, r0: 3, r1: 12, life: 0.2, max: 0.2, color: COL.cyan }); burst(ev.x, ev.y, COL.cyan, 6, 60, true); break;
-        case 'swing': arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life: 0.1, combo: P.combo }); break;
+        case 'swing': { // strikes 1 and 2 sweep opposite ways; 3, the finisher, is a wide magenta crescent with a kick
+          const c = ev.combo || P.combo; const fin = c === 3; const life = fin ? 0.16 : 0.1;
+          arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life, max: life, combo: c, sweep: c === 1 ? 1 : c === 2 ? -1 : 0, big: fin, wide: fin });
+          if (fin) { rings.push({ x: P.x + P.face.x * 18, y: P.y - 10 + P.face.y * 18, r0: 6, r1: 26, life: 0.2, max: 0.2, color: COL.magenta }); shake(); }
+          break;
+        }
         case 'echo': burst(P.x + P.face.x * 8, P.y - 10 + P.face.y * 8, COL.cyan, 3, 40); break;
         case 'overheat': burst(P.x, P.y - 20, COL.amber, 10, 50); break;
         case 'clear': rings.push({ x: P.x, y: P.y - 10, r0: 10, r1: 260, life: 0.8, max: 0.8, color: COL.mint }); break;
         case 'lock': rings.push({ x: ev.x, y: ev.y - 8, r0: 22, r1: 10, life: 0.2, max: 0.2, color: COL.magenta }); break;
-        case 'heavy': arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life: 0.16, combo: 3, big: true }); hitstop = Math.max(hitstop, 0.07); shake(); break;
+        case 'heavy': arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life: 0.16, max: 0.16, combo: 3, big: true }); hitstop = Math.max(hitstop, 0.07); shake(); break;
         case 'charge': rings.push({ x: P.x, y: P.y - 12, r0: 16, r1: 6, life: 0.25, max: 0.25, color: COL.gold }); break;
         case 'break': burst(ev.x, ev.y, COL.magenta, 14, 80); burst(ev.x, ev.y, COL.white, 5, 50); shake(); break;
         case 'switch': rings.push({ x: ev.x, y: ev.y, r0: 4, r1: 20, life: 0.35, max: 0.35, color: COL.mint }); break;
@@ -486,12 +491,14 @@
 
     function drawEffects(g) {
       for (const a of arcs) { // a crescent, like the sweep of a curved blade: thick in the middle, thin at the ends
-        const al = Math.max(0, a.life / 0.1); const w = a.combo === 3 ? 3 : 2; const R = a.big ? 30 : 26;
-        const strokes = [[R, 0.9, w], [R - 2, 0.55, w], [R - 4, 0.25, w - 1]];
+        const mx = a.max || 0.1; const al = Math.max(0, a.life / mx); const w = a.combo === 3 ? 3 : 2; const R = a.big ? 30 : 26;
+        const sp = a.wide ? 1.25 : 1; const strokes = [[R, 0.9 * sp, w], [R - 2, 0.55 * sp, w], [R - 4, 0.25 * sp, w - 1]];
+        // the blade sweeps across the arc over the swing's life (still under reduced motion: drawn at the middle)
+        const dir = a.dir + (reduced() ? 0 : (a.sweep || 0) * (1 - al - 0.5) * 0.9);
         g.globalAlpha = al * 0.55; g.strokeStyle = A.cliff2;
-        for (const [r, span, lw] of strokes) { g.lineWidth = lw + 2; g.beginPath(); g.arc(a.x, a.y, r, a.dir - span, a.dir + span); g.stroke(); }
+        for (const [r, span, lw] of strokes) { g.lineWidth = lw + 2; g.beginPath(); g.arc(a.x, a.y, r, dir - span, dir + span); g.stroke(); }
         g.globalAlpha = al; g.strokeStyle = a.combo === 3 ? COL.magenta : COL.white;
-        for (const [r, span, lw] of strokes) { g.lineWidth = lw; g.beginPath(); g.arc(a.x, a.y, r, a.dir - span, a.dir + span); g.stroke(); }
+        for (const [r, span, lw] of strokes) { g.lineWidth = lw; g.beginPath(); g.arc(a.x, a.y, r, dir - span, dir + span); g.stroke(); }
       }
       for (const r of rings) {
         const k = 1 - r.life / r.max; const rad = r.r0 + (r.r1 - r.r0) * k; const al = Math.max(0, r.life / r.max);

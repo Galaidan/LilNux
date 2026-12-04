@@ -382,3 +382,41 @@ test('dash grace lasts DASH_GRACE, then hits land again', () => {
   assert.equal(P.stability, 92);
   assert.ok(T.DASH_GRACE >= 0.1 && T.DASH_GRACE <= 0.2);
 });
+
+// ---- the three-strike `kill` combo -------------------------------------------------------------------
+const swings = (s) => s.events.splice(0).filter((e) => e.type === 'swing').map((e) => e.combo);
+test('combo: a press during a swing is queued, so mashing gives strikes 1, 2, 3 back to back', () => {
+  const s = mk(); freeze(s);
+  press(s, { kill: true }); run(s, 0.08); press(s, { kill: true }); // second press lands mid-swing
+  assert.deepEqual(swings(s), [1], 'the queued press waits for the swing to finish');
+  run(s, 0.2);
+  assert.deepEqual(swings(s), [2], 'then fires straight away as strike 2');
+  run(s, 0.05); press(s, { kill: true }); run(s, 0.25);
+  assert.deepEqual(swings(s), [3], 'and the third is the finisher');
+});
+test('combo: only one press is queued, and the chain resets after a pause', () => {
+  const s = mk(); freeze(s);
+  press(s, { kill: true }); press(s, { kill: true }); press(s, { kill: true }); run(s, 0.6);
+  assert.deepEqual(swings(s), [1, 2], 'three presses during one swing queue one strike, not two');
+  run(s, 1); press(s, { kill: true });
+  assert.deepEqual(swings(s), [1], 'after a pause the chain starts over');
+});
+test('combo: a dash cancels a queued strike', () => {
+  const s = mk(); freeze(s);
+  press(s, { kill: true }); run(s, 0.05); press(s, { kill: true }); press(s, { dash: true }); run(s, 0.6);
+  assert.deepEqual(swings(s), [1]);
+});
+test('combo: the finisher reaches wider and farther, hits harder and knocks back further', () => {
+  const s = mk(); freeze(s); const e = s.enemies[0]; e.revealedUntil = 999; e.hp = 999;
+  const P = s.player;
+  // straight above (open floor), just past a normal strike's reach but inside the finisher's
+  const far = T.KILL_RANGE + e.r + 3;
+  assert.ok(T.KILL3_RANGE + e.r >= far && T.KILL3_ARC_DEG > T.KILL_ARC_DEG && T.KILL3_KNOCK > T.KNOCK);
+  e.x = P.x; e.y = P.y - 15; press(s, { kill: true, ay: -1 }); run(s, 0.25); // strike 1
+  e.x = P.x; e.y = P.y - 15; press(s, { kill: true, ay: -1 }); run(s, 0.25); // strike 2
+  e.x = P.x; e.y = P.y - far; const hp = e.hp; const y0 = e.y;
+  press(s, { kill: true, ay: -1 });                                   // strike 3 (aimed up) from the same spot
+  assert.equal(hp - e.hp, Math.round(T.KILL_DMG * 1.5), 'finisher damage');
+  assert.ok(y0 - e.y >= T.KILL3_KNOCK - 0.5, `knocked ${y0 - e.y}`);
+  assert.equal(s.events.filter((x) => x.type === 'swing').pop().combo, 3);
+});
