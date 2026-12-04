@@ -134,7 +134,7 @@
   // Attack poses: the arm thrusts out with a bright `kill` energy edge (the swing arc is drawn by the scene).
   // His sword: a curved, single-edged blade that widens toward the tip (scimitar) on a gold guard with a
   // knuckle bow (sabre). W/w blade, c the glowing cutting edge on the outer curve, y/G gold, b grip, L hand.
-  const attackSide = patch(side0, 19, 11, [ // held out front, curving up
+  const SIDE1 = [ // held out front, curving up
     '...........k.',
     '..........kWk',
     '.........kWck',
@@ -147,8 +147,9 @@
     'kLGkkyk......',
     '.kGGGGk......',
     '..kkkk.......',
-  ]);
-  const attackDown = patch(down0, 23, 17, [ // swept out to his side, curving down
+  ];
+  const attackSide = patch(side0, 19, 11, SIDE1);
+  const DOWN1 = [ // swept out to his side, curving down
     '.kk......',
     'kyykkk...',
     'kbyWWWkk.',
@@ -157,8 +158,9 @@
     '..k..kkcW',
     '.......kc',
     '........k',
-  ]);
-  const attackUp = patch(up0, 23, 1, [ // raised overhead, curving forward
+  ];
+  const attackDown = patch(down0, 23, 17, DOWN1);
+  const UP1 = [ // raised overhead, curving forward
     '......k.',
     '.....kWk',
     '....kWck',
@@ -172,7 +174,28 @@
     '..kLk...',
     '.kSSk...',
     'kSSk....',
+  ];
+  const attackUp = patch(up0, 23, 1, UP1);
+  // Combo poses. Strike 2 is a backhand: the blade comes through low and forward (side) or crosses to his
+  // other side (front and back views, the strike-1 blade mirrored). Strike 3, the finisher, is the strike-1
+  // pose with the cutting edge burning magenta instead of cyan.
+  const mirror = (lines) => lines.map((l) => l.split('').reverse().join(''));
+  const hot = (lines) => lines.map((l) => l.replace(/c/g, 'm'));
+  const attackSide2 = patch(side0, 19, 19, [ // swept low and forward, curving down
+    'SLbbbyk......',
+    'kLGkkyWk.....',
+    '.kGGGGWWk....',
+    '..kkkkcWWk...',
+    '.....kcWWWk..',
+    '......kccWWk.',
+    '.......kkccWk',
+    '.........kkk.',
   ]);
+  const attackDown2 = patch(down0, 0, 17, mirror(DOWN1));
+  const attackUp2 = patch(up0, 1, 1, mirror(UP1));
+  const attackSide3 = patch(side0, 19, 11, hot(SIDE1));
+  const attackDown3 = patch(down0, 23, 17, hot(DOWN1));
+  const attackUp3 = patch(up0, 23, 1, hot(UP1));
   const dash = patch(side('dash'), 0, 13, ['........', 'ccc.....', '........', '.cccc...', '........', 'cc......']);
 
   // ---- Pip (16x16): one big eye, a little magenta "1" badge ----------------------------------
@@ -428,6 +451,8 @@
     colonel_up_0: { rows: up0 }, colonel_up_1: { rows: back(true) },
     colonel_side_0: { rows: side0 }, colonel_side_1: { rows: side('step') },
     colonel_attack_down: { rows: attackDown }, colonel_attack_up: { rows: attackUp }, colonel_attack_side: { rows: attackSide },
+    colonel_attack_down_2: { rows: attackDown2 }, colonel_attack_up_2: { rows: attackUp2 }, colonel_attack_side_2: { rows: attackSide2 },
+    colonel_attack_down_3: { rows: attackDown3 }, colonel_attack_up_3: { rows: attackUp3 }, colonel_attack_side_3: { rows: attackSide3 },
     colonel_dash: { rows: dash },
     pip: { rows: pip }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
     orb: { rows: orb }, bolt: { rows: bolt },

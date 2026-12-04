@@ -683,6 +683,21 @@ const tests = {
     assert.equal(await pg.evaluate(() => !!document.getElementById('ck-root')), false);
     assert.equal(await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).players[0].ck.node, KEY), 'f3');
   },
+  async 'sword combo: tapping chains three strikes, each with its own swish and pose'(b) {
+    const pg = await openWith(b, Object.assign({ node: 'f3', explored: { firmware: FW_SEEN } }, learnedFw));
+    await settle(pg);
+    const seen = await pg.evaluate(async () => {
+      const m = CK._test.main; const raf = () => new Promise((r) => requestAnimationFrame(() => r()));
+      const key = (type) => window.dispatchEvent(new KeyboardEvent(type, { key: 'j', bubbles: true }));
+      [0, 150, 330].forEach((t) => setTimeout(() => { key('keydown'); setTimeout(() => key('keyup'), 30); }, t));
+      const combos = []; const t0 = performance.now();
+      while (performance.now() - t0 < 1200) { await raf(); const p = m.sim.player; if (p.attackT > 0 && combos[combos.length - 1] !== p.combo) combos.push(p.combo); }
+      return { combos, sounds: m.sounds.filter((k) => /^swing/.test(k)) };
+    });
+    assert.deepEqual(seen.combos, [1, 2, 3]);
+    assert.deepEqual(seen.sounds, ['swing1', 'swing2', 'swing3']);
+    assert.deepEqual(pg.errs, []);
+  },
   async 'sound floor: UI clicks, a pickup blip and a quiet room tone that stops on leave'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f1', prev: 'f0', switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f2', 'f3'] }, cleared: { firmware: ['f1'] } }, learnedFw));
     await settle(pg);

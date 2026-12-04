@@ -226,6 +226,7 @@
         switch (ev.type) {
           case 'hit': case 'kill': case 'break': sound('good'); break;
           case 'hurt': sound('bad'); break;
+          case 'swing': sound('swing' + (ev.combo || 1)); break;
           case 'parry': case 'dash': case 'reveal': case 'switch': sound('pop'); break;
           default: break;
         }

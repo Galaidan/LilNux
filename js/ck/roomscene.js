@@ -169,7 +169,7 @@
       const f = P.face; const side = Math.abs(f.x) > Math.abs(f.y); const dir = side ? 'side' : f.y < 0 ? 'up' : 'down';
       const flip = side && f.x < 0;
       if (P.dashT > 0) return { b: spr.colonel_dash, flip: P.dashDir.x < 0 || (Math.abs(P.dashDir.x) < 0.01 && f.x < 0) };
-      if (P.attackT > 0) return { b: spr['colonel_attack_' + dir], flip };
+      if (P.attackT > 0) return { b: spr['colonel_attack_' + dir + (P.combo === 2 ? '_2' : P.combo === 3 ? '_3' : '')] || spr['colonel_attack_' + dir], flip }; // backhand on 2, hot edge on 3
       const frame = P.moving ? Math.floor(t * 8) % 2 : 0;
       return { b: spr[`colonel_${dir}_${frame}`], flip };
     }
