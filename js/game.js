@@ -90,7 +90,23 @@
     } catch (e) { /* no audio */ }
   }
   const vary = () => 1 + (Math.random() - 0.5) * 0.16; // repeats don't grate
-  const SFX = { click, ambient, good: () => { const v = vary(); tone([[660 * v, 0.12], [880 * v, 0.2]]); }, bad: () => tone([[200, 0.25]]), win: () => tone([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.4]]), pop: () => tone([[520, 0.06]]) };
+  // The Colonel's sword: a band-passed noise swish whose pitch sweeps up (strike 1) or down (strike 2); the
+  // finisher (3) is a longer, lower whoosh with a soft triangle thump under it.
+  function swish(n) {
+    if (!S.sound) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const fin = n === 3; const v = vary(); const t = AC.currentTime; const d = fin ? 0.2 : 0.11;
+      const [f0, f1] = n === 2 ? [2600, 900] : fin ? [500, 1900] : [900, 2600];
+      const src = AC.createBufferSource(); src.buffer = noiseBuffer(d + 0.03, false);
+      const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+      f.frequency.setValueAtTime(f0 * v, t); f.frequency.exponentialRampToValueAtTime(f1 * v, t + d);
+      const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(fin ? 0.2 : 0.12, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      src.connect(f); f.connect(g); g.connect(AC.destination); src.start(t); src.stop(t + d + 0.03);
+      if (fin) tone([[110, 0.14]]);
+    } catch (e) { /* no audio */ }
+  }
+  const SFX = { click, ambient, good: () => { const v = vary(); tone([[660 * v, 0.12], [880 * v, 0.2]]); }, bad: () => tone([[200, 0.25]]), win: () => tone([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.4]]), pop: () => tone([[520, 0.06]]), swing1: () => swish(1), swing2: () => swish(2), swing3: () => swish(3) };
   const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
   function speak(html) {
     if (!canSpeak) return;

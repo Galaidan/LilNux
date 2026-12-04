@@ -39,3 +39,12 @@ test('chapter sprites exist at their sizes and use palette keys only', () => {
   for (const [k, [w, h]] of Object.entries(size)) { const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
   for (const k of Object.keys(S.SET)) P.parse(S.SET[k].rows, S.PALETTE);
 });
+test('combo poses: strike 2 (backhand) and 3 (hot edge) exist for every view and differ from strike 1', () => {
+  const S = globalThis.CK.Sprites;
+  for (const dir of ['down', 'up', 'side']) {
+    const one = S.SET[`colonel_attack_${dir}`].rows; const two = S.SET[`colonel_attack_${dir}_2`].rows; const three = S.SET[`colonel_attack_${dir}_3`].rows;
+    assert.equal(two.length, one.length); assert.equal(three.length, one.length);
+    assert.notDeepEqual(two, one, `${dir}: strike 2 is its own pose`);
+    assert.ok(three.join('').includes('m') && three.join('').split('m').length > one.join('').split('m').length, `${dir}: the finisher's edge burns magenta`);
+  }
+});
