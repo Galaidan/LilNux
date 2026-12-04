@@ -7,7 +7,9 @@
   const TUNING = {
     MOVE: 110, PLAYER_R: 7, IFRAMES_HURT: 0.6, ATTACK_MOVE_MUL: 0.4,
     DASH_DIST: 70, DASH_TIME: 0.15, DASH_CD: 0.35, DASH_GRACE: 0.12, // after a dash, its energy shield lingers this long
-    KILL_DMG: 12, KILL_TIME: 0.22, KILL_CHAIN: 0.4, KILL_RANGE: 30, KILL_LUNGE: 10, KILL_COOL_HEAT: 8, KILL_ARC_DEG: 70, KNOCK: 4,
+    KILL_DMG: 12, KILL_TIME: 0.22, KILL_CHAIN: 0.5,
+    // strike 3 of the `kill` combo: the finisher steps in, reaches wider and farther, and knocks back harder
+    KILL3_TIME: 0.3, KILL3_RANGE: 36, KILL3_ARC_DEG: 110, KILL3_KNOCK: 10, KILL3_STEP: 4, KILL3_MUL: 1.5, KILL_RANGE: 30, KILL_LUNGE: 10, KILL_COOL_HEAT: 8, KILL_ARC_DEG: 70, KNOCK: 4,
     PARRY: 0.18, PARRY_KID: 0.30, PARRY_RECOVER: 0.35, STUN: 1.2, REFLECT_MUL: 2,
     ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 9, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
     LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75,
@@ -38,7 +40,7 @@
       room, kid, tools, upgrades, mods, breakables, target: null, locked: false, time: 0, outcome: null, clean: false, events: [], hadFoes: spawnList.length > 0,
       player: {
         x: room.player.x, y: room.player.y, face: { x: 0, y: 1 }, stability: maxStability, maxStability,
-        dashT: 0, dashCd: 0, dashDir: { x: 0, y: 1 }, iframes: 0, attackT: 0, combo: 0, chainT: 0,
+        dashT: 0, dashCd: 0, dashDir: { x: 0, y: 1 }, iframes: 0, attackT: 0, combo: 0, chainT: 0, queued: false,
         parryT: 0, recoverT: 0, parryCaught: false, shieldT: 0, heat: 0, overheatUntil: 0, hitsTaken: 0, moving: false, chargeT: 0, charged: false,
       },
       enemies: [],
@@ -91,27 +93,30 @@
     // ---- player actions ---------------------------------------------------------------------
     function swing(dir) {
       P.combo = P.chainT > 0 ? (P.combo % 3) + 1 : 1;
-      P.attackT = T.KILL_TIME; P.chainT = 0; P.face = dir;
-      ev('swing', P.x + dir.x * 12, P.y + dir.y * 12);
-      const arc = (T.KILL_ARC_DEG * Math.PI) / 180;
+      const fin = P.combo === 3;
+      P.attackT = fin ? T.KILL3_TIME : T.KILL_TIME; P.chainT = 0; P.queued = false; P.face = dir;
+      if (fin) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, dir.x * T.KILL3_STEP, dir.y * T.KILL3_STEP); P.x = m.x; P.y = m.y; }
+      ev('swing', P.x + dir.x * 12, P.y + dir.y * 12, { combo: P.combo });
+      const arcDeg = fin ? T.KILL3_ARC_DEG : T.KILL_ARC_DEG; const range = fin ? T.KILL3_RANGE : T.KILL_RANGE; const knock = fin ? T.KILL3_KNOCK : T.KNOCK;
+      const arc = (arcDeg * Math.PI) / 180;
       let hit = false; let near = false;
       for (const e of alive()) {
         const dx = e.x - P.x; const dy = e.y - P.y; const d = len(dx, dy);
-        const inArc = d <= T.KILL_RANGE + e.r && (d < 1e-6 || angleBetween(dir, norm(dx, dy)) <= arc);
+        const inArc = d <= range + e.r && (d < 1e-6 || angleBetween(dir, norm(dx, dy)) <= arc);
         if (!inArc) continue;
         near = true;
         if (!hittable(e)) continue;
         hit = true;
-        damage(e, T.KILL_DMG * (P.combo === 3 ? 1.5 : 1));
+        damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));
         P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT);
-        if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * T.KNOCK, k.y * T.KNOCK); e.x = m.x; e.y = m.y; }
+        if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
-      if (strikeScenery(dir, T.KILL_ARC_DEG)) near = true;
+      if (strikeScenery(dir, arcDeg)) near = true;
       if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
     }
     // `kill -9`: the charged heavy strike.
     function heavy(dir) {
-      P.attackT = T.KILL_TIME; P.chainT = 0; P.combo = 0; P.face = dir;
+      P.attackT = T.KILL_TIME; P.chainT = 0; P.combo = 0; P.queued = false; P.face = dir;
       ev('heavy', P.x + dir.x * 14, P.y + dir.y * 14);
       const arc = (T.KILL9_ARC_DEG * Math.PI) / 180;
       for (const e of alive()) {
@@ -243,11 +248,13 @@
       const aim = tgt ? toward(tgt) : aiming ? aimIn : P.face; // every attack goes at the target when there is one
 
       if (inp.dash && free && P.dashT <= 0 && P.dashCd <= 0) {
-        P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0;
+        P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0; P.queued = false;
         ev('dash');
       }
       if (inp.trap) startParry();
-      if (inp.kill && free && P.dashT <= 0 && P.attackT <= 0) swing(aim);
+      // a press during a swing is queued (one deep) and fires the moment the swing ends, so mashing chains 1-2-3
+      if ((inp.kill || P.queued) && free && P.dashT <= 0 && P.attackT <= 0) swing(aim);
+      else if (inp.kill && P.attackT > 0) P.queued = true;
       if (inp.tool) useTool(inp.tool, aim);
       // `kill -9`: keep kill held to charge, release to strike
       if (upgrades.includes('kill-9')) {
