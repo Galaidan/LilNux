@@ -174,6 +174,9 @@ change** (currently `lilnux-v19` on `main`; the wiring test asserts the number, 
 
 ## How we work (this PC)
 
+- **CLAUDE.md** (added 2026-12-06) holds the rules every session loads; keep it under 200 lines and keep this
+  file for state. `.claude/settings.json` adds a Stop hook (`.claude/hooks/unit-tests.sh`): when Claude finishes
+  it runs `node --test tests/ck/*.test.js` and, if any fail, sends Claude back once to fix them or say why.
 - **Shell:** the Bash tool (Git Bash) works; PowerShell has sometimes been disabled. Repo: `/c/ClaudeBro/LilNux`.
   Git and Node 26 are on PATH (in an old PowerShell, refresh PATH first; see the memory notes).
 - **Flow for each request:** branch off `main` → tests first (watch them fail) → change → run every suite →
