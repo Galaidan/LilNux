@@ -12,6 +12,9 @@
     // strike 3 of the `kill` combo: the finisher steps in, reaches wider and farther, and knocks back harder
     KILL3_TIME: 0.3, KILL3_RANGE: 36, KILL3_ARC_DEG: 110, KILL3_KNOCK: 10, KILL3_STEP: 4, KILL3_MUL: 1.5, KILL_RANGE: 30, KILL_LUNGE: 10, KILL_COOL_HEAT: 8, KILL_ARC_DEG: 70, KNOCK: 4,
     PARRY: 0.18, PARRY_KID: 0.30, PARRY_RECOVER: 0.35, STUN: 1.2, REFLECT_MUL: 2,
+    // trap held past the parry window: a barrier in front (± ARC from where you face). Absorbs, never reflects; each
+    // block costs heat (BARRIER_HEAT x the hit's damage) and overheating breaks it. SIGKILL goes straight through.
+    BARRIER_ARC_DEG: 70, BARRIER_ARC_KID: 85, BARRIER_MOVE_MUL: 0.5, BARRIER_HEAT: 1.2, BARRIER_KNOCK: 12,
     ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 9, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
     LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75,
     KILL9_CHARGE: 0.6, KILL9_DMG: 40, KILL9_RANGE: 34, KILL9_ARC_DEG: 100, BREAK_REACH: 36,
@@ -42,7 +45,7 @@
       player: {
         x: room.player.x, y: room.player.y, face: { x: 0, y: 1 }, stability: maxStability, maxStability,
         dashT: 0, dashCd: 0, dashFull: kid ? T.DASH_CD_KID : T.DASH_CD, dashBuf: 0, dashDir: { x: 0, y: 1 }, iframes: 0, attackT: 0, combo: 0, chainT: 0, queued: false,
-        parryT: 0, recoverT: 0, parryCaught: false, shieldT: 0, heat: 0, overheatUntil: 0, hitsTaken: 0, moving: false, chargeT: 0, charged: false,
+        parryT: 0, recoverT: 0, parryCaught: false, trapHeld: false, guard: false, guardFace: { x: 0, y: 1 }, shieldT: 0, heat: 0, overheatUntil: 0, hitsTaken: 0, moving: false, chargeT: 0, charged: false,
       },
       enemies: [],
       orbs: [], bolts: [], cooldowns: { echo: 0, ls: 0 },
@@ -168,7 +171,23 @@
       if (e.dead || s.time < e.stunUntil) return;
       if (len(e.x - P.x, e.y - P.y) >= T.PLAYER_R + e.r) return;
       if (e.state === 'lunge' && onLungeContact(e)) return;
-      hurt(e.state === 'lunge' ? e.lungeDmg : e.contactDmg, e.x, e.y);
+      const dmg = e.state === 'lunge' ? e.lungeDmg : e.contactDmg;
+      if (P.dashT <= 0 && P.iframes <= 0 && shielded(e.x, e.y)) { // the barrier: bounce it off, no stun
+        const k = norm(e.x - P.x, e.y - P.y); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * T.BARRIER_KNOCK, k.y * T.BARRIER_KNOCK); e.x = m.x; e.y = m.y;
+        if (e.state === 'lunge') { e.state = 'drift'; e.lungeTimer = e.lungeEvery; }
+        block(dmg, e.x, e.y); return;
+      }
+      hurt(dmg, e.x, e.y);
+    }
+    // Is a hit coming from (x, y) inside the barrier's front arc?
+    function shielded(x, y) {
+      if (!P.guard) return false;
+      const arc = rad(kid ? T.BARRIER_ARC_KID : T.BARRIER_ARC_DEG); const d = norm(x - P.x, y - P.y);
+      return (d.x === 0 && d.y === 0) || angleBetween(P.face, d) <= arc;
+    }
+    function block(dmg, x, y) {
+      ev('block', x, y); addHeat(dmg * T.BARRIER_HEAT);
+      if (s.time < P.overheatUntil) { P.guard = false; ev('guard-break'); }
     }
     // `trap` catches a lunge: the mite is stunned (and hittable even if cloaked) and bounced back.
     function onLungeContact(e) {
@@ -211,6 +230,9 @@
           if (onOrbContact(o)) return true;
           if (P.dashT > 0) return true; // dashes straight through
           if (P.iframes > 0) return false;
+          // the barrier ignores a signal from the front, like `trap '' INT`; SIGKILL can't be ignored
+          const from = o.vx || o.vy ? { x: P.x - o.vx, y: P.y - o.vy } : o; // the way it came from
+          if (!o.unparryable && shielded(from.x, from.y)) { block(o.dmg, o.x, o.y); return false; }
           if (hurt(o.dmg, o.x, o.y) && o.unparryable) ev('sigkill', o.x, o.y);
           return false;
         }
@@ -242,6 +264,8 @@
       if (len(mv.x, mv.y) > 1) mv = norm(mv.x, mv.y);
       const aimIn = norm(inp.ax || 0, inp.ay || 0); const aiming = !!(aimIn.x || aimIn.y);
       const free = P.recoverT <= 0;
+      P.trapHeld = !!inp.trapHeld;
+      if (P.guard && !P.trapHeld) { P.guard = false; ev('guard-down'); }
       updateTarget(aiming ? aimIn : len(mv.x, mv.y) > 0.1 ? norm(mv.x, mv.y) : P.face, aiming);
       if (inp.cycle) cycleTarget();
       if (inp.lock) toggleLock();
@@ -252,16 +276,18 @@
       P.dashBuf = Math.max(0, P.dashBuf - dt);
       if ((inp.dash || P.dashBuf > 0) && free && P.dashT <= 0 && P.dashCd <= 0) {
         P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0; P.queued = false; P.dashBuf = 0;
+        if (P.guard) { P.guard = false; ev('guard-down'); } // a dash drops the barrier
         ev('dash');
       }
       if (inp.trap) startParry();
-      // a press during a swing is queued (one deep) and fires the moment the swing ends, so mashing chains 1-2-3
-      if ((inp.kill || P.queued) && free && P.dashT <= 0 && P.attackT <= 0) swing(aim);
+      // a press during a swing is queued (one deep) and fires the moment the swing ends, so mashing chains 1-2-3;
+      // behind the barrier there are no swings and no tools
+      if ((inp.kill || P.queued) && free && P.dashT <= 0 && P.attackT <= 0 && !P.guard) swing(aim);
       else if (inp.kill && P.attackT > 0) P.queued = true;
-      if (inp.tool) useTool(inp.tool, aim);
+      if (inp.tool && !P.guard) useTool(inp.tool, aim);
       // `kill -9`: keep kill held to charge, release to strike
       if (upgrades.includes('kill-9')) {
-        if (inp.killHeld && P.dashT <= 0) {
+        if (inp.killHeld && P.dashT <= 0 && !P.guard) {
           P.chargeT += dt;
           if (!P.charged && P.chargeT >= T.KILL9_CHARGE - 1e-9) { P.charged = true; ev('charge'); }
         } else {
@@ -277,13 +303,14 @@
         if (P.dashT <= 1e-9) { P.dashT = 0; P.dashCd = P.dashFull * mods.dashCdMul; P.shieldT = T.DASH_GRACE; }
         P.moving = true;
       } else {
-        const sp = T.MOVE * mods.moveMul * (P.attackT > 0 ? T.ATTACK_MOVE_MUL : 1) * dt;
+        const sp = T.MOVE * mods.moveMul * (P.attackT > 0 ? T.ATTACK_MOVE_MUL : 1) * (P.guard ? T.BARRIER_MOVE_MUL : 1) * dt;
         const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, mv.x * sp, mv.y * sp);
         P.x = m.x; P.y = m.y;
         P.moving = len(mv.x, mv.y) > 0.1;
-        if (P.moving && P.attackT <= 0) P.face = norm(mv.x, mv.y);
+        if (P.moving && P.attackT <= 0 && !P.guard) P.face = norm(mv.x, mv.y);
       }
       if (s.locked && tgt && P.dashT <= 0) P.face = toward(tgt); // locked on: always face it, so moving strafes
+      if (P.guard) P.face = tgt ? toward(tgt) : P.guardFace; // the shield points at the target, or where it went up
       updateParry(dt);
 
       for (const e of s.enemies) updateEnemy(e, dt);
@@ -296,13 +323,15 @@
       if (P.recoverT > 0 || P.parryT > 0) return;
       P.parryT = kid ? T.PARRY_KID : T.PARRY; P.parryCaught = false; ev('trap');
     }
-    // A window that closes with nothing caught leaves the Colonel open for PARRY_RECOVER.
+    // A window that closes with nothing caught leaves the Colonel open for PARRY_RECOVER, unless trap is still
+    // held: then the barrier goes up instead (no penalty; overheated, it won't).
     function updateParry(dt) {
       if (P.parryT <= 0) return;
       P.parryT -= dt;
       if (P.parryT <= 1e-9) {
         P.parryT = 0;
-        if (!P.parryCaught) { P.recoverT = T.PARRY_RECOVER; ev('parry-miss'); }
+        if (P.trapHeld && P.dashT <= 0) { if (s.time >= P.overheatUntil) { P.guard = true; P.guardFace = { x: P.face.x, y: P.face.y }; ev('guard'); } }
+        else if (!P.parryCaught) { P.recoverT = T.PARRY_RECOVER; ev('parry-miss'); }
       }
     }
     // ---- targeting ------------------------------------------------------------------------------

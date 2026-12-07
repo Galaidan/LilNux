@@ -744,6 +744,13 @@ const tests = {
     assert.equal((await fx()).shield, false, 'the shield fades after the grace window');
     await pg.keyboard.press('k'); await wait(50);
     assert.equal((await fx()).ward, true, 'trap: a ward'); await wait(500);
+    assert.equal((await fx()).barrier, false, 'a tap never raises the barrier');
+    await pg.keyboard.down('k'); await wait(350);
+    assert.equal((await fx()).barrier, true, 'trap held: a barrier in front');
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.player.guard), true);
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-adv-barrier.png') });
+    await pg.keyboard.up('k'); await wait(80);
+    assert.equal((await fx()).barrier, false, 'let go: it drops'); await wait(400);
     await pg.keyboard.press('1'); await wait(60);
     assert.ok((await fx()).echoWaves > 0, 'echo: sound waves behind the bolt'); await wait(500);
     await pg.keyboard.press('2'); await wait(100);

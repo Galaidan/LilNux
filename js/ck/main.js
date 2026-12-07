@@ -19,6 +19,7 @@
     echoGap: ['See that switch across the gap? Lesson two: echo. In a terminal it repeats what you tell it. Down here it flies. Type it.'],
     newMoves: ['You can do more than shoot now. kill up close, trap to catch what they throw, Space or » to dash.'],
     parry: '<b>Pip:</b> Caught it! <code>trap</code> grabs a signal and runs your handler instead. Smug looks good on you.',
+    guard: '<b>Pip:</b> Holding <code>trap</code> keeps a barrier up, like <code>trap \'\' INT</code>: it ignores whatever hits the front. Only the front. Each block heats you up, and signal 9 walks right through.',
     sigkill: '<b>Pip:</b> That one was SIGKILL — <code>trap</code> can’t catch signal 9 (or SIGSTOP). Nobody can. Dodge it.',
   };
 
@@ -225,12 +226,14 @@
         events.push(ev.type);
         switch (ev.type) {
           case 'hit': case 'kill': case 'break': sound('good'); break;
-          case 'hurt': sound('bad'); break;
+          case 'hurt': case 'guard-break': sound('bad'); break;
+          case 'block': sound('block'); break;
           case 'swing': sound('swing' + (ev.combo || 1)); break;
           case 'parry': case 'dash': case 'reveal': case 'switch': sound('pop'); break;
           default: break;
         }
         if (ev.type === 'parry' && !firsts.parry) { firsts.parry = true; ui.toast(LINES.parry); }
+        if (ev.type === 'guard' && !firsts.guard) { firsts.guard = true; ui.toast(LINES.guard); }
         if (ev.type === 'lock') sound('pop');
         if (ev.type === 'lock-none' && Date.now() - (firsts.lockNone || 0) > 4000) { firsts.lockNone = Date.now(); ui.toast('◎ Nothing in view to lock onto. Face a creature first (cloaked ones need <code>ls</code>).'); }
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
@@ -328,7 +331,8 @@
       async function problemEntry() {
         if (!state.learned.includes('trap')) { // the first problem room: Pip teaches the parry before the creatures wake
           await say('pip', ['Creatures ahead — and they shoot signals. Lesson three: trap. In bash, `trap` runs your handler when a signal arrives.',
-            'Down here: time it right and you catch what they throw and send it back. Mistime it and you’re open for a moment. A red ! means a lunge is coming.']);
+            'Down here: tap it at the right moment and you catch what they throw and send it back. Mistime it and you’re open for a moment.',
+            'Hold it instead and you get a barrier in front of you: it soaks up hits from the front, but you can’t swing behind it. A red ! means a lunge is coming.']);
           await learn('trap');
         }
       }

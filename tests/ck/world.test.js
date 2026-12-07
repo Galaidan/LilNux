@@ -165,7 +165,10 @@ test('kill and trap are always-on moves taught by Pip; cd has no dash upgrade', 
 });
 test('kill and trap lines are accurate', () => {
   assert.equal(W.SKILLS.kill.real, '`kill` sends a signal to a process. By default it’s SIGTERM, which asks it to quit politely; `kill -9` sends SIGKILL, which the process can’t catch or ignore.');
-  assert.equal(W.SKILLS.trap.real, 'In bash, `trap \'echo caught\' INT` runs a command when the shell gets SIGINT (Ctrl+C). Scripts use it to clean up. SIGKILL and SIGSTOP can’t be trapped.');
+  assert.equal(W.SKILLS.trap.real, 'In bash, `trap \'echo caught\' INT` runs a command when the shell gets SIGINT (Ctrl+C). Scripts use it to clean up. `trap \'\' INT` (an empty handler) ignores SIGINT instead. SIGKILL and SIGSTOP can’t be trapped or ignored.');
+  const ig = W.SKILLS.trap.term("trap '' INT"); assert.ok(ig.ok); assert.match(ig.html, /ignored/); // bash: an empty handler ignores the signal
+  assert.match(W.SKILLS.trap.term("trap '' KILL").html, /can’t be ignored/);
+  assert.ok(W.SKILLS.trap.learnTest.test("trap '' INT"));
   const l = W.SKILLS.kill.term('kill -l');
   assert.ok(l.ok); for (const s of ['2) SIGINT', '9) SIGKILL', '15) SIGTERM', '19) SIGSTOP']) assert.ok(l.html.includes(s), s);
   assert.equal(W.SKILLS.kill.term('kill').ok, false); // bash prints usage
