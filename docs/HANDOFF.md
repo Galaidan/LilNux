@@ -1,6 +1,11 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-11-27.
+Read this first, then the design docs it points to. Last updated 2026-12-06.
+
+**Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\ClaudeBro\Kernel-Beats`, its
+own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
+merge it into LilNux. Fixes flow one way, LilNux into the fork (it fetches from this repo; its push URL for this
+repo is disabled). It uses its own save key and cache prefix, so it can't touch LilNux saves.
 
 ## What LilNux is
 
@@ -18,17 +23,18 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 2. **🎮 Adventure — Colonel Kernel:** a top-down 3/4 pixel action-adventure for teens and adults: walk room to
    room, fight with `kill`, `trap`, dash and tools, solve circuit puzzles. Code: `js/ck/*.js`, `css/ck.css`.
 
-## Repository state (2026-11-26)
+## Repository state (2026-12-06)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- `main` is at cache **`lilnux-v19`** (2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
+- `main` is at `507e4c3`, cache **`lilnux-v19`** (2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
   `js/ck/sprites.js` and `css/ck.css` return 200). Everything below is merged and pushed. Still to check on a real iPhone: door labels vs the HUD, crossfade and shimmer cost.
-- Local feature branches `ck-action`, `ck-chapter1`, `ck-polish`, `ck-hud-buttons`, `ck-craft-floors`,
-  `ck-colonel-look`, `cyberpunk-start`, `handoff-2026-11-26` are all merged into `main` (safe to delete). Old remote branches `colonel-kernel-design`,
+- Every local branch is merged into `main` (safe to delete): `ck-action`, `ck-chapter1`, `ck-colonel-look`,
+  `ck-combo-finish`, `ck-craft-floors`, `ck-firmware-map`, `ck-hud-buttons`, `ck-polish`, `ck-signs-clear`,
+  `ck-signs-quiet`, `ck-sword-combo`, `cyberpunk-start`, `handoff-2026-11-26`. Old remote branches `colonel-kernel-design`,
   `ck-story-update`, `ck-ux-tweaks` are merged too (delete on github.com if wanted).
 - Playtest zips from each round sit in `C:\ClaudeBro\LilNux-playtests\` (`LilNux-*.zip`); they're throwaway.
-- `C:\ClaudeBro\HANDOFF.md` is an old copy of this file and `C:\ClaudeBro\LilNux-Colonel-Kernel\` a stale unzip:
-  ignore both. Work only in `C:\ClaudeBro\LilNux`.
+- The old copies (`C:\ClaudeBro\HANDOFF.md`, `C:\ClaudeBro\LilNux-Colonel-Kernel\`, `C:\ClaudeBro\LilNux-Beat\`)
+  are gone. Work only in `C:\ClaudeBro\LilNux`.
 - Commit identity (repo-local): `Galaidan <Galaidan@users.noreply.github.com>`. Never put personal details in
   commits.
 
@@ -205,7 +211,7 @@ node tests/e2e/ck-adventure.e2e.js                 # 57 tests incl. a full Chapt
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
-All pass on `main` as of 2026-11-27 (after the Firmware map merge). `SHOTS=<folder>` sets where e2e screenshots go. Debug hooks (`CK._test`)
+All pass on `main` (`507e4c3`) as of 2026-12-06. `SHOTS=<folder>` sets where e2e screenshots go. Debug hooks (`CK._test`)
 exist only with `?ckdebug` in the URL.
 
 Gotchas when writing e2e tests:
@@ -226,7 +232,11 @@ Gotchas when writing e2e tests:
 
 ## Open items
 
-- Nothing deferred from earlier rounds.
+- **Firmware map** (the user's 2026-11-27 playtest complaints): signposting, area looks and friends shipped.
+  Not done: varied room silhouettes (every room still has the same plaza outline). If "feels empty" survives the
+  user's next playtest, that and denser interiors are the next lever.
+- When Chapter 2 starts, remind the user about the phase-runner and phaser plugins (see Plugins), once, with the
+  caveats.
 - Small, known: on an iPhone SE in landscape the top HUD wraps to two rows (nothing overlaps; the bars sit below).
 - **To check on a real iPhone** (not testable in Chromium here): the synthwave loop starts after the first tap; battery and
   heat with the hub left open (if it is warm or janky, drop the effects layer to fewer runners or an even lower frame
