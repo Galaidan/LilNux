@@ -2,7 +2,7 @@
 
 Read this first, then the design docs it points to. Last updated 2026-12-06.
 
-**Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\ClaudeBro\Kernel-Beats`, its
+**Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
 merge it into LilNux. Fixes flow one way, LilNux into the fork (it fetches from this repo; its push URL for this
 repo is disabled). It uses its own save key and cache prefix, so it can't touch LilNux saves.
