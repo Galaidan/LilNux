@@ -151,8 +151,9 @@
       const st = h.getState(); const tools = st.equipped.filter((id) => R.TOOLS.includes(id));
       el.innerHTML = '<div class="ck-sbar">Stability<div class="ck-ssegs" role="img" aria-label="Stability">' + '<i></i>'.repeat(10) + '</div></div>'
         + '<div class="ck-sbar">Heat<div class="ck-sheat" role="img" aria-label="Heat"><b></b></div></div>'
+        + '<span class="ck-tool" data-tool="dash" role="img" aria-label="dash ready"><kbd>␣</kbd> dash</span>'
         + tools.map((id, i) => `<span class="ck-tool" data-tool="${id}" role="img" aria-label="${id} ready"><kbd>${i + 1}</kbd> ${esc(id)}</span>`).join('');
-      chips = tools.map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1 }));
+      chips = ['dash'].concat(tools).map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1 }));
     };
     // A boss's health: its name and a bar split at each phase, in the HTML overlay.
     let bossKey = '';
@@ -178,13 +179,15 @@
       heat.setAttribute('aria-label', hot ? 'Overheated' : `Heat ${Math.round(P.heat)} percent`);
       const lock = hot ? (P.overheatUntil - sim.time) / T.OVERHEAT_LOCK : 0;
       const full = { echo: T.ECHO_CD, ls: T.LS_CD };
+      const dashFull = (P.dashFull || T.DASH_CD) * ((sim.mods && sim.mods.dashCdMul) || 1);
       for (const c of chips) {
-        const cd = Math.round(Math.min(1, Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0)) * 100) / 100;
+        const left = c.id === 'dash' ? P.dashCd / dashFull : Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0); // overheating locks tools, not the dash
+        const cd = Math.round(Math.min(1, left) * 100) / 100;
         if (cd === c.last) continue;
         c.last = cd; c.el.style.setProperty('--cd', cd);
         const pad = rootEl.ownerDocument.querySelector(`.ck-tbtn-${c.id}`); if (pad) pad.style.setProperty('--cd', cd);
         c.el.classList.toggle('busy', cd > 0);
-        c.el.setAttribute('aria-label', `${c.id} ${cd > 0 ? (hot ? 'locked: overheated' : 'recharging') : 'ready'}`);
+        c.el.setAttribute('aria-label', `${c.id} ${cd > 0 ? (hot && c.id !== 'dash' ? 'locked: overheated' : 'recharging') : 'ready'}`);
       }
     };
     // "E · Talk to Bios" near something you can use (keyboard players; phones get the ✋ button).
@@ -259,7 +262,7 @@
         const s = W.SKILLS[id];
         return `<div class="ck-skillrow"><span class="i">${s.icon}</span><div><b>${esc(s.name)}</b> <code>${esc(s.cmd)}</code> <span class="ck-dim">· always on</span><small>${esc(s.blurb)}</small></div>
           ${s.upgrade ? upButton(state, s.upgrade, locked) : ''}</div>`;
-      }).join('') + '<div class="ck-skillrow"><span class="i">»</span><div><b>Dash</b> <span class="ck-dim">· always on</span><small>Space / Shift, or the » button. You can’t be hit mid-dash.</small></div></div>';
+      }).join('') + '<div class="ck-skillrow"><span class="i">»</span><div><b>Dash</b> <span class="ck-dim">· always on</span><small>Space / Shift, or the » button. You can’t be hit mid-dash. It recharges in about a second (the dark sweep on » and the dash chip).</small></div></div>';
       const controls = '<p class="ck-dim">WASD or the left thumb to move · J / click: <code>kill</code> · K / right-click: <code>trap</code> · Space: dash · 1–3: tools · E: talk / use · L or ◎: lock on · Q: next target</p>';
       const tools = (locked ? '<p class="ck-dim">⏸ Creatures are awake. Change your loadout once the room is clear.</p>' : '') + R.TOOLS.filter((id) => state.learned.includes(id)).map((id) => {
         const s = W.SKILLS[id]; const on = state.equipped.includes(id);

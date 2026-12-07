@@ -6,7 +6,8 @@
 
   const TUNING = {
     MOVE: 110, PLAYER_R: 7, IFRAMES_HURT: 0.6, ATTACK_MOVE_MUL: 0.4,
-    DASH_DIST: 70, DASH_TIME: 0.15, DASH_CD: 0.35, DASH_GRACE: 0.12, // after a dash, its energy shield lingers this long
+    // a dash recharges in about a second (kids 0.75 s); a press up to DASH_BUFFER before it's ready isn't dropped
+    DASH_DIST: 70, DASH_TIME: 0.15, DASH_CD: 1, DASH_CD_KID: 0.75, DASH_BUFFER: 0.12, DASH_GRACE: 0.12, // after a dash, its energy shield lingers this long
     KILL_DMG: 12, KILL_TIME: 0.22, KILL_CHAIN: 0.5,
     // strike 3 of the `kill` combo: the finisher steps in, reaches wider and farther, and knocks back harder
     KILL3_TIME: 0.3, KILL3_RANGE: 36, KILL3_ARC_DEG: 110, KILL3_KNOCK: 10, KILL3_STEP: 4, KILL3_MUL: 1.5, KILL_RANGE: 30, KILL_LUNGE: 10, KILL_COOL_HEAT: 8, KILL_ARC_DEG: 70, KNOCK: 4,
@@ -40,7 +41,7 @@
       room, kid, tools, upgrades, mods, breakables, target: null, locked: false, time: 0, outcome: null, clean: false, events: [], hadFoes: spawnList.length > 0,
       player: {
         x: room.player.x, y: room.player.y, face: { x: 0, y: 1 }, stability: maxStability, maxStability,
-        dashT: 0, dashCd: 0, dashDir: { x: 0, y: 1 }, iframes: 0, attackT: 0, combo: 0, chainT: 0, queued: false,
+        dashT: 0, dashCd: 0, dashFull: kid ? T.DASH_CD_KID : T.DASH_CD, dashBuf: 0, dashDir: { x: 0, y: 1 }, iframes: 0, attackT: 0, combo: 0, chainT: 0, queued: false,
         parryT: 0, recoverT: 0, parryCaught: false, shieldT: 0, heat: 0, overheatUntil: 0, hitsTaken: 0, moving: false, chargeT: 0, charged: false,
       },
       enemies: [],
@@ -247,8 +248,10 @@
       const tgt = byId(s.target);
       const aim = tgt ? toward(tgt) : aiming ? aimIn : P.face; // every attack goes at the target when there is one
 
-      if (inp.dash && free && P.dashT <= 0 && P.dashCd <= 0) {
-        P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0; P.queued = false;
+      if (inp.dash && P.dashCd > 0 && P.dashCd <= T.DASH_BUFFER) P.dashBuf = T.DASH_BUFFER; // nearly ready: keep the press
+      P.dashBuf = Math.max(0, P.dashBuf - dt);
+      if ((inp.dash || P.dashBuf > 0) && free && P.dashT <= 0 && P.dashCd <= 0) {
+        P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0; P.queued = false; P.dashBuf = 0;
         ev('dash');
       }
       if (inp.trap) startParry();
@@ -271,7 +274,7 @@
         const d = (T.DASH_DIST / T.DASH_TIME) * Math.min(dt, P.dashT);
         const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, P.dashDir.x * d, P.dashDir.y * d);
         P.x = m.x; P.y = m.y; P.dashT -= dt;
-        if (P.dashT <= 1e-9) { P.dashT = 0; P.dashCd = T.DASH_CD * mods.dashCdMul; P.shieldT = T.DASH_GRACE; }
+        if (P.dashT <= 1e-9) { P.dashT = 0; P.dashCd = P.dashFull * mods.dashCdMul; P.shieldT = T.DASH_GRACE; }
         P.moving = true;
       } else {
         const sp = T.MOVE * mods.moveMul * (P.attackT > 0 ? T.ATTACK_MOVE_MUL : 1) * dt;
