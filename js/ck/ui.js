@@ -5,6 +5,10 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const code = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
   const SLOTS = [['ram', 'RAM'], ['cpu', 'CPU'], ['fan', 'FAN'], ['ssd', 'SSD'], ['gpu', 'GPU'], ['nic', 'NIC']];
+  // Menu memory: where each player left Pip's panel (tab, each tab's scroll, the map's angle). Kept outside create() so
+  // it survives leaving the Adventure and coming back; not saved, so a reload starts fresh.
+  const MEMO = {};
+  const memoFor = (user) => MEMO[user] || (MEMO[user] = { tab: 'quests', scroll: {}, map: null });
 
   function create(rootEl, h) {
     const W = CK.World; const R = CK.Rules;
@@ -13,7 +17,8 @@
       + '<div class="ck-prompt" hidden></div><div class="ck-bossbar" hidden><b></b><div role="img"><i></i></div></div>'
       + '<div class="ck-rotate"><div class="ph"></div><p><b>Turn your phone sideways to play.</b></p><p>The Adventure is played in landscape.</p><button type="button" class="ck-btn" data-ck="exit">Back to menu</button></div>';
     const $ = (s) => rootEl.querySelector(s);
-    const ui = { selected: null, combatText: '', pipTab: null, mode: 'map', unread: 0 };
+    const memo = memoFor(h.user || 'colonel');
+    const ui = { selected: null, combatText: '', pipTab: memo.tab, mode: 'map', unread: 0 };
     let sayState = null;
 
     // ------------------------------------------------------------ message log (everything said or shown)
@@ -181,7 +186,7 @@
       const full = { echo: T.ECHO_CD, ls: T.LS_CD };
       const dashFull = (P.dashFull || T.DASH_CD) * ((sim.mods && sim.mods.dashCdMul) || 1);
       for (const c of chips) {
-        const left = c.id === 'dash' ? P.dashCd / dashFull : Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0); // overheating locks tools, not the dash
+        const left = c.id === 'dash' ? (P.dashCd || 0) / dashFull : Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0); // overheating locks tools, not the dash
         const cd = Math.round(Math.min(1, left) * 100) / 100;
         if (cd === c.last) continue;
         c.last = cd; c.el.style.setProperty('--cd', cd);
@@ -316,19 +321,24 @@
         return `<div class="ck-quest ${claimed ? 'done' : ''}"><b>${esc(W.CHARACTERS[t.giver].name)}</b><p>${esc(t.text)}</p><span class="ck-prog">${claimed ? '✓ done' : `${p.done}/${p.need}`} · +${t.bits} bits</span></div>`;
       }).join('');
     }
+    // Remember how far the open tab is scrolled (before a re-render, a tab switch or closing).
+    function keepScroll() { const b = $('.ck-pip-body'); if (b && ui.pipTab) memo.scroll[ui.pipTab] = b.scrollTop; }
     ui.pip = function (tab) {
-      ui.pipTab = tab || ui.pipTab || 'quests';
+      keepScroll();
+      ui.pipTab = tab || ui.pipTab || memo.tab || 'quests';
       const state = h.getState();
       let panel = $('.ck-pip');
       if (!panel) { panel = document.createElement('aside'); panel.className = 'ck-pip'; $('.ck-layer').appendChild(panel); }
       const tabs = [['quests', '📜 Quests', 'What to do next, and where'], ['items', '🎒 Items', 'Moves, tools, motherboard, upgrades and your command codex'], ['map', '🗺 Map', 'Rooms we’ve visited and seen'], ['tasks', '✅ Tasks', 'Side jobs from the characters you meet']];
       if (!tabs.some(([id]) => id === ui.pipTab)) ui.pipTab = 'quests';
+      memo.tab = ui.pipTab;
       const body = { quests: tabQuests, items: tabItems, map: tabMap, tasks: tabTasks }[ui.pipTab](state);
       panel.innerHTML = `<header><span class="ck-orb big"></span><div><b>Pip</b><small>PID 1 · always running · mildly judgmental</small></div><button class="ck-btn" data-ck="closepip" aria-label="Close Pip" title="Close Pip’s panel">✕</button></header>
         <nav>${tabs.map(([id, l, tip]) => `<button class="ck-tab ${id === ui.pipTab ? 'on' : ''}" data-tab="${id}" title="${tip}">${l}</button>`).join('')}</nav>
         <div class="ck-pip-body">${body}</div>`;
+      panel.querySelector('.ck-pip-body').scrollTop = memo.scroll[ui.pipTab] || 0;
     };
-    ui.closePip = function () { const p = $('.ck-pip'); if (p) p.remove(); ui.pipTab = null; };
+    ui.closePip = function () { keepScroll(); const p = $('.ck-pip'); if (p) p.remove(); };
     ui.pipOpen = () => !!$('.ck-pip');
 
     // ------------------------------------------------------------ learning terminal

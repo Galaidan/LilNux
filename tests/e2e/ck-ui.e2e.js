@@ -122,8 +122,43 @@ const tests = {
     await learnAll(pg, ['echo', 'ls']);
     await pg.evaluate(() => { H.ui.action(true); H.ui.actionTick({ time: 0, cooldowns: { echo: 0, ls: 1.5 }, player: { stability: 50, maxStability: 100, heat: 20, overheatUntil: 0 } }); });
     assert.equal(await pg.$$eval('.ck-act .ck-ssegs i.on', (e) => e.length), 5);
-    assert.deepEqual(await pg.$$eval('.ck-act .ck-tool', (e) => e.map((x) => x.dataset.tool)), ['echo', 'ls']);
+    assert.deepEqual(await pg.$$eval('.ck-act .ck-tool', (e) => e.map((x) => x.dataset.tool)), ['dash', 'echo', 'ls']);
     assert.match(await pg.getAttribute('.ck-act [data-tool=ls]', 'aria-label'), /recharging/);
+    assert.match(await pg.getAttribute('.ck-act [data-tool=dash]', 'aria-label'), /ready/);
+    await pg.evaluate(() => H.ui.actionTick({ time: 0, cooldowns: { echo: 0, ls: 0 }, mods: { dashCdMul: 1 }, player: { stability: 50, maxStability: 100, heat: 0, overheatUntil: 0, dashCd: 0.5, dashFull: 1 } }));
+    assert.match(await pg.getAttribute('.ck-act [data-tool=dash]', 'aria-label'), /recharging/);
+    assert.equal(await pg.$eval('.ck-act [data-tool=dash]', (e) => e.style.getPropertyValue('--cd')), '0.5');
+  },
+  async 'Pip reopens where it was closed: same tab, same scroll, even after equipping'(b) {
+    const pg = await page(b, { viewport: { width: 900, height: 420 } }); // short, so the Items tab scrolls
+    await learnAll(pg, ['kill', 'trap', 'echo', 'ls', 'cd']);
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=map]');
+    await pg.click('.ck-pip [data-ck=closepip]'); assert.equal(await pg.$('.ck-pip'), null);
+    await pg.click('[data-ck=pip]');
+    assert.equal(await pg.$eval('.ck-pip .ck-tab.on', (e) => e.dataset.tab), 'map', 'reopened on the map, not Quests');
+    await pg.click('.ck-pip [data-tab=items]');
+    const top = await pg.$eval('.ck-pip-body', (e) => { e.scrollTop = 260; return e.scrollTop; });
+    assert.ok(top > 100, `the items tab scrolls (${top})`);
+    await pg.$eval('.ck-pip [data-unequip=ls]', (e) => e.click()); // re-renders the tab
+    assert.equal(await pg.evaluate(() => H.state.equipped.includes('ls')), false);
+    assert.equal(await pg.$eval('.ck-pip-body', (e) => e.scrollTop), top, 'equipping does not jump to the top');
+    await pg.click('.ck-pip [data-tab=quests]'); assert.equal(await pg.$eval('.ck-pip-body', (e) => e.scrollTop), 0);
+    await pg.click('.ck-pip [data-tab=items]'); assert.equal(await pg.$eval('.ck-pip-body', (e) => e.scrollTop), top, 'each tab keeps its own place');
+    await pg.click('.ck-pip [data-ck=closepip]'); await pg.click('[data-ck=pip]');
+    assert.equal(await pg.$eval('.ck-pip .ck-tab.on', (e) => e.dataset.tab), 'items');
+    assert.equal(await pg.$eval('.ck-pip-body', (e) => e.scrollTop), top, 'and keeps it across close and reopen');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Pip’s place survives leaving the Adventure and coming back, per player'(b) {
+    const pg = await page(b);
+    await pg.evaluate(() => { H.ui.pip('map'); H.ui.closePip(); });
+    const rebuild = (user) => pg.evaluate((u) => {
+      const el = document.getElementById('ck-ui'); H.ui.destroy();
+      H.ui = CK.UI.create(el, { user: u, getState: () => H.state, onExit: () => {}, onEquip: () => {}, onUnequip: () => {}, onBuy: () => {}, onSkill: () => {}, onLearned: () => {}, speak: () => {}, inFight: () => false });
+      H.ui.hud(H.state); H.ui.pip(); return document.querySelector('.ck-pip .ck-tab.on').dataset.tab;
+    }, user);
+    assert.equal(await rebuild('tester'), 'map', 'same player: back on the map');
+    assert.equal(await rebuild('someone-else'), 'quests', 'another player starts on Quests');
   },
   async 'Pip panel has Quests, Items, Map and Tasks'(b) {
     const pg = await page(b);
