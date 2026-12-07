@@ -19,6 +19,7 @@
     echoGap: ['See that switch across the gap? Lesson two: echo. In a terminal it repeats what you tell it. Down here it flies. Type it.'],
     newMoves: ['You can do more than shoot now. kill up close, trap to catch what they throw, Space or » to dash.'],
     parry: '<b>Pip:</b> Caught it! <code>trap</code> grabs a signal and runs your handler instead. Smug looks good on you.',
+    guard: '<b>Pip:</b> Holding <code>trap</code> keeps a barrier up, like <code>trap \'\' INT</code>: it ignores whatever hits the front. Only the front. Each block heats you up, and signal 9 walks right through.',
     sigkill: '<b>Pip:</b> That one was SIGKILL — <code>trap</code> can’t catch signal 9 (or SIGSTOP). Nobody can. Dodge it.',
   };
 
@@ -225,12 +226,14 @@
         events.push(ev.type);
         switch (ev.type) {
           case 'hit': case 'kill': case 'break': sound('good'); break;
-          case 'hurt': sound('bad'); break;
+          case 'hurt': case 'guard-break': sound('bad'); break;
+          case 'block': sound('block'); break;
           case 'swing': sound('swing' + (ev.combo || 1)); break;
-          case 'parry': case 'dash': case 'reveal': case 'switch': sound('pop'); break;
+          case 'parry': case 'dash': case 'reveal': case 'switch': case 'ping': sound('pop'); break;
           default: break;
         }
         if (ev.type === 'parry' && !firsts.parry) { firsts.parry = true; ui.toast(LINES.parry); }
+        if (ev.type === 'guard' && !firsts.guard) { firsts.guard = true; ui.toast(LINES.guard); }
         if (ev.type === 'lock') sound('pop');
         if (ev.type === 'lock-none' && Date.now() - (firsts.lockNone || 0) > 4000) { firsts.lockNone = Date.now(); ui.toast('◎ Nothing in view to lock onto. Face a creature first (cloaked ones need <code>ls</code>).'); }
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
@@ -238,6 +241,7 @@
           state.switches.push('f1'); room.openBridge(); signsRefresh(false); save(); ui.toast('⚡ The bridge slides out across the gap.');
         }
         if (ev.type === 'break' && ev.id && ev.id.startsWith('door-')) { const side = ev.id.slice(5); brokenDoors.add(side); room.setDoor(side, 'open'); signsRefresh(false); }
+        if (ev.type === 'ping') onPing(ev);
         if (ev.type === 'reveal') onPulse();
         if (ev.type === 'clear') onClear();
         if (ev.type === 'lose') onLose();
@@ -328,7 +332,8 @@
       async function problemEntry() {
         if (!state.learned.includes('trap')) { // the first problem room: Pip teaches the parry before the creatures wake
           await say('pip', ['Creatures ahead — and they shoot signals. Lesson three: trap. In bash, `trap` runs your handler when a signal arrives.',
-            'Down here: time it right and you catch what they throw and send it back. Mistime it and you’re open for a moment. A red ! means a lunge is coming.']);
+            'Down here: tap it at the right moment and you catch what they throw and send it back. Mistime it and you’re open for a moment.',
+            'Hold it instead and you get a barrier in front of you: it soaks up hits from the front, but you can’t swing behind it. A red ! means a lunge is coming.']);
           await learn('trap');
         }
       }
@@ -400,6 +405,13 @@
           ui.toast('🔦 <code>ls -a</code> found a cracked wall. <code>kill</code> should open it.');
         }
         save();
+      }
+      // echo reached a terminal: writing to a terminal device prints on it. Feedback only; using it still means walking up.
+      function onPing(ev) {
+        const p = room.props.find((q) => q.kind === 'terminal' && ev.tx >= q.tx && ev.tx < q.tx + q.w && ev.ty >= q.ty && ev.ty < q.ty + q.h);
+        if (!p || Date.now() - (firsts.ping || 0) < 3000) return; firsts.ping = Date.now();
+        ui.toast(p.broken ? '📣 <code>echo hi &gt; /dev/tty1</code>… the terminal crackles, but its circuit is broken. Walk up and press E to repair it.'
+          : '📣 <code>echo hi &gt; /dev/tty1</code>: the terminal prints <b>hi</b>. Writing to a terminal device shows text on it. Walk up and press E to use it.');
       }
       function startPuzzle() {
         const node = reg().nodes[roomId];

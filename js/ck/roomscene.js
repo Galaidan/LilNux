@@ -51,7 +51,8 @@
     // ---- effects state ------------------------------------------------------------------------
     const parts = []; const rings = []; const pops = []; const arcs = []; const ghosts = [];
     const scans = []; const hexes = []; // ls sweeps; hexagonal flashes (dash, parry, shield blocks)
-    const fx = { shield: false, ward: false, echoWaves: 0, scan: false, charge: false }; // what drew last frame (tests read it)
+    const fx = { shield: false, ward: false, barrier: false, aim: false, echoWaves: 0, scan: false, charge: false }; // what drew last frame (tests read it)
+    let blockFlash = 0; // the barrier brightens for a moment when it takes a hit
     let hitstop = 0; let shakeT = 0; let hurtFlash = 0; let t = 0;
     const pip = { x: sim.player.x - 14, y: sim.player.y - 18 };
     const cam = { x: 0, y: 0 };
@@ -69,6 +70,9 @@
         case 'parry': hexes.push({ x: ev.x, y: ev.y, r0: 6, r1: 24, life: 0.28, max: 0.28, color: COL.cyan }); burst(ev.x, ev.y, COL.cyan, 10, 80, true); hitstop = Math.max(hitstop, 0.05); break;
         case 'parry-miss': hexes.push({ x: P.x, y: P.y - 12, r0: 15, r1: 11, life: 0.22, max: 0.22, color: COL.coral, broken: true }); break;
         case 'trap': break; // the ward is drawn while the window is open
+        case 'guard': rings.push({ x: P.x + P.face.x * 11, y: P.y - 11 + P.face.y * 9, r0: 4, r1: 14, life: 0.18, max: 0.18, color: COL.mint }); break;
+        case 'block': burst(ev.x, ev.y, COL.mint, 8, 70, true); blockFlash = 0.14; hitstop = Math.max(hitstop, 0.03); break;
+        case 'guard-break': hexes.push({ x: P.x, y: P.y - 12, r0: 16, r1: 10, life: 0.3, max: 0.3, color: COL.coral, broken: true }); burst(P.x + P.face.x * 11, P.y - 11, COL.coral, 12, 80, true); shake(); break;
         case 'reveal': scans.push({ x: P.x, y: P.y - 8, life: 0.6, max: 0.6 }); break;
         case 'dash': hexes.push({ x: P.x, y: P.y - 12, r0: 9, r1: 22, life: 0.22, max: 0.22, color: COL.cyan }); break;
         case 'shield-block': hexes.push({ x: ev.x, y: ev.y, r0: 3, r1: 12, life: 0.2, max: 0.2, color: COL.cyan }); burst(ev.x, ev.y, COL.cyan, 6, 60, true); break;
@@ -86,6 +90,7 @@
         case 'charge': rings.push({ x: P.x, y: P.y - 12, r0: 16, r1: 6, life: 0.25, max: 0.25, color: COL.gold }); break;
         case 'break': burst(ev.x, ev.y, COL.magenta, 14, 80); burst(ev.x, ev.y, COL.white, 5, 50); shake(); break;
         case 'switch': rings.push({ x: ev.x, y: ev.y, r0: 4, r1: 20, life: 0.35, max: 0.35, color: COL.mint }); break;
+        case 'ping': rings.push({ x: ev.x, y: ev.y - 4, r0: 4, r1: 18, life: 0.35, max: 0.35, color: COL.amber }); burst(ev.x, ev.y - 4, COL.amber, 6, 50, true); break;
         case 'blink': case 'blink-tell': burst(ev.x, ev.y - 8, COL.violet, ev.type === 'blink' ? 10 : 4, 50); break;
         case 'burst': rings.push({ x: ev.x, y: ev.y - 8, r0: 6, r1: 30, life: 0.3, max: 0.3, color: COL.violet }); break;
         case 'phase': rings.push({ x: ev.x, y: ev.y - 16, r0: 10, r1: 60, life: 0.5, max: 0.5, color: COL.magenta }); burst(ev.x, ev.y - 16, COL.magenta, 20, 110); shake(); break;
@@ -125,7 +130,7 @@
         const calm = !sim.enemies.some((e) => !e.dead);
         if (o.onUse && (inp.use || (inp.kill && near && near.kind === 'npc' && calm))) { if (near) { inp.kill = false; o.onUse(near); } }
         const press = pending || {}; pending = null;
-        sim.step(dt, { mx: inp.mx, my: inp.my, ax, ay, kill: inp.kill || !!press.kill, killHeld: !!inp.killHeld, trap: inp.trap || !!press.trap, dash: inp.dash || !!press.dash, lock: inp.lock || !!press.lock, cycle: inp.cycle || !!press.cycle, tool: inp.tool || press.tool || null });
+        sim.step(dt, { mx: inp.mx, my: inp.my, ax, ay, kill: inp.kill || !!press.kill, killHeld: !!inp.killHeld, trap: inp.trap || !!press.trap, trapHeld: !!inp.trapHeld, echoHeld: !!inp.echoHeld, dash: inp.dash || !!press.dash, lock: inp.lock || !!press.lock, cycle: inp.cycle || !!press.cycle, tool: inp.tool || press.tool || null });
         if (input && input.setLock) input.setLock(sim.locked, sim.enemies.some((e) => !e.dead));
       }
       for (const ev of sim.events.splice(0)) handle(ev);
@@ -139,7 +144,7 @@
       for (const a of arcs) a.life -= dt;
       for (const p of pops) { p.life -= dt; p.y -= 18 * dt; }
       prune(ghosts); prune(parts); prune(rings); prune(arcs); prune(pops);
-      shakeT = Math.max(0, shakeT - dt); hurtFlash = Math.max(0, hurtFlash - dt);
+      shakeT = Math.max(0, shakeT - dt); hurtFlash = Math.max(0, hurtFlash - dt); blockFlash = Math.max(0, blockFlash - dt);
       const k = 1 - Math.pow(0.002, dt); // smooth follow with ~0.15 s lag
       pip.x += (P.x - 14 - pip.x) * k; pip.y += (P.y - 22 - pip.y) * k;
       if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.img.height + 2; m.x = Math.random() * deep.img.width; } }
@@ -221,6 +226,7 @@
       // y-sorted: the Colonel, mites, landmarks, capacitors, blooms, Pip
       const list = [];
       list.push({ y: P.y, draw: () => drawColonel(g, P) });
+      if (P.guard) list.push({ y: P.y + P.face.y * 8 + 0.01, draw: () => drawBarrier(g, P) }); // behind the Colonel when he faces away
       for (const e of sim.enemies) if (!e.dead) list.push({ y: e.y + e.r, draw: () => (e.kind === 'glitchMite' ? drawMite(g, e) : drawFoe(g, e)) });
       art.props.forEach((p, i) => list.push({ y: p.sortY, draw: () => drawLayered(g, p.img, art.off.props[i].img, p.x, p.y) }));
       for (const p of room.props || []) list.push({ y: (p.ty + p.h) * TILE, draw: () => drawProp(g, p) });
@@ -376,8 +382,31 @@
 
     // The target reticle: corner brackets round the soft target (cyan), solid magenta when locked on.
     const FOE_SIZE = { glitchMite: 16, loopWisp: 24, bootGlitch: 48, kernelWraith: 64 };
-    let reticle = null;
+    let reticle = null; let echoReticle = null;
+    // Echo held: an amber ring with four ticks on what the shot will go to (creature, switch or terminal), and a dashed
+    // line from the Colonel's hand. It replaces the cyan brackets while it shows.
+    function drawEchoReticle(g) {
+      const A = sim.echoAim; const tg = A && A.shown && A.target; echoReticle = null; fx.aim = false;
+      if (!tg) return false;
+      let x; let y; let sz;
+      if (tg.kind === 'foe') { const e = sim.enemies.find((q) => q.id === tg.id && !q.dead); if (!e) return false; sz = FOE_SIZE[e.kind] || 16; x = e.x; y = e.y + e.r + 2 - sz / 2; }
+      else { const p = (room.props || []).find((q) => q.kind === tg.kind && q.tx === tg.tx && q.ty === tg.ty); if (!p) return false; sz = Math.max(p.w, p.h) * TILE; x = p.x; y = (p.ty + p.h) * TILE - sz / 2 - 4; }
+      echoReticle = Object.assign({}, tg); fx.aim = true;
+      const P = sim.player; const hx = P.x + P.face.x * 6; const hy = P.y - 11 + P.face.y * 4; const r = Math.round(sz / 2) + 5;
+      g.setLineDash([3, 3]); g.lineDashOffset = reduced() ? 0 : -t * 30;
+      twice(g, () => { g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - ((x - hx) / Math.max(1, Math.hypot(x - hx, y - hy))) * r, y - ((y - hy) / Math.max(1, Math.hypot(x - hx, y - hy))) * r); }, COL.amber, 1, 0.7);
+      g.setLineDash([]);
+      twice(g, () => { g.beginPath(); g.arc(x, y, r, 0, TAU); }, COL.amber, 1, 0.95);
+      const spin = reduced() ? 0 : t * 2;
+      for (let i = 0; i < 4; i++) {
+        const a = spin + (i * TAU) / 4;
+        twice(g, () => { g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)); g.lineTo(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4)); }, COL.amber, 2, 1);
+      }
+      g.fillStyle = COL.white; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      return true;
+    }
     function drawReticle(g) {
+      if (drawEchoReticle(g)) { reticle = null; return; }
       const e = sim.target && sim.enemies.find((x) => x.id === sim.target && !x.dead);
       if (!e) { reticle = null; return; }
       reticle = { id: e.id, locked: !!sim.locked };
@@ -429,9 +458,24 @@
         if (i === 0 || (gap && i === 2)) g.moveTo(px, py); else g.lineTo(px, py);
       }
     }
+    // trap held: an upright, curved energy plate standing in front of the Colonel (mint, unlike the cyan dash bubble and
+    // hex ward). Facing the camera it covers his body; side-on it's a tall sliver; facing away it shows behind him.
+    // Floor depth is squashed to 0.6 for the 3/4 view and height goes straight up the screen.
+    function drawBarrier(g, P) {
+      const f = P.face; const p = { x: -f.y, y: f.x }; const W = 11; const Z0 = 3; const Z1 = 21 + 8 * Math.max(0, -f.y); // taller facing away, so it shows over his head
+      const at = (u, z) => { const fwd = 8 + 3 * (1 - u * u); const w = u * W; return [P.x + f.x * fwd + p.x * w, P.y + (f.y * fwd + p.y * w) * 0.6 - z]; };
+      const N = 8; const us = Array.from({ length: N + 1 }, (_, i) => -1 + (2 * i) / N);
+      const plate = () => { g.beginPath(); us.forEach((u, i) => { const [x, y] = at(u, Z1); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); us.slice().reverse().forEach((u) => { const [x, y] = at(u, Z0); g.lineTo(x, y); }); g.closePath(); };
+      const line = (u) => () => { const [x0, y0] = at(u, Z0 + 1); const [x1, y1] = at(u, Z1 - 1); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); };
+      const lit = blockFlash > 0 ? 1 : 0;
+      g.globalAlpha = 0.3 + 0.4 * lit; g.fillStyle = COL.mint; plate(); g.fill(); g.globalAlpha = 1;
+      twice(g, plate, lit ? COL.white : COL.mint, 1, 0.95);
+      for (const u of [-0.5, 0, 0.5]) twice(g, line(u), COL.white, 1, 0.45); // ribs
+      if (!reduced()) twice(g, line(Math.sin(t * 3) * 0.8), COL.white, 1, 0.9); // a sheen sweeping across
+    }
     function drawAbilityFx(g) {
       const P = sim.player; const spin = reduced() ? 0 : t;
-      fx.shield = false; fx.ward = false; fx.echoWaves = 0; fx.scan = scans.length > 0; fx.charge = false;
+      fx.shield = false; fx.ward = false; fx.barrier = !!P.guard; fx.echoWaves = 0; fx.scan = scans.length > 0; fx.charge = false;
       // dash: an energy shield bubble, with waves trailing behind while you move; it fades over the grace window
       if (P.dashT > 0 || P.shieldT > 0) {
         fx.shield = true;
@@ -555,6 +599,7 @@
       get transitioning() { return slideT > 0; },
       get bars() { return bars; },
       get reticle() { return reticle; },
+      get echoReticle() { return echoReticle; },
       get fx() { return fx; },
       resize(view) {
         if (!view || (deep && deep.img.width === view.w && deep.img.height === view.h)) return;

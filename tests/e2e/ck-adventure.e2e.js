@@ -478,7 +478,7 @@ const tests = {
   async 'tool chips show cooldown'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw));
     await settle(pg);
-    assert.deepEqual(await pg.$$eval('#ck-root .ck-act [data-tool]', (els) => els.map((e) => e.dataset.tool)), ['echo', 'ls']);
+    assert.deepEqual(await pg.$$eval('#ck-root .ck-act [data-tool]', (els) => els.map((e) => e.dataset.tool)), ['dash', 'echo', 'ls']); // dash got a recharge chip (2026-12-06)
     await pg.keyboard.press('2'); await wait(250); await settle(pg);
     const busy = await pg.evaluate(() => { const c = document.querySelector('.ck-act [data-tool=ls]'); return { cd: parseFloat(c.style.getPropertyValue('--cd')), label: c.getAttribute('aria-label') }; });
     assert.ok(busy.cd > 0.4, JSON.stringify(busy)); assert.match(busy.label, /recharging/i);
@@ -744,6 +744,13 @@ const tests = {
     assert.equal((await fx()).shield, false, 'the shield fades after the grace window');
     await pg.keyboard.press('k'); await wait(50);
     assert.equal((await fx()).ward, true, 'trap: a ward'); await wait(500);
+    assert.equal((await fx()).barrier, false, 'a tap never raises the barrier');
+    await pg.keyboard.down('k'); await wait(350);
+    assert.equal((await fx()).barrier, true, 'trap held: a barrier in front');
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.player.guard), true);
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-adv-barrier.png') });
+    await pg.keyboard.up('k'); await wait(80);
+    assert.equal((await fx()).barrier, false, 'let go: it drops'); await wait(400);
     await pg.keyboard.press('1'); await wait(60);
     assert.ok((await fx()).echoWaves > 0, 'echo: sound waves behind the bolt'); await wait(500);
     await pg.keyboard.press('2'); await wait(100);
@@ -751,6 +758,24 @@ const tests = {
     await pg.keyboard.down('j'); await wait(450);
     assert.equal((await fx()).charge, true, 'kill -9: a charging aura'); await pg.keyboard.up('j'); await wait(200);
     await pg.screenshot({ path: path.join(SHOTS, 'ck-adv-fx.png') });
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'echo: hold to aim locks a reticle on the gap switch; let go and the bridge slides out'(b) {
+    const pg = await openWith(b, Object.assign({ node: 'f1', prev: 'f0', explored: { firmware: ['f0', 'f1'] }, cleared: { firmware: ['f1'] } }, learnedFw));
+    await settle(pg);
+    const sw = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'switch'));
+    await place(pg, sw.x - 6 * 16, sw.y + 3 * 16); await pg.evaluate(() => { CK._test.main.sim.player.face = { x: 1, y: 0 }; }); await wait(100);
+    await pg.keyboard.down('1'); await wait(80);
+    assert.equal(await pg.evaluate(() => CK._test.main.scene.echoReticle), null, 'no reticle on a quick tap');
+    await wait(250);
+    const r = await pg.evaluate(() => CK._test.main.scene.echoReticle);
+    assert.ok(r && r.kind === 'switch' && r.tx === sw.tx && r.ty === sw.ty, JSON.stringify(r));
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.target), null, 'kill’s target is untouched');
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-adv-echo-aim.png') });
+    assert.equal(await pg.evaluate(() => CK._test.main.state.switches.includes('f1')), false, 'nothing fired while held');
+    await pg.keyboard.up('1');
+    await pg.waitForFunction(() => CK._test.main.state.switches.includes('f1'), null, { timeout: 3000 });
+    assert.equal(await pg.evaluate(() => CK._test.main.scene.echoReticle), null);
     assert.deepEqual(pg.errs, []);
   },
   async 'full Chapter 1 playthrough'(b) {

@@ -5,6 +5,10 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const code = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
   const SLOTS = [['ram', 'RAM'], ['cpu', 'CPU'], ['fan', 'FAN'], ['ssd', 'SSD'], ['gpu', 'GPU'], ['nic', 'NIC']];
+  // Menu memory: where each player left Pip's panel (tab, each tab's scroll, the map's angle). Kept outside create() so
+  // it survives leaving the Adventure and coming back; not saved, so a reload starts fresh.
+  const MEMO = {};
+  const memoFor = (user) => MEMO[user] || (MEMO[user] = { tab: 'quests', scroll: {}, map: null });
 
   function create(rootEl, h) {
     const W = CK.World; const R = CK.Rules;
@@ -13,7 +17,8 @@
       + '<div class="ck-prompt" hidden></div><div class="ck-bossbar" hidden><b></b><div role="img"><i></i></div></div>'
       + '<div class="ck-rotate"><div class="ph"></div><p><b>Turn your phone sideways to play.</b></p><p>The Adventure is played in landscape.</p><button type="button" class="ck-btn" data-ck="exit">Back to menu</button></div>';
     const $ = (s) => rootEl.querySelector(s);
-    const ui = { selected: null, combatText: '', pipTab: null, mode: 'map', unread: 0 };
+    const memo = memoFor(h.user || 'colonel');
+    const ui = { selected: null, combatText: '', pipTab: memo.tab, mode: 'map', unread: 0 };
     let sayState = null;
 
     // ------------------------------------------------------------ message log (everything said or shown)
@@ -151,8 +156,9 @@
       const st = h.getState(); const tools = st.equipped.filter((id) => R.TOOLS.includes(id));
       el.innerHTML = '<div class="ck-sbar">Stability<div class="ck-ssegs" role="img" aria-label="Stability">' + '<i></i>'.repeat(10) + '</div></div>'
         + '<div class="ck-sbar">Heat<div class="ck-sheat" role="img" aria-label="Heat"><b></b></div></div>'
+        + '<span class="ck-tool" data-tool="dash" role="img" aria-label="dash ready"><kbd>␣</kbd> dash</span>'
         + tools.map((id, i) => `<span class="ck-tool" data-tool="${id}" role="img" aria-label="${id} ready"><kbd>${i + 1}</kbd> ${esc(id)}</span>`).join('');
-      chips = tools.map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1 }));
+      chips = ['dash'].concat(tools).map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1 }));
     };
     // A boss's health: its name and a bar split at each phase, in the HTML overlay.
     let bossKey = '';
@@ -178,13 +184,15 @@
       heat.setAttribute('aria-label', hot ? 'Overheated' : `Heat ${Math.round(P.heat)} percent`);
       const lock = hot ? (P.overheatUntil - sim.time) / T.OVERHEAT_LOCK : 0;
       const full = { echo: T.ECHO_CD, ls: T.LS_CD };
+      const dashFull = (P.dashFull || T.DASH_CD) * ((sim.mods && sim.mods.dashCdMul) || 1);
       for (const c of chips) {
-        const cd = Math.round(Math.min(1, Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0)) * 100) / 100;
+        const left = c.id === 'dash' ? (P.dashCd || 0) / dashFull : Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0); // overheating locks tools, not the dash
+        const cd = Math.round(Math.min(1, left) * 100) / 100;
         if (cd === c.last) continue;
         c.last = cd; c.el.style.setProperty('--cd', cd);
         const pad = rootEl.ownerDocument.querySelector(`.ck-tbtn-${c.id}`); if (pad) pad.style.setProperty('--cd', cd);
         c.el.classList.toggle('busy', cd > 0);
-        c.el.setAttribute('aria-label', `${c.id} ${cd > 0 ? (hot ? 'locked: overheated' : 'recharging') : 'ready'}`);
+        c.el.setAttribute('aria-label', `${c.id} ${cd > 0 ? (hot && c.id !== 'dash' ? 'locked: overheated' : 'recharging') : 'ready'}`);
       }
     };
     // "E · Talk to Bios" near something you can use (keyboard players; phones get the ✋ button).
@@ -259,8 +267,8 @@
         const s = W.SKILLS[id];
         return `<div class="ck-skillrow"><span class="i">${s.icon}</span><div><b>${esc(s.name)}</b> <code>${esc(s.cmd)}</code> <span class="ck-dim">· always on</span><small>${esc(s.blurb)}</small></div>
           ${s.upgrade ? upButton(state, s.upgrade, locked) : ''}</div>`;
-      }).join('') + '<div class="ck-skillrow"><span class="i">»</span><div><b>Dash</b> <span class="ck-dim">· always on</span><small>Space / Shift, or the » button. You can’t be hit mid-dash.</small></div></div>';
-      const controls = '<p class="ck-dim">WASD or the left thumb to move · J / click: <code>kill</code> · K / right-click: <code>trap</code> · Space: dash · 1–3: tools · E: talk / use · L or ◎: lock on · Q: next target</p>';
+      }).join('') + '<div class="ck-skillrow"><span class="i">»</span><div><b>Dash</b> <span class="ck-dim">· always on</span><small>Space / Shift, or the » button. You can’t be hit mid-dash. It recharges in about a second (the dark sweep on » and the dash chip).</small></div></div>';
+      const controls = '<p class="ck-dim">WASD or the left thumb to move · J / click: <code>kill</code> · K / right-click: <code>trap</code> (tap: parry · hold: barrier) · Space: dash · 1–3: tools (hold echo’s key or 📣 to aim, let go to shoot) · E: talk / use · L or ◎: lock on · Q: next target</p>';
       const tools = (locked ? '<p class="ck-dim">⏸ Creatures are awake. Change your loadout once the room is clear.</p>' : '') + R.TOOLS.filter((id) => state.learned.includes(id)).map((id) => {
         const s = W.SKILLS[id]; const on = state.equipped.includes(id);
         return `<div class="ck-skillrow"><span class="i">${s.icon}</span><div><b>${esc(s.name)}</b> <code>${esc(s.upgrade && state.upgrades.includes(s.upgrade.id) ? s.upgrade.cmd : s.cmd)}</code><small>${esc(s.blurb)}</small></div>
@@ -277,23 +285,93 @@
     // ------------------------------------------------------------ Pip's map
     const MAP_ICON = { start: '⌂', character: '☺', problem: '⚠', circuit: '⚡', item: '◆', memory: '✦', boss: '☠', exit: '➜' };
     const MAP_KEY = [['⌂', 'Start · safe room'], ['☺', 'Someone to talk to · safe room'], ['⚠', 'Problem room'], ['⚡', 'Broken circuit'], ['◆', 'Item'], ['✦', 'Memory'], ['☠', 'Boss'], ['➜', 'Way onward']];
+    // A 3D schematic: the region's grid tilted in perspective, each room a block raised by what it is (the boss tallest,
+    // unknown rooms flat), circuit traces on the floor between rooms you've seen (never toward one you haven't, so
+    // hidden caches stay hidden), icons that stay upright. Drag, the buttons, the wheel or the arrow keys turn and tilt it.
+    const MAP_H = { start: 8, character: 12, problem: 16, circuit: 14, item: 12, memory: 10, boss: 28, exit: 18 };
+    const MAP_CELL = 44; const MAP_GAP = 14; const MAP_PAD = 10;
+    const MAP_VIEW = { yaw: -30, pitch: 50, zoom: 0.82 }; const MAP_TILTS = [0, 35, 60];
+    const mapView = () => Object.assign({}, MAP_VIEW, memo.map || {});
     function tabMap(state) {
       const reg = R.region(state.region); const cells = reg.cells || {};
       const ids = Object.keys(cells); if (!ids.length) return '<p class="ck-dim">No map here.</p>';
       const cols = 1 + Math.max(...ids.map((id) => cells[id][0])); const rows = 1 + Math.max(...ids.map((id) => cells[id][1]));
       const ex = state.explored[state.region] || [];
+      const known = (id) => id === state.node || ex.includes(id) || R.isCleared(state, id);
       const at = {}; ids.forEach((id) => { at[cells[id].join(',')] = id; });
-      let html = '';
+      const mid = (id) => cells[id].map((v) => MAP_PAD + v * (MAP_CELL + MAP_GAP) + MAP_CELL / 2);
+      let links = '';
+      for (const [a, b] of reg.edges || []) {
+        if (!cells[a] || !cells[b] || !known(a) || !known(b)) continue;
+        const [ax, ay] = mid(a); const [bx, by] = mid(b);
+        links += `<i class="ck-link" data-link="${a}-${b}" aria-hidden="true" style="left:${ax}px;top:${ay}px;width:${Math.hypot(bx - ax, by - ay)}px;--a:${Math.atan2(by - ay, bx - ax)}rad"></i>`;
+      }
+      let html = ''; let hereLabel = '';
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         const id = at[x + ',' + y];
         if (!id) { html += '<div class="empty" aria-hidden="true"></div>'; continue; }
         const n = reg.nodes[id]; const here = id === state.node; const lit = here || R.isCleared(state, id); const seen = ex.includes(id);
         const cls = [lit ? 'lit' : seen ? 'dim' : '', here ? 'here' : ''].join(' ').trim();
         const label = !seen && !lit ? 'Unexplored' : `${n.label} — ${here ? 'you are here' : lit ? (n.kind === 'problem' || n.kind === 'boss' ? 'fixed' : 'visited') : 'not visited yet'}`;
-        html += `<div class="${cls}" data-node="${id}" role="img" aria-label="${esc(label)}" title="${esc(label)}">${lit || seen ? MAP_ICON[n.kind] || '' : ''}</div>`;
+        if (here) hereLabel = label;
+        const h = lit || seen ? MAP_H[n.kind] || 10 : 3;
+        html += `<div class="${cls}" data-node="${id}" role="img" aria-label="${esc(label)}" title="${esc(label)}" style="--h:${h}px">`
+          + '<b class="fc n"></b><b class="fc s"></b><b class="fc w"></b><b class="fc e"></b>'
+          + `<span class="ic">${lit || seen ? MAP_ICON[n.kind] || '' : ''}</span>${here ? '<i class="pin" aria-hidden="true"></i>' : ''}</div>`;
       }
-      return `<div class="ck-map" style="grid-template-columns:repeat(${cols}, 44px)">${html}</div>
-        <ul class="ck-mapkey">${MAP_KEY.map(([i, t]) => `<li><b>${i}</b>${esc(t)}</li>`).join('')}<li><b>▣</b>Bright: visited · dim: seen · dark: unknown</li></ul>`;
+      const v = mapView();
+      return `<div class="ck-map3d" role="group" tabindex="0" aria-label="${esc(reg.name)} map. Drag or use the arrow keys to turn and tilt it." style="--yaw:${v.yaw}deg;--pitch:${v.pitch}deg;--zoom:${v.zoom}">
+          <div class="ck-map" style="grid-template-columns:repeat(${cols}, ${MAP_CELL}px)">${links}${html}</div></div>
+        <div class="ck-mapctl">
+          <button class="ck-btn" data-map="left" aria-label="Turn the map left" title="Turn left">⟲</button>
+          <button class="ck-btn" data-map="right" aria-label="Turn the map right" title="Turn right">⟳</button>
+          <button class="ck-btn" data-map="tilt" aria-label="Tilt the map" title="Tilt: flat, low, high">Tilt</button>
+          <button class="ck-btn" data-map="reset" aria-label="Reset the map view" title="Back to the starting angle">Reset</button>
+        </div>
+        <p class="ck-mapinfo" aria-live="polite">${esc(hereLabel)}</p>
+        <ul class="ck-mapkey">${MAP_KEY.map(([i, t]) => `<li><b>${i}</b>${esc(t)}</li>`).join('')}<li><b>▣</b>Bright: visited · dim: seen · dark: unknown · taller: more going on</li></ul>`;
+    }
+    // Wire up the map after it renders: drag to turn (sideways) and tilt (up and down), wheel to zoom, arrows when focused.
+    function mapMount(panel) {
+      const box = panel.querySelector('.ck-map3d'); if (!box) return;
+      const v = mapView();
+      // shrink to fit a short box (a phone in landscape): the grid was sized for about 390 x 290
+      box.style.setProperty('--fit', Math.min(1, box.clientWidth / 390, box.clientHeight / 290).toFixed(3));
+      const apply = () => {
+        v.yaw = Math.round(v.yaw); v.pitch = Math.max(0, Math.min(75, Math.round(v.pitch))); v.zoom = Math.max(0.5, Math.min(1.4, Math.round(v.zoom * 100) / 100));
+        box.style.setProperty('--yaw', v.yaw + 'deg'); box.style.setProperty('--pitch', v.pitch + 'deg'); box.style.setProperty('--zoom', v.zoom);
+        memo.map = { yaw: v.yaw, pitch: v.pitch, zoom: v.zoom };
+      };
+      ui.mapTurn = (what) => {
+        if (what === 'left') v.yaw -= 45; else if (what === 'right') v.yaw += 45;
+        else if (what === 'tilt') v.pitch = MAP_TILTS.find((p) => p > v.pitch + 1) === undefined ? MAP_TILTS[0] : MAP_TILTS.find((p) => p > v.pitch + 1);
+        else if (what === 'reset') Object.assign(v, MAP_VIEW);
+        apply();
+      };
+      let drag = null;
+      box.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: v.yaw, pitch: v.pitch, moved: false, cell: e.target.closest('[data-node]') };
+        try { box.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      });
+      box.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) { drag.moved = true; box.classList.add('drag'); }
+        v.yaw = drag.yaw + dx * 0.5; v.pitch = drag.pitch - dy * 0.4; apply();
+      });
+      const end = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!drag.moved && drag.cell) { const info = panel.querySelector('.ck-mapinfo'); if (info) info.textContent = drag.cell.getAttribute('aria-label'); }
+        drag = null; box.classList.remove('drag');
+      };
+      box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+      box.addEventListener('wheel', (e) => { e.preventDefault(); v.zoom -= Math.sign(e.deltaY) * 0.08; apply(); }, { passive: false });
+      box.addEventListener('keydown', (e) => {
+        const k = { ArrowLeft: () => (v.yaw -= 15), ArrowRight: () => (v.yaw += 15), ArrowUp: () => (v.pitch += 10), ArrowDown: () => (v.pitch -= 10) }[e.key];
+        if (!k) return; e.preventDefault(); e.stopPropagation(); k(); apply(); // the arrows turn the map, not the Colonel
+      });
     }
     function tabQuests(state) {
       const reg = R.region(state.region); const boss = reg.nodes[reg.boss];
@@ -313,19 +391,25 @@
         return `<div class="ck-quest ${claimed ? 'done' : ''}"><b>${esc(W.CHARACTERS[t.giver].name)}</b><p>${esc(t.text)}</p><span class="ck-prog">${claimed ? '✓ done' : `${p.done}/${p.need}`} · +${t.bits} bits</span></div>`;
       }).join('');
     }
+    // Remember how far the open tab is scrolled (before a re-render, a tab switch or closing).
+    function keepScroll() { const b = $('.ck-pip-body'); if (b && ui.pipTab) memo.scroll[ui.pipTab] = b.scrollTop; }
     ui.pip = function (tab) {
-      ui.pipTab = tab || ui.pipTab || 'quests';
+      keepScroll();
+      ui.pipTab = tab || ui.pipTab || memo.tab || 'quests';
       const state = h.getState();
       let panel = $('.ck-pip');
       if (!panel) { panel = document.createElement('aside'); panel.className = 'ck-pip'; $('.ck-layer').appendChild(panel); }
       const tabs = [['quests', '📜 Quests', 'What to do next, and where'], ['items', '🎒 Items', 'Moves, tools, motherboard, upgrades and your command codex'], ['map', '🗺 Map', 'Rooms we’ve visited and seen'], ['tasks', '✅ Tasks', 'Side jobs from the characters you meet']];
       if (!tabs.some(([id]) => id === ui.pipTab)) ui.pipTab = 'quests';
+      memo.tab = ui.pipTab;
       const body = { quests: tabQuests, items: tabItems, map: tabMap, tasks: tabTasks }[ui.pipTab](state);
       panel.innerHTML = `<header><span class="ck-orb big"></span><div><b>Pip</b><small>PID 1 · always running · mildly judgmental</small></div><button class="ck-btn" data-ck="closepip" aria-label="Close Pip" title="Close Pip’s panel">✕</button></header>
         <nav>${tabs.map(([id, l, tip]) => `<button class="ck-tab ${id === ui.pipTab ? 'on' : ''}" data-tab="${id}" title="${tip}">${l}</button>`).join('')}</nav>
         <div class="ck-pip-body">${body}</div>`;
+      panel.querySelector('.ck-pip-body').scrollTop = memo.scroll[ui.pipTab] || 0;
+      if (ui.pipTab === 'map') mapMount(panel);
     };
-    ui.closePip = function () { const p = $('.ck-pip'); if (p) p.remove(); ui.pipTab = null; };
+    ui.closePip = function () { keepScroll(); const p = $('.ck-pip'); if (p) p.remove(); };
     ui.pipOpen = () => !!$('.ck-pip');
 
     // ------------------------------------------------------------ learning terminal
@@ -412,6 +496,7 @@
       if (d.ck === 'next' && sayState) return sayState.next();
       if (d.ck === 'speak' && sayState) return sayState.speak();
       if (d.tab) return ui.pip(d.tab);
+      if (d.map && ui.mapTurn) return ui.mapTurn(d.map);
       if (d.equip) { h.onEquip(d.equip); ui.pip('items'); return; }
       if (d.unequip) { h.onUnequip(d.unequip); ui.pip('items'); return; }
       if (d.buy) { h.onBuy(d.buy); ui.pip('items'); }

@@ -34,12 +34,14 @@
   }
   function trapTerm(line) {
     if (/^trap\s+-l$/.test(line)) return { ok: true, html: sigList() };
-    const m = line.match(/^trap\s+(['"]).+\1((?:\s+\S+)+)$/);
+    const m = line.match(/^trap\s+(['"])(.*)\1((?:\s+\S+)+)$/);
     if (m) {
-      const specs = m[2].trim().split(/\s+/); const bad = specs.find((x) => !sigOk(x, true));
+      const specs = m[3].trim().split(/\s+/); const bad = specs.find((x) => !sigOk(x, true));
       if (bad) return badSig('trap', bad);
       const uncatchable = specs.some((x) => ['KILL', 'STOP', '9', '19'].includes(x.toUpperCase().replace(/^SIG/, '')));
-      return { ok: true, html: dim(uncatchable ? 'SIGKILL and SIGSTOP can’t be caught: that handler would never run.' : 'Handler set. Down here it catches orbs and lunges.') };
+      const ignore = m[2] === ''; // an empty handler: the shell ignores the signal
+      return { ok: true, html: dim(uncatchable ? `SIGKILL and SIGSTOP can’t be ${ignore ? 'ignored' : 'caught'}: ${ignore ? 'they get through anyway' : 'that handler would never run'}.`
+        : ignore ? 'Signal ignored. Down here, hold trap for a barrier.' : 'Handler set. Down here it catches orbs and lunges.') };
     }
     return { ok: false, html: dim("try <code>trap 'echo caught' INT</code>") };
   }
@@ -53,14 +55,14 @@
       upgrade: { id: 'kill-9', cmd: 'kill -9', cost: 50, needs: 'cpu', blurb: 'hold to charge a heavy strike nothing can catch' },
     },
     trap: {
-      id: 'trap', cmd: 'trap', name: 'Signal Trap', icon: '🛡️', teacher: 'pip', move: true, learnTest: /^trap\s+(-l|(['"]).+\2(\s+\S+)+)$/,
-      blurb: 'Parry: catch a signal and send it back. Mistimed, it leaves you open.',
-      real: 'In bash, `trap \'echo caught\' INT` runs a command when the shell gets SIGINT (Ctrl+C). Scripts use it to clean up. SIGKILL and SIGSTOP can’t be trapped.',
+      id: 'trap', cmd: 'trap', name: 'Signal Trap', icon: '🛡️', teacher: 'pip', move: true, learnTest: /^trap\s+(-l|(['"]).*\2(\s+\S+)+)$/,
+      blurb: 'Tap to parry: catch a signal and send it back (mistimed, it leaves you open). Hold for a barrier that ignores hits from the front, like trap \'\' INT. Signal 9 gets through both.',
+      real: 'In bash, `trap \'echo caught\' INT` runs a command when the shell gets SIGINT (Ctrl+C). Scripts use it to clean up. `trap \'\' INT` (an empty handler) ignores SIGINT instead. SIGKILL and SIGSTOP can’t be trapped or ignored.',
       example: "trap 'echo caught' INT", term: trapTerm,
     },
     echo: {
       id: 'echo', cmd: 'echo', name: 'Echo Bolt', icon: '📣', teacher: 'pip', learnTest: /^echo\s+\S/,
-      blurb: 'Ranged bolt. Also trips switches across gaps.',
+      blurb: 'Ranged bolt. Tap to shoot what’s in front; hold to aim (a reticle locks onto creatures, switches and terminals) and let go to fire. Trips switches across gaps.',
       real: 'echo prints whatever you give it. `echo hello` prints hello. Add > to write it into a file: `echo hi > note.txt`.',
       example: 'echo "Hello, Fedora"',
       fight: { type: 'bolt', dmg: 10, cd: 0.35, heat: 9 },

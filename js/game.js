@@ -106,7 +106,7 @@
       if (fin) tone([[110, 0.14]]);
     } catch (e) { /* no audio */ }
   }
-  const SFX = { click, ambient, good: () => { const v = vary(); tone([[660 * v, 0.12], [880 * v, 0.2]]); }, bad: () => tone([[200, 0.25]]), win: () => tone([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.4]]), pop: () => tone([[520, 0.06]]), swing1: () => swish(1), swing2: () => swish(2), swing3: () => swish(3) };
+  const SFX = { click, ambient, good: () => { const v = vary(); tone([[660 * v, 0.12], [880 * v, 0.2]]); }, bad: () => tone([[200, 0.25]]), win: () => tone([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.4]]), pop: () => tone([[520, 0.06]]), block: () => tone([[310, 0.05], [230, 0.07]]), swing1: () => swish(1), swing2: () => swish(2), swing3: () => swish(3) };
   const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
   function speak(html) {
     if (!canSpeak) return;
