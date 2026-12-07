@@ -2,7 +2,7 @@
 
 Read this first, then the design docs it points to. Last updated 2026-12-06.
 
-**Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\ClaudeBro\Kernel-Beats`, its
+**Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
 merge it into LilNux. Fixes flow one way, LilNux into the fork (it fetches from this repo; its push URL for this
 repo is disabled). It uses its own save key and cache prefix, so it can't touch LilNux saves.
@@ -26,7 +26,11 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-06)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- `main` is at `507e4c3`, cache **`lilnux-v19`** (2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
+- **Branch `ck-controls-map` (2026-12-06, not merged, cache `lilnux-v20`):** menu memory, dash cooldown, 1.4 s hit
+  invulnerability, trap tap-parry / hold-barrier, echo hold-to-aim, 3D map. Waiting for the user's playtest and
+  "push it". Build notes: `docs/superpowers/plans/2026-12-06-controls-and-3d-map-README.md`. Zip:
+  `LilNux-controls-map.zip`.
+- `main` is at `e53fb04`, cache **`lilnux-v19`** (2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
   `js/ck/sprites.js` and `css/ck.css` return 200). Everything below is merged and pushed. Still to check on a real iPhone: door labels vs the HUD, crossfade and shimmer cost.
 - Every local branch is merged into `main` (safe to delete): `ck-action`, `ck-chapter1`, `ck-colonel-look`,
   `ck-combo-finish`, `ck-craft-floors`, `ck-firmware-map`, `ck-hud-buttons`, `ck-polish`, `ck-signs-clear`,
@@ -103,9 +107,11 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
   Forward doors seal in an uncleared problem room; the way back stays open. Dark rooms, a retracted bridge you
   `echo` a switch to extend, cracked walls `ls -a` reveals and `kill` opens, the GRUB loop room.
 - **Combat** (`js/ck/action.js`, `foes.js`): `kill` 3-hit combo (30 px reach), `kill -9` hold-to-charge (CPU
-  module + upgrade), `trap` parry (reflects orbs ×2, stuns lunges; mistimed = 0.35 s open), dash (fully
+  module + upgrade), `trap` tap = parry (reflects orbs ×2, stuns lunges; mistimed = 0.35 s open), `trap` hold = a front
+  barrier (±70°, half speed, heat per block, breaks on overheat), dash (1 s cooldown, kids 0.75 s; fully
   invulnerable, then a 0.12 s energy-shield grace that absorbs hits without breaking a clean clear), `echo`
-  bolts, `ls` reveal pulse. Glitch Mites (cloaked), Loop Wisps, Corrupt Boot Glitch and Missing Kernel Wraith
+  bolts (hold to aim an amber soft lock at creatures, switches or terminals; let go to fire), `ls` reveal pulse.
+  After a hit: 1.4 s invulnerable. Glitch Mites (cloaked), Loop Wisps, Corrupt Boot Glitch and Missing Kernel Wraith
   bosses with phases and an unparryable red "9" SIGKILL ring (dash through it — `trap` can't catch signal 9).
   "Clean fix" = clearing a problem room without taking a hit.
 - **Aiming:** a soft target (cyan reticle) in front of you that every attack aims at; **Q** next target;
@@ -121,7 +127,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
   checkpoint safe room.
 
 **Controls:** WASD/arrows or left thumb (stick) · J / click `kill` (hold to charge `kill -9`) · K / right-click
-`trap` · Space/Shift dash · 1–3 tools · E/Enter talk/use (✋ on phones) · Q next target · L lock-on · Esc/P pause.
+`trap` (tap parry, hold barrier) · Space/Shift dash · 1–3 tools · E/Enter talk/use (✋ on phones) · Q next target · L lock-on · Esc/P pause.
 
 ## Art bible (Adventure)
 
@@ -164,7 +170,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/input.js` | keyboard, mouse, touch stick and buttons (tool slots, use, lock toggle, hold J to charge) |
 | `js/ck/pixengine.js` | low-res buffer (~480×270), integer scale, fixed 60 Hz step |
 | `js/ck/roomscene.js`, `puzzlescene.js` | drawing: rooms, effects, health bars, reticle, darkness, slides; the pixel puzzle |
-| `js/ck/ui.js` | HUD, action bar, boss bar, use prompt, rotate screen, Pip panel (Quests/Items/Map/Tasks), dialogue, learning terminal, log |
+| `js/ck/ui.js` | HUD, action bar, boss bar, use prompt, rotate screen, Pip panel (Quests/Items/Map/Tasks; remembers tab, scroll and map view per player; the map is a CSS 3D schematic), dialogue, learning terminal, log |
 | `js/ck/main.js` | room-based chapter flow, pause menu, sounds, rest/wake, bridge to `game.js` (`CK.open` / `CK.close`) |
 
 Entry screens (outside `js/ck/`):
@@ -176,7 +182,7 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (currently `lilnux-v19` on `main`; the wiring test asserts the number, so update it there too).
+change** (currently `lilnux-v19` on `main`, `lilnux-v20` on `ck-controls-map`; the wiring test asserts the number, so update it there too).
 
 ## How we work (this PC)
 
@@ -204,14 +210,14 @@ change** (currently `lilnux-v19` on `main`; the wiring test asserts the number, 
 
 ```bash
 export NODE_PATH='C:\ClaudeBro\.pw\node_modules'   # Playwright + Chromium live outside the repo
-node --test tests/ck/                              # 217 unit tests
+node --test tests/ck/                              # 233 unit tests
 node tests/e2e/start-screen.e2e.js                 # 37 tests: StartFX runtime, shell wiring, Welcome screen, hub; ONLY='name' runs some
-node tests/e2e/ck-ui.e2e.js                        # 21 overlay tests
-node tests/e2e/ck-adventure.e2e.js                 # 57 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
+node tests/e2e/ck-ui.e2e.js                        # 24 overlay tests
+node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
-All pass on `main` (`507e4c3`) as of 2026-12-06. `SHOTS=<folder>` sets where e2e screenshots go. Debug hooks (`CK._test`)
+All pass on `ck-controls-map` as of 2026-12-06. `SHOTS=<folder>` sets where e2e screenshots go. Debug hooks (`CK._test`)
 exist only with `?ckdebug` in the URL.
 
 Gotchas when writing e2e tests:
@@ -242,6 +248,8 @@ Gotchas when writing e2e tests:
   heat with the hub left open (if it is warm or janky, drop the effects layer to fewer runners or an even lower frame
   rate). On iPhone the silent switch mutes Web Audio by design (the animation still shows).
 - Known: on phones <= 440 px the hub top bar wraps to two rows (44 px buttons no longer fit one row).
+- **Controls round** (`ck-controls-map`): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
+  map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
 - Next big thing, when the user asks: **Chapter 2**.
 
 ## Working with this user

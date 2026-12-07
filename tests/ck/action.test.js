@@ -255,7 +255,7 @@ test('mods scale move speed, dash cooldown, tool cooldowns and heat', () => {
   press(s, { tool: 'echo', ax: 0, ay: -1 }); // cooldowns decay first, then the shot sets them
   assert.ok(Math.abs(s.cooldowns.echo - 0.35 * 0.85) < 1e-6); assert.ok(Math.abs(s.player.heat - 9 * 0.7) < 1e-6);
   press(s, { dash: true }); run(s, 9 / 60);
-  assert.ok(s.player.dashCd > 0 && s.player.dashCd <= 0.35 * 0.75 + 1e-6, `${s.player.dashCd}`);
+  assert.ok(s.player.dashCd > 0 && s.player.dashCd <= T.DASH_CD * 0.75 + 1e-6, `${s.player.dashCd}`);
 });
 test('echo -n fires 25% faster', () => {
   const s = mk({ spawns: [], tools: ['echo'], upgrades: ['echo-n'] });
@@ -419,4 +419,135 @@ test('combo: the finisher reaches wider and farther, hits harder and knocks back
   assert.equal(hp - e.hp, Math.round(T.KILL_DMG * 1.5), 'finisher damage');
   assert.ok(y0 - e.y >= T.KILL3_KNOCK - 0.5, `knocked ${y0 - e.y}`);
   assert.equal(s.events.filter((x) => x.type === 'swing').pop().combo, 3);
+});
+
+// ---- dash cooldown: about a second (the old 0.35 s let you chain dashes into near-constant i-frames) ----
+test('dash cooldown is DASH_CD (1 s), shorter for kids', () => {
+  assert.equal(T.DASH_CD, 1); assert.equal(T.DASH_CD_KID, 0.75);
+  const s = mk(); freeze(s);
+  press(s, { mx: 1, dash: true }); run(s, T.DASH_TIME);
+  assert.ok(Math.abs(s.player.dashCd - T.DASH_CD) < 0.02, `cd ${s.player.dashCd}`);
+  run(s, 0.5); const x0 = s.player.x; press(s, { mx: 1, dash: true });
+  assert.equal(s.player.dashT, 0, 'still recharging half a second later'); assert.ok(s.player.x - x0 < 3);
+  run(s, 0.6); press(s, { mx: 1, dash: true }); assert.ok(s.player.dashT > 0, 'ready again after the cooldown');
+  const k = mk({ kid: true }); freeze(k);
+  press(k, { mx: 1, dash: true }); run(k, T.DASH_TIME);
+  assert.ok(Math.abs(k.player.dashCd - T.DASH_CD_KID) < 0.02, `kid cd ${k.player.dashCd}`);
+});
+test('a dash pressed just before the cooldown ends fires when it is ready (no dropped press)', () => {
+  const s = mk(); freeze(s);
+  press(s, { mx: 1, dash: true }); run(s, T.DASH_TIME);
+  run(s, T.DASH_CD - 0.08); assert.ok(s.player.dashCd > 0);
+  press(s, { mx: 1, dash: true }); assert.equal(s.player.dashT, 0, 'not yet');
+  run(s, 0.1, { mx: 1 }); assert.ok(s.player.dashT > 0 || drain(s).filter((e) => e === 'dash').length === 2, 'the buffered press dashed');
+  const t = mk(); freeze(t);
+  press(t, { mx: 1, dash: true }); run(t, T.DASH_TIME); run(t, 0.3);
+  press(t, { mx: 1, dash: true }); run(t, T.DASH_CD, { mx: 1 });
+  assert.equal(drain(t).filter((e) => e === 'dash').length, 1, 'a press long before the end is dropped, not saved up');
+});
+
+// ---- after a hit: 1.4 s of invulnerability (the Colonel blinks), so one mistake can't chain into three ----
+test('a hit gives 1.4 s of invulnerability; the next hit lands only after it', () => {
+  assert.equal(T.IFRAMES_HURT, 1.4);
+  const s = mk(); freeze(s);
+  s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
+  assert.equal(s.player.stability, 92); assert.ok(drain(s).includes('hurt'));
+  run(s, 1.2); s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
+  assert.equal(s.player.stability, 92, 'still invulnerable 1.2 s later'); assert.ok(!drain(s).includes('hurt'));
+  run(s, 0.25); s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
+  assert.equal(s.player.stability, 84, 'hit again once it ends');
+});
+
+// ---- trap: tap = parry (reflect), hold = a barrier in front (`trap '' INT` ignores a signal) -------------------
+const guardUp = (s, face) => { if (face) s.player.face = face; press(s, { trap: true, trapHeld: true }); run(s, 0.25, { trapHeld: true }); };
+test('a tapped trap is the same parry as before: no barrier, and a miss still leaves you open', () => {
+  const s = mk(); freeze(s);
+  press(s, { trap: true }); run(s, 0.2);
+  assert.equal(s.player.guard, false); assert.ok(s.player.recoverT > 0); assert.ok(drain(s).includes('parry-miss'));
+});
+test('holding trap past the parry window raises a barrier, with no miss penalty; letting go drops it', () => {
+  const s = mk(); freeze(s);
+  guardUp(s, { x: 0, y: -1 });
+  assert.equal(s.player.guard, true); assert.equal(s.player.recoverT, 0);
+  const ev = drain(s); assert.ok(ev.includes('guard') && !ev.includes('parry-miss'), ev.join(','));
+  run(s, 1, { trapHeld: true }); assert.equal(s.player.guard, true, 'stays up while held');
+  press(s, {}); assert.equal(s.player.guard, false); assert.ok(drain(s).includes('guard-down'));
+});
+test('the barrier absorbs signals from the front (no damage, no hit, some heat) but not from behind', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 }); drain(s);
+  s.spawnOrb({ x: s.player.x, y: s.player.y - 30, vx: 0, vy: 120, dmg: 8 }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.stability, 100); assert.equal(s.player.hitsTaken, 0); assert.equal(s.orbs.length, 0, 'absorbed, not reflected');
+  assert.ok(drain(s).includes('block')); assert.ok(s.player.heat > 0, 'blocking heats you up');
+  s.spawnOrb({ x: s.player.x, y: s.player.y + 30, vx: 0, vy: -120, dmg: 8 }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.stability, 92, 'a shot from behind gets through');
+});
+test('the barrier can’t stop SIGKILL', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
+  s.spawnOrb({ x: s.player.x, y: s.player.y - 30, vx: 0, vy: 120, dmg: 8, unparryable: true }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.stability, 92); assert.ok(drain(s).includes('sigkill'));
+});
+test('the barrier stops a lunge from the front: bounced back, not stunned', () => {
+  const s = mk(); freeze(s); const e = s.enemies[0]; guardUp(s, { x: 0, y: -1 }); drain(s);
+  e.x = s.player.x; e.y = s.player.y - 20; e.state = 'lunge'; e.lungeT = 0.3; e.lungeDir = { x: 0, y: 1 };
+  run(s, 0.1, { trapHeld: true });
+  assert.equal(s.player.stability, 100); assert.ok(drain(s).includes('block'));
+  assert.ok(s.player.y - e.y > T.PLAYER_R + e.r, 'pushed off the shield'); assert.ok(!(e.stunUntil > s.time), 'no stun: that is the parry’s reward');
+});
+test('behind the barrier: half speed, no swings, and facing holds while you back away', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
+  const y0 = s.player.y; run(s, 0.5, { my: 1, trapHeld: true });
+  assert.ok(Math.abs(s.player.y - y0 - T.MOVE * 0.5 * T.BARRIER_MOVE_MUL) < 2, `moved ${s.player.y - y0}`);
+  assert.deepEqual(s.player.face, { x: 0, y: -1 }, 'still facing the way the shield points');
+  press(s, { kill: true, trapHeld: true }); assert.ok(!drain(s).includes('swing'), 'no swing with the shield up');
+});
+test('blocking heats you up; overheating breaks the barrier', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 }); drain(s); s.player.heat = 95;
+  s.spawnOrb({ x: s.player.x, y: s.player.y - 30, vx: 0, vy: 120, dmg: 8 }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.guard, false); const ev = drain(s); assert.ok(ev.includes('guard-break'), ev.join(','));
+  press(s, { trap: true, trapHeld: true }); run(s, 0.3, { trapHeld: true }); assert.equal(s.player.guard, false, 'can’t raise it while overheated');
+});
+test('a dash drops the barrier', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
+  press(s, { dash: true, mx: 1, trapHeld: true }); assert.equal(s.player.guard, false); assert.ok(s.player.dashT > 0);
+});
+
+// ---- echo: hold to aim. A soft-lock reticle on creatures, switches and terminals; release fires at it ----------------
+const aimRoom = (rows) => Rooms.parse(rows);
+test('holding echo aims at a switch off to the side; releasing fires at it and trips it', () => {
+  const room = aimRoom(['.......', '.......', 'P......', '.......', '......!']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true });
+  assert.ok(s.echoAim.target && s.echoAim.target.kind === 'switch', JSON.stringify(s.echoAim.target));
+  assert.equal(s.echoAim.shown, false, 'the reticle waits a moment, so a tap doesn’t flicker');
+  run(s, T.ECHO_AIM_SHOW, { echoHeld: true }); assert.equal(s.echoAim.shown, true);
+  assert.equal(s.target, null, 'kill’s target stays creature-only');
+  press(s, { tool: 'echo' }); run(s, 0.6);
+  const sw = s.events.filter((v) => v.type === 'switch'); assert.equal(sw.length, 1, 'the bolt went to the switch, not straight ahead'); assert.deepEqual([sw[0].tx, sw[0].ty], [6, 4]);
+  assert.equal(s.echoAim.target, null, 'aim resets after the shot');
+});
+test('echo aim prefers a visible creature to scenery', () => {
+  const room = aimRoom(['.......', 'P.....!', '.......']);
+  const s = mk({ room, spawns: [{ kind: 'glitchMite', x: 3 * 16 + 8, y: 2 * 16 + 8 }] }); freeze(s); s.enemies[0].revealedUntil = 99; s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true });
+  assert.deepEqual([s.echoAim.target.kind, s.echoAim.target.id], ['foe', 'e0']);
+});
+test('a tap with no hold still fires at once, and soft-aims at a switch in front', () => {
+  const room = aimRoom(['......!', '.......', 'P......']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  press(s, { tool: 'echo' }); assert.equal(s.bolts.length, 1, 'fired on the same step'); run(s, 0.6);
+  assert.equal(s.events.filter((v) => v.type === 'switch').length, 1);
+});
+test('echo aim skips scenery behind a wall, and anything behind you', () => {
+  const room = aimRoom(['.......', 'P..#..!', '.......', '!......']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true }); assert.equal(s.echoAim.target, null, 'the switch ahead is walled off; the other is behind and below');
+});
+test('a bolt that reaches a terminal pings it; Q cycles echo targets while aiming', () => {
+  const room = aimRoom(['.......', 'P.....t', '.......', '......!']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true }); assert.equal(s.echoAim.target.kind, 'terminal');
+  press(s, { echoHeld: true, cycle: true }); assert.equal(s.echoAim.target.kind, 'switch', 'Q went to the next one');
+  press(s, { echoHeld: true, cycle: true }); assert.equal(s.echoAim.target.kind, 'terminal');
+  press(s, { tool: 'echo' }); run(s, 0.6);
+  const p = s.events.find((v) => v.type === 'ping'); assert.ok(p, 'pinged'); assert.deepEqual([p.kind, p.tx, p.ty], ['terminal', 6, 1]);
 });
