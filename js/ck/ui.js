@@ -285,23 +285,93 @@
     // ------------------------------------------------------------ Pip's map
     const MAP_ICON = { start: '⌂', character: '☺', problem: '⚠', circuit: '⚡', item: '◆', memory: '✦', boss: '☠', exit: '➜' };
     const MAP_KEY = [['⌂', 'Start · safe room'], ['☺', 'Someone to talk to · safe room'], ['⚠', 'Problem room'], ['⚡', 'Broken circuit'], ['◆', 'Item'], ['✦', 'Memory'], ['☠', 'Boss'], ['➜', 'Way onward']];
+    // A 3D schematic: the region's grid tilted in perspective, each room a block raised by what it is (the boss tallest,
+    // unknown rooms flat), circuit traces on the floor between rooms you've seen (never toward one you haven't, so
+    // hidden caches stay hidden), icons that stay upright. Drag, the buttons, the wheel or the arrow keys turn and tilt it.
+    const MAP_H = { start: 8, character: 12, problem: 16, circuit: 14, item: 12, memory: 10, boss: 28, exit: 18 };
+    const MAP_CELL = 44; const MAP_GAP = 14; const MAP_PAD = 10;
+    const MAP_VIEW = { yaw: -30, pitch: 50, zoom: 0.82 }; const MAP_TILTS = [0, 35, 60];
+    const mapView = () => Object.assign({}, MAP_VIEW, memo.map || {});
     function tabMap(state) {
       const reg = R.region(state.region); const cells = reg.cells || {};
       const ids = Object.keys(cells); if (!ids.length) return '<p class="ck-dim">No map here.</p>';
       const cols = 1 + Math.max(...ids.map((id) => cells[id][0])); const rows = 1 + Math.max(...ids.map((id) => cells[id][1]));
       const ex = state.explored[state.region] || [];
+      const known = (id) => id === state.node || ex.includes(id) || R.isCleared(state, id);
       const at = {}; ids.forEach((id) => { at[cells[id].join(',')] = id; });
-      let html = '';
+      const mid = (id) => cells[id].map((v) => MAP_PAD + v * (MAP_CELL + MAP_GAP) + MAP_CELL / 2);
+      let links = '';
+      for (const [a, b] of reg.edges || []) {
+        if (!cells[a] || !cells[b] || !known(a) || !known(b)) continue;
+        const [ax, ay] = mid(a); const [bx, by] = mid(b);
+        links += `<i class="ck-link" data-link="${a}-${b}" aria-hidden="true" style="left:${ax}px;top:${ay}px;width:${Math.hypot(bx - ax, by - ay)}px;--a:${Math.atan2(by - ay, bx - ax)}rad"></i>`;
+      }
+      let html = ''; let hereLabel = '';
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         const id = at[x + ',' + y];
         if (!id) { html += '<div class="empty" aria-hidden="true"></div>'; continue; }
         const n = reg.nodes[id]; const here = id === state.node; const lit = here || R.isCleared(state, id); const seen = ex.includes(id);
         const cls = [lit ? 'lit' : seen ? 'dim' : '', here ? 'here' : ''].join(' ').trim();
         const label = !seen && !lit ? 'Unexplored' : `${n.label} — ${here ? 'you are here' : lit ? (n.kind === 'problem' || n.kind === 'boss' ? 'fixed' : 'visited') : 'not visited yet'}`;
-        html += `<div class="${cls}" data-node="${id}" role="img" aria-label="${esc(label)}" title="${esc(label)}">${lit || seen ? MAP_ICON[n.kind] || '' : ''}</div>`;
+        if (here) hereLabel = label;
+        const h = lit || seen ? MAP_H[n.kind] || 10 : 3;
+        html += `<div class="${cls}" data-node="${id}" role="img" aria-label="${esc(label)}" title="${esc(label)}" style="--h:${h}px">`
+          + '<b class="fc n"></b><b class="fc s"></b><b class="fc w"></b><b class="fc e"></b>'
+          + `<span class="ic">${lit || seen ? MAP_ICON[n.kind] || '' : ''}</span>${here ? '<i class="pin" aria-hidden="true"></i>' : ''}</div>`;
       }
-      return `<div class="ck-map" style="grid-template-columns:repeat(${cols}, 44px)">${html}</div>
-        <ul class="ck-mapkey">${MAP_KEY.map(([i, t]) => `<li><b>${i}</b>${esc(t)}</li>`).join('')}<li><b>▣</b>Bright: visited · dim: seen · dark: unknown</li></ul>`;
+      const v = mapView();
+      return `<div class="ck-map3d" role="group" tabindex="0" aria-label="${esc(reg.name)} map. Drag or use the arrow keys to turn and tilt it." style="--yaw:${v.yaw}deg;--pitch:${v.pitch}deg;--zoom:${v.zoom}">
+          <div class="ck-map" style="grid-template-columns:repeat(${cols}, ${MAP_CELL}px)">${links}${html}</div></div>
+        <div class="ck-mapctl">
+          <button class="ck-btn" data-map="left" aria-label="Turn the map left" title="Turn left">⟲</button>
+          <button class="ck-btn" data-map="right" aria-label="Turn the map right" title="Turn right">⟳</button>
+          <button class="ck-btn" data-map="tilt" aria-label="Tilt the map" title="Tilt: flat, low, high">Tilt</button>
+          <button class="ck-btn" data-map="reset" aria-label="Reset the map view" title="Back to the starting angle">Reset</button>
+        </div>
+        <p class="ck-mapinfo" aria-live="polite">${esc(hereLabel)}</p>
+        <ul class="ck-mapkey">${MAP_KEY.map(([i, t]) => `<li><b>${i}</b>${esc(t)}</li>`).join('')}<li><b>▣</b>Bright: visited · dim: seen · dark: unknown · taller: more going on</li></ul>`;
+    }
+    // Wire up the map after it renders: drag to turn (sideways) and tilt (up and down), wheel to zoom, arrows when focused.
+    function mapMount(panel) {
+      const box = panel.querySelector('.ck-map3d'); if (!box) return;
+      const v = mapView();
+      // shrink to fit a short box (a phone in landscape): the grid was sized for about 390 x 290
+      box.style.setProperty('--fit', Math.min(1, box.clientWidth / 390, box.clientHeight / 290).toFixed(3));
+      const apply = () => {
+        v.yaw = Math.round(v.yaw); v.pitch = Math.max(0, Math.min(75, Math.round(v.pitch))); v.zoom = Math.max(0.5, Math.min(1.4, Math.round(v.zoom * 100) / 100));
+        box.style.setProperty('--yaw', v.yaw + 'deg'); box.style.setProperty('--pitch', v.pitch + 'deg'); box.style.setProperty('--zoom', v.zoom);
+        memo.map = { yaw: v.yaw, pitch: v.pitch, zoom: v.zoom };
+      };
+      ui.mapTurn = (what) => {
+        if (what === 'left') v.yaw -= 45; else if (what === 'right') v.yaw += 45;
+        else if (what === 'tilt') v.pitch = MAP_TILTS.find((p) => p > v.pitch + 1) === undefined ? MAP_TILTS[0] : MAP_TILTS.find((p) => p > v.pitch + 1);
+        else if (what === 'reset') Object.assign(v, MAP_VIEW);
+        apply();
+      };
+      let drag = null;
+      box.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: v.yaw, pitch: v.pitch, moved: false, cell: e.target.closest('[data-node]') };
+        try { box.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      });
+      box.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) { drag.moved = true; box.classList.add('drag'); }
+        v.yaw = drag.yaw + dx * 0.5; v.pitch = drag.pitch - dy * 0.4; apply();
+      });
+      const end = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!drag.moved && drag.cell) { const info = panel.querySelector('.ck-mapinfo'); if (info) info.textContent = drag.cell.getAttribute('aria-label'); }
+        drag = null; box.classList.remove('drag');
+      };
+      box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+      box.addEventListener('wheel', (e) => { e.preventDefault(); v.zoom -= Math.sign(e.deltaY) * 0.08; apply(); }, { passive: false });
+      box.addEventListener('keydown', (e) => {
+        const k = { ArrowLeft: () => (v.yaw -= 15), ArrowRight: () => (v.yaw += 15), ArrowUp: () => (v.pitch += 10), ArrowDown: () => (v.pitch -= 10) }[e.key];
+        if (!k) return; e.preventDefault(); e.stopPropagation(); k(); apply(); // the arrows turn the map, not the Colonel
+      });
     }
     function tabQuests(state) {
       const reg = R.region(state.region); const boss = reg.nodes[reg.boss];
@@ -337,6 +407,7 @@
         <nav>${tabs.map(([id, l, tip]) => `<button class="ck-tab ${id === ui.pipTab ? 'on' : ''}" data-tab="${id}" title="${tip}">${l}</button>`).join('')}</nav>
         <div class="ck-pip-body">${body}</div>`;
       panel.querySelector('.ck-pip-body').scrollTop = memo.scroll[ui.pipTab] || 0;
+      if (ui.pipTab === 'map') mapMount(panel);
     };
     ui.closePip = function () { keepScroll(); const p = $('.ck-pip'); if (p) p.remove(); };
     ui.pipOpen = () => !!$('.ck-pip');
@@ -425,6 +496,7 @@
       if (d.ck === 'next' && sayState) return sayState.next();
       if (d.ck === 'speak' && sayState) return sayState.speak();
       if (d.tab) return ui.pip(d.tab);
+      if (d.map && ui.mapTurn) return ui.mapTurn(d.map);
       if (d.equip) { h.onEquip(d.equip); ui.pip('items'); return; }
       if (d.unequip) { h.onUnequip(d.unequip); ui.pip('items'); return; }
       if (d.buy) { h.onBuy(d.buy); ui.pip('items'); }

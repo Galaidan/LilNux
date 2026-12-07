@@ -209,14 +209,40 @@ body.ck-open { overflow: hidden; }
 .ck-tbtn-use { width: 56px; height: 56px; right: 0; bottom: 162px; border-color: var(--c-mint); font-size: 22px; }
 #ck-root .ck-rotate .ck-btn { min-height: 44px; }
 @media (orientation: portrait) and (pointer: coarse) { #ck-root .ck-rotate { display: flex; } }
-/* Pip's map: one square per room, lit = visited, dim = seen, blank = unknown */
-.ck-map { display: grid; gap: 4px; margin: 8px 0 12px; }
-.ck-map > div { min-width: 44px; min-height: 44px; border-radius: 6px; border: 1px solid #1c2448; background: #0b1026; display: flex; align-items: center; justify-content: center;
-  font: 700 18px var(--font); color: var(--c-dim); image-rendering: pixelated; }
-.ck-map > div.dim { background: #141c40; border-color: #2b3768; }
-.ck-map > div.lit { background: #1f3a5a; border-color: var(--c-cyan); color: var(--c-ink); }
-.ck-map > div.here { box-shadow: 0 0 0 2px var(--c-mint), 0 0 12px var(--c-mint); }
+/* Pip's map: a 3D schematic. The region's grid is a floor plate tilted in perspective (--pitch), turned (--yaw) and zoomed;
+   each room is a block raised --h (lit = visited, dim = seen, flat and dark = unknown); traces run on the floor between
+   rooms you've seen; icons and the here-pin turn back to face you. Text stays HTML. */
+.ck-map3d { --yaw: -30deg; --pitch: 50deg; --zoom: .82; position: relative; height: min(290px, 58vh); margin: 6px 0 8px; display: flex; align-items: center; justify-content: center;
+  --fit: 1; perspective: 1200px; perspective-origin: 50% 40%; overflow: hidden; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; border-radius: 12px;
+  border: 1px solid #1c2448; background: radial-gradient(ellipse at 50% 55%, rgba(56, 242, 255, .1), transparent 70%), #060a1c; }
+.ck-map3d.drag { cursor: grabbing; }
+.ck-map3d:focus-visible { outline: 2px solid var(--c-cyan); outline-offset: 2px; }
+.ck-map { position: relative; display: grid; gap: 14px; padding: 10px; margin: 0; transform-style: preserve-3d; transform: scale(calc(var(--zoom) * var(--fit))) rotateX(var(--pitch)) rotateZ(var(--yaw));
+  transition: transform .25s ease; border-radius: 6px; border: 1px solid rgba(56, 242, 255, .28);
+  background: linear-gradient(rgba(56, 242, 255, .07) 1px, transparent 1px) 0 0 / 29px 29px, linear-gradient(90deg, rgba(56, 242, 255, .07) 1px, transparent 1px) 0 0 / 29px 29px, rgba(10, 16, 40, .92); }
+.ck-map3d.drag .ck-map { transition: none; }
+.ck-map > div { --top: #0b1026; --side: #070b1c; --edge: #1c2448; position: relative; min-width: 44px; min-height: 44px; transform-style: preserve-3d; transform: translateZ(var(--h, 0px));
+  border-radius: 2px; border: 1px solid var(--edge); background: var(--top); display: flex; align-items: center; justify-content: center; font: 700 22px var(--font); color: var(--c-dim); cursor: pointer; }
+.ck-map > div.dim { --top: #141c40; --side: #0d1330; --edge: #2b3768; }
+.ck-map > div.lit { --top: #1f3a5a; --side: #12283f; --edge: var(--c-cyan); color: var(--c-ink); }
+.ck-map > div.here { --edge: var(--c-mint); box-shadow: 0 0 14px var(--c-mint); }
 .ck-map > div.empty { visibility: hidden; }
+/* the four sides fold down from the top's edges to the floor */
+.ck-map .fc { position: absolute; background: var(--side); border: 1px solid var(--edge); box-sizing: border-box; pointer-events: none; }
+.ck-map .fc.s { left: -1px; right: -1px; top: 100%; height: var(--h); transform-origin: top; transform: rotateX(-90deg); }
+.ck-map .fc.n { left: -1px; right: -1px; bottom: 100%; height: var(--h); transform-origin: bottom; transform: rotateX(90deg); }
+.ck-map .fc.e { top: -1px; bottom: -1px; left: 100%; width: var(--h); transform-origin: left; transform: rotateY(90deg); }
+.ck-map .fc.w { top: -1px; bottom: -1px; right: 100%; width: var(--h); transform-origin: right; transform: rotateY(-90deg); }
+.ck-map .ic { display: inline-block; transform: translateZ(1px) rotateZ(calc(var(--yaw) * -1)) rotateX(calc(var(--pitch) * -1)); pointer-events: none; text-shadow: 0 1px 0 #000; }
+.ck-map .pin { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-left: -7px; border: 7px solid transparent; border-top: 11px solid var(--c-mint); border-bottom: 0;
+  transform: translateZ(2px) rotateZ(calc(var(--yaw) * -1)) rotateX(calc(var(--pitch) * -1)) translateY(-34px); filter: drop-shadow(0 0 4px var(--c-mint)); animation: ck-pin 1.4s ease-in-out infinite; pointer-events: none; }
+@keyframes ck-pin { 50% { margin-top: -5px; } }
+.ck-link { position: absolute; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--c-cyan); box-shadow: 0 0 6px var(--c-cyan); opacity: .75;
+  transform-origin: 0 50%; transform: translateZ(1px) rotate(var(--a)); pointer-events: none; }
+.ck-mapctl { display: flex; gap: 6px; flex-wrap: wrap; }
+.ck-mapctl .ck-btn { min-width: 44px; min-height: 44px; }
+.ck-mapinfo { min-height: 1.4em; margin: 6px 0 10px; color: var(--c-ink); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .ck-map { transition: none; } .ck-map .pin { animation: none; } }
 .ck-mapkey { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; font-size: 13px; color: var(--c-dim); }
 .ck-mapkey b { color: var(--c-ink); display: inline-block; width: 22px; text-align: center; }.ck-pz { position: absolute; z-index: 60; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center;
   max-width: min(640px, 92vw); padding: 8px 12px; border-radius: 14px; background: var(--glass, rgba(14,20,48,.82)); border: 1px solid var(--edge, rgba(56,242,255,.35)); color: #eef4ff; font: 14px/1.35 system-ui, sans-serif; }
