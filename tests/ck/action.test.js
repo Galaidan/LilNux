@@ -445,3 +445,15 @@ test('a dash pressed just before the cooldown ends fires when it is ready (no dr
   press(t, { mx: 1, dash: true }); run(t, T.DASH_CD, { mx: 1 });
   assert.equal(drain(t).filter((e) => e === 'dash').length, 1, 'a press long before the end is dropped, not saved up');
 });
+
+// ---- after a hit: 1.4 s of invulnerability (the Colonel blinks), so one mistake can't chain into three ----
+test('a hit gives 1.4 s of invulnerability; the next hit lands only after it', () => {
+  assert.equal(T.IFRAMES_HURT, 1.4);
+  const s = mk(); freeze(s);
+  s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
+  assert.equal(s.player.stability, 92); assert.ok(drain(s).includes('hurt'));
+  run(s, 1.2); s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
+  assert.equal(s.player.stability, 92, 'still invulnerable 1.2 s later'); assert.ok(!drain(s).includes('hurt'));
+  run(s, 0.25); s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
+  assert.equal(s.player.stability, 84, 'hit again once it ends');
+});
