@@ -760,6 +760,24 @@ const tests = {
     await pg.screenshot({ path: path.join(SHOTS, 'ck-adv-fx.png') });
     assert.deepEqual(pg.errs, []);
   },
+  async 'echo: hold to aim locks a reticle on the gap switch; let go and the bridge slides out'(b) {
+    const pg = await openWith(b, Object.assign({ node: 'f1', prev: 'f0', explored: { firmware: ['f0', 'f1'] }, cleared: { firmware: ['f1'] } }, learnedFw));
+    await settle(pg);
+    const sw = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'switch'));
+    await place(pg, sw.x - 6 * 16, sw.y + 3 * 16); await pg.evaluate(() => { CK._test.main.sim.player.face = { x: 1, y: 0 }; }); await wait(100);
+    await pg.keyboard.down('1'); await wait(80);
+    assert.equal(await pg.evaluate(() => CK._test.main.scene.echoReticle), null, 'no reticle on a quick tap');
+    await wait(250);
+    const r = await pg.evaluate(() => CK._test.main.scene.echoReticle);
+    assert.ok(r && r.kind === 'switch' && r.tx === sw.tx && r.ty === sw.ty, JSON.stringify(r));
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.target), null, 'kill’s target is untouched');
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-adv-echo-aim.png') });
+    assert.equal(await pg.evaluate(() => CK._test.main.state.switches.includes('f1')), false, 'nothing fired while held');
+    await pg.keyboard.up('1');
+    await pg.waitForFunction(() => CK._test.main.state.switches.includes('f1'), null, { timeout: 3000 });
+    assert.equal(await pg.evaluate(() => CK._test.main.scene.echoReticle), null);
+    assert.deepEqual(pg.errs, []);
+  },
   async 'full Chapter 1 playthrough'(b) {
     const pg = await openWith(b);
     const step = async (side, id) => { await walk(pg, side, id); await settle(pg); };

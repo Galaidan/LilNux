@@ -28,7 +28,7 @@
     { act: 'kill', label: '⚔', name: 'kill — strike' },
     { act: 'trap', label: '🛡', name: 'trap — tap to parry, hold for a barrier' },
     { act: 'dash', label: '»', name: 'dash' },
-    { act: 'echo', label: '📣', name: 'echo — shoot' },
+    { act: 'echo', label: '📣', name: 'echo — hold to aim, let go to shoot' },
     { act: 'ls', label: '🔦', name: 'ls — light pulse' },
     { act: 'cd', label: '🌀', name: 'cd — use a terminal or sign' },
     { act: 'use', label: '✋', name: 'use' },
@@ -40,14 +40,16 @@
     const stick = { id: null, ox: 0, oy: 0, v: { x: 0, y: 0 } };
     let presses = {}; let tool = null; let mouse = null; let lastMouseMove = -1e9;
     let tools = []; const killHold = { key: false, mouse: false, touch: false }; const trapHold = { key: false, mouse: false, touch: false };
+    const echoHold = { key: null, touch: false }; // echo fires on release; while held the game shows its aim reticle
     const btnPointers = new Map();
 
+    const isEcho = (act) => act === 'echo' || (/^slot\d$/.test(act) && slotTool(tools, act) === 'echo');
     function press(act) {
       if (/^slot\d$/.test(act)) { const t = slotTool(tools, act); if (t) tool = t; } else if (TOOL[act]) tool = act; else presses[act] = true;
     }
     function clearAll() {
       held.up = held.down = held.left = held.right = false;
-      killHold.key = killHold.mouse = killHold.touch = false; trapHold.key = trapHold.mouse = trapHold.touch = false;
+      killHold.key = killHold.mouse = killHold.touch = false; trapHold.key = trapHold.mouse = trapHold.touch = false; echoHold.key = null; echoHold.touch = false;
       stick.id = null; stick.v = { x: 0, y: 0 }; presses = {}; tool = null; btnPointers.clear();
       if (stickEl) stickEl.hidden = true;
       if (pad) pad.querySelectorAll('.ck-tbtn.on').forEach((b) => b.classList.remove('on'));
@@ -60,11 +62,11 @@
       if (e.target && e.target.tagName === 'BUTTON' && (a === 'use' || a === 'dash')) return; // a focused button takes Enter / Space
       e.preventDefault();
       if (a in held) held[a] = true;
-      else if (!e.repeat && PRESS[a]) press(a);
+      else if (!e.repeat && PRESS[a]) { if (isEcho(a)) echoHold.key = a; else press(a); }
       if (a === 'kill') killHold.key = true;
       if (a === 'trap') trapHold.key = true;
     }
-    function onKeyUp(e) { const a = mapKey(e.key); if (a && a in held) held[a] = false; if (a === 'kill') killHold.key = false; if (a === 'trap') trapHold.key = false; }
+    function onKeyUp(e) { const a = mapKey(e.key); if (a && a in held) held[a] = false; if (a === 'kill') killHold.key = false; if (a === 'trap') trapHold.key = false; if (a && a === echoHold.key) { echoHold.key = null; tool = 'echo'; } }
     function onVis() { if (document.hidden) clearAll(); }
 
     // ---- mouse on the canvas ----
@@ -108,13 +110,13 @@
       const b = e.target.closest('.ck-tbtn'); if (!b) return;
       e.preventDefault();
       btnPointers.set(e.pointerId, b); b.classList.add('on');
-      press(b.dataset.act);
+      if (b.dataset.act === 'echo') echoHold.touch = true; else press(b.dataset.act);
       if (b.dataset.act === 'kill') killHold.touch = true;
       if (b.dataset.act === 'trap') trapHold.touch = true;
     }
     function onBtnUp(e) {
       const b = btnPointers.get(e.pointerId);
-      if (b) { b.classList.remove('on'); btnPointers.delete(e.pointerId); if (b.dataset.act === 'kill') killHold.touch = false; if (b.dataset.act === 'trap') trapHold.touch = false; }
+      if (b) { b.classList.remove('on'); btnPointers.delete(e.pointerId); if (b.dataset.act === 'kill') killHold.touch = false; if (b.dataset.act === 'trap') trapHold.touch = false; if (b.dataset.act === 'echo' && echoHold.touch) { echoHold.touch = false; tool = 'echo'; } }
     }
     function onAnyTouch(e) { if (e.pointerType === 'touch' && pad.hidden) pad.hidden = false; }
 
@@ -141,7 +143,7 @@
         if (stick.v.x || stick.v.y) { mx = stick.v.x; my = stick.v.y; }
         const out = { mx, my, mouse: mouse && now() - lastMouseMove < 2000 ? mouse : null,
           kill: !!presses.kill, killHeld: killHold.key || killHold.mouse || killHold.touch,
-          trap: !!presses.trap, trapHeld: trapHold.key || trapHold.mouse || trapHold.touch, dash: !!presses.dash, use: !!presses.use, lock: !!presses.lock, cycle: !!presses.cycle, tool };
+          trap: !!presses.trap, trapHeld: trapHold.key || trapHold.mouse || trapHold.touch, echoHeld: !!echoHold.key || echoHold.touch, dash: !!presses.dash, use: !!presses.use, lock: !!presses.lock, cycle: !!presses.cycle, tool };
         presses = {}; tool = null;
         return out;
       },

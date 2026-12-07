@@ -16,6 +16,8 @@
     // block costs heat (BARRIER_HEAT x the hit's damage) and overheating breaks it. SIGKILL goes straight through.
     BARRIER_ARC_DEG: 70, BARRIER_ARC_KID: 85, BARRIER_MOVE_MUL: 0.5, BARRIER_HEAT: 1.2, BARRIER_KNOCK: 12,
     ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 9, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
+    // echo held: a soft-lock reticle (shown after ECHO_AIM_SHOW, so taps don't flicker) on creatures, switches, terminals
+    ECHO_AIM_SHOW: 0.12, ECHO_AIM_RANGE: 190,
     LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75,
     KILL9_CHARGE: 0.6, KILL9_DMG: 40, KILL9_RANGE: 34, KILL9_ARC_DEG: 100, BREAK_REACH: 36,
     MITE: { r: 6, speed: 45, shootEvery: 2.4, orbSpeed: 80, orbDmg: 8, contactDmg: 6,
@@ -214,9 +216,11 @@
       const tx = Math.floor(o.x / CK.Rooms.TILE); const ty = Math.floor(o.y / CK.Rooms.TILE);
       return room.blocksShots ? room.blocksShots(tx, ty) : room.solid(tx, ty);
     }
-    function tripSwitch(o) {
-      const tx = Math.floor(o.x / CK.Rooms.TILE); const ty = Math.floor(o.y / CK.Rooms.TILE);
-      if (room.tiles[ty] && room.tiles[ty][tx] === '!') ev('switch', o.x, o.y, { tx, ty });
+    // A bolt that reaches scenery: a switch flips; a terminal is pinged (`echo hi > /dev/tty1` prints on that terminal).
+    function hitScenery(o) {
+      const tx = Math.floor(o.x / CK.Rooms.TILE); const ty = Math.floor(o.y / CK.Rooms.TILE); const c = room.tiles[ty] && room.tiles[ty][tx];
+      if (c === '!') ev('switch', o.x, o.y, { tx, ty });
+      else if (c === 't') ev('ping', o.x, o.y, { kind: 'terminal', tx, ty });
     }
     function updateOrbs(dt) {
       s.orbs = s.orbs.filter((o) => {
@@ -240,7 +244,7 @@
       });
       s.bolts = s.bolts.filter((b) => {
         b.x += b.vx * dt; b.y += b.vy * dt;
-        if (inWall(b)) { tripSwitch(b); return false; }
+        if (inWall(b)) { hitScenery(b); return false; }
         for (const e of alive()) if (hittable(e) && len(e.x - b.x, e.y - b.y) < e.r + b.r) { damage(e, b.dmg); return false; }
         return true;
       });
@@ -266,11 +270,15 @@
       const free = P.recoverT <= 0;
       P.trapHeld = !!inp.trapHeld;
       if (P.guard && !P.trapHeld) { P.guard = false; ev('guard-down'); }
-      updateTarget(aiming ? aimIn : len(mv.x, mv.y) > 0.1 ? norm(mv.x, mv.y) : P.face, aiming);
-      if (inp.cycle) cycleTarget();
+      const ref = aiming ? aimIn : len(mv.x, mv.y) > 0.1 ? norm(mv.x, mv.y) : P.face;
+      updateTarget(ref, aiming);
+      const echoAiming = tools.includes('echo') && !!inp.echoHeld && !P.guard;
+      if (inp.cycle && !echoAiming) cycleTarget(); // while echo is held, Q goes round echo's targets instead
       if (inp.lock) toggleLock();
       const tgt = byId(s.target);
       const aim = tgt ? toward(tgt) : aiming ? aimIn : P.face; // every attack goes at the target when there is one
+      const echoFace = echoAiming ? updateEchoAim(dt, ref, aiming, !!inp.cycle) : null;
+      if (!echoAiming && inp.tool !== 'echo') resetEchoAim();
 
       if (inp.dash && P.dashCd > 0 && P.dashCd <= T.DASH_BUFFER) P.dashBuf = T.DASH_BUFFER; // nearly ready: keep the press
       P.dashBuf = Math.max(0, P.dashBuf - dt);
@@ -284,7 +292,10 @@
       // behind the barrier there are no swings and no tools
       if ((inp.kill || P.queued) && free && P.dashT <= 0 && P.attackT <= 0 && !P.guard) swing(aim);
       else if (inp.kill && P.attackT > 0) P.queued = true;
-      if (inp.tool && !P.guard) useTool(inp.tool, aim);
+      if (inp.tool === 'echo' && !P.guard) { // released (or tapped): fire at the reticle, else the best thing in front
+        const t = resolveEcho(s.echoAim.target) || (tgt ? null : resolveEcho(pickEcho(ref, aiming)));
+        useTool('echo', t ? norm(t.x - P.x, t.y - P.y) : aim); resetEchoAim();
+      } else if (inp.tool && !P.guard) useTool(inp.tool, aim);
       // `kill -9`: keep kill held to charge, release to strike
       if (upgrades.includes('kill-9')) {
         if (inp.killHeld && P.dashT <= 0 && !P.guard) {
@@ -311,6 +322,7 @@
       }
       if (s.locked && tgt && P.dashT <= 0) P.face = toward(tgt); // locked on: always face it, so moving strafes
       if (P.guard) P.face = tgt ? toward(tgt) : P.guardFace; // the shield points at the target, or where it went up
+      if (echoFace && P.dashT <= 0 && P.attackT <= 0) P.face = echoFace; // aiming echo: face the reticle, so moving strafes
       updateParry(dt);
 
       for (const e of s.enemies) updateEnemy(e, dt);
@@ -373,6 +385,64 @@
       const t = byId(s.target);
       if (!t) { ev('lock-none'); return; }
       s.locked = true; P.face = toward(t); ev('lock', t.x, t.y);
+    }
+
+    // ---- echo aim ---------------------------------------------------------------------------------
+    // Holding echo puts a soft-lock reticle on the best thing to shoot: a visible creature first; with none in front,
+    // a switch or terminal with a clear shot. Releasing fires at it. Kept apart from s.target, so kill, L and Q never
+    // pick scenery. A lock-on target always wins; a target picked with Q isn't stolen while you keep holding.
+    const ECHO_PROPS = { switch: 1, terminal: 1 };
+    s.echoAim = { target: null, heldT: 0, shown: false, manual: false };
+    function resetEchoAim() { const A = s.echoAim; A.target = null; A.heldT = 0; A.shown = false; A.manual = false; }
+    const propRef = (p) => ({ kind: p.kind, tx: p.tx, ty: p.ty, w: p.w, h: p.h });
+    // A ref -> where it is now ({ x, y, ...ref }), or null once it's gone, hidden, out of range or blocked.
+    function resolveEcho(t) {
+      if (!t) return null;
+      if (t.kind === 'foe') { const e = byId(t.id); return valid(e, TG.LOCK_RANGE) ? Object.assign({ x: e.x, y: e.y, r: e.r }, t) : null; }
+      const p = (room.props || []).find((q) => q.kind === t.kind && q.tx === t.tx && q.ty === t.ty);
+      return p && len(p.x - P.x, p.y - P.y) <= T.ECHO_AIM_RANGE + 20 && clearShot(p) ? Object.assign({ x: p.x, y: p.y }, t) : null;
+    }
+    // Nothing solid between the Colonel and a prop (its own tiles don't count; shots fly over the void).
+    function clearShot(p) {
+      const TL = CK.Rooms.TILE; const dx = p.x - P.x; const dy = p.y - P.y; const n = Math.ceil(len(dx, dy) / 4);
+      for (let i = 1; i < n; i++) {
+        const tx = Math.floor((P.x + (dx * i) / n) / TL); const ty = Math.floor((P.y + (dy * i) / n) / TL);
+        if (tx >= p.tx && tx < p.tx + p.w && ty >= p.ty && ty < p.ty + p.h) return true; // reached it
+        if (room.blocksShots ? room.blocksShots(tx, ty) : room.solid(tx, ty)) return false;
+      }
+      return true;
+    }
+    // Everything echo could aim at within `cone` of ref: creatures if any, else scenery.
+    function echoCands(ref, cone) {
+      const inCone = (x, y) => { const d = len(x - P.x, y - P.y); return d > 1e-6 && d <= T.ECHO_AIM_RANGE && angleBetween(ref, norm(x - P.x, y - P.y)) <= cone; };
+      const foes = alive().filter((e) => valid(e, T.ECHO_AIM_RANGE) && inCone(e.x, e.y)).map((e) => ({ kind: 'foe', id: e.id, x: e.x, y: e.y }));
+      if (foes.length) return foes;
+      return (room.props || []).filter((p) => ECHO_PROPS[p.kind] && inCone(p.x, p.y) && clearShot(p)).map((p) => Object.assign({ x: p.x, y: p.y }, propRef(p)));
+    }
+    const echoScore = (c, ref) => len(c.x - P.x, c.y - P.y) * (1 + angleBetween(ref, norm(c.x - P.x, c.y - P.y)) * TG.ANGLE_W);
+    const strip = (c) => (c ? (c.kind === 'foe' ? { kind: 'foe', id: c.id } : { kind: c.kind, tx: c.tx, ty: c.ty, w: c.w, h: c.h }) : null);
+    function pickEcho(ref, aiming) {
+      if (s.locked && byId(s.target)) return { kind: 'foe', id: s.target };
+      let best = null; let bs = Infinity;
+      for (const c of echoCands(ref, rad(aiming ? TG.AIM_CONE_DEG : TG.CONE_DEG))) { const sc = echoScore(c, ref); if (sc < bs) { bs = sc; best = c; } }
+      return strip(best);
+    }
+    const sameEcho = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === 'foe' ? a.id === b.id : a.tx === b.tx && a.ty === b.ty);
+    // One step of holding echo: keep the reticle on the best target (sticky), or go round them with Q. -> the way to face.
+    function updateEchoAim(dt, ref, aiming, cycle) {
+      const A = s.echoAim; A.heldT += dt; A.shown = A.heldT >= T.ECHO_AIM_SHOW - 1e-9;
+      let cur = resolveEcho(A.target);
+      if (!cur) { A.target = null; A.manual = false; }
+      if (cycle) {
+        const list = echoCands(ref, Math.PI).sort((a, b) => Math.atan2(a.y - P.y, a.x - P.x) - Math.atan2(b.y - P.y, b.x - P.x));
+        const all = list.length ? list : [];
+        if (all.length) { const i = all.findIndex((c) => sameEcho(c, A.target)); A.target = strip(all[(i + 1) % all.length]); A.manual = true; ev('target', all[(i + 1) % all.length].x, all[(i + 1) % all.length].y); }
+      } else if (!A.manual) {
+        const best = pickEcho(ref, aiming);
+        if (!cur || (best && !sameEcho(best, A.target) && echoScore(resolveEcho(best), ref) < TG.STEAL * echoScore(cur, ref)) || (s.locked && best)) A.target = best;
+      }
+      cur = resolveEcho(A.target);
+      return cur ? norm(cur.x - P.x, cur.y - P.y) : null;
     }
 
     return s;

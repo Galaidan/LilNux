@@ -51,7 +51,7 @@
     // ---- effects state ------------------------------------------------------------------------
     const parts = []; const rings = []; const pops = []; const arcs = []; const ghosts = [];
     const scans = []; const hexes = []; // ls sweeps; hexagonal flashes (dash, parry, shield blocks)
-    const fx = { shield: false, ward: false, barrier: false, echoWaves: 0, scan: false, charge: false }; // what drew last frame (tests read it)
+    const fx = { shield: false, ward: false, barrier: false, aim: false, echoWaves: 0, scan: false, charge: false }; // what drew last frame (tests read it)
     let blockFlash = 0; // the barrier brightens for a moment when it takes a hit
     let hitstop = 0; let shakeT = 0; let hurtFlash = 0; let t = 0;
     const pip = { x: sim.player.x - 14, y: sim.player.y - 18 };
@@ -90,6 +90,7 @@
         case 'charge': rings.push({ x: P.x, y: P.y - 12, r0: 16, r1: 6, life: 0.25, max: 0.25, color: COL.gold }); break;
         case 'break': burst(ev.x, ev.y, COL.magenta, 14, 80); burst(ev.x, ev.y, COL.white, 5, 50); shake(); break;
         case 'switch': rings.push({ x: ev.x, y: ev.y, r0: 4, r1: 20, life: 0.35, max: 0.35, color: COL.mint }); break;
+        case 'ping': rings.push({ x: ev.x, y: ev.y - 4, r0: 4, r1: 18, life: 0.35, max: 0.35, color: COL.amber }); burst(ev.x, ev.y - 4, COL.amber, 6, 50, true); break;
         case 'blink': case 'blink-tell': burst(ev.x, ev.y - 8, COL.violet, ev.type === 'blink' ? 10 : 4, 50); break;
         case 'burst': rings.push({ x: ev.x, y: ev.y - 8, r0: 6, r1: 30, life: 0.3, max: 0.3, color: COL.violet }); break;
         case 'phase': rings.push({ x: ev.x, y: ev.y - 16, r0: 10, r1: 60, life: 0.5, max: 0.5, color: COL.magenta }); burst(ev.x, ev.y - 16, COL.magenta, 20, 110); shake(); break;
@@ -129,7 +130,7 @@
         const calm = !sim.enemies.some((e) => !e.dead);
         if (o.onUse && (inp.use || (inp.kill && near && near.kind === 'npc' && calm))) { if (near) { inp.kill = false; o.onUse(near); } }
         const press = pending || {}; pending = null;
-        sim.step(dt, { mx: inp.mx, my: inp.my, ax, ay, kill: inp.kill || !!press.kill, killHeld: !!inp.killHeld, trap: inp.trap || !!press.trap, trapHeld: !!inp.trapHeld, dash: inp.dash || !!press.dash, lock: inp.lock || !!press.lock, cycle: inp.cycle || !!press.cycle, tool: inp.tool || press.tool || null });
+        sim.step(dt, { mx: inp.mx, my: inp.my, ax, ay, kill: inp.kill || !!press.kill, killHeld: !!inp.killHeld, trap: inp.trap || !!press.trap, trapHeld: !!inp.trapHeld, echoHeld: !!inp.echoHeld, dash: inp.dash || !!press.dash, lock: inp.lock || !!press.lock, cycle: inp.cycle || !!press.cycle, tool: inp.tool || press.tool || null });
         if (input && input.setLock) input.setLock(sim.locked, sim.enemies.some((e) => !e.dead));
       }
       for (const ev of sim.events.splice(0)) handle(ev);
@@ -381,8 +382,31 @@
 
     // The target reticle: corner brackets round the soft target (cyan), solid magenta when locked on.
     const FOE_SIZE = { glitchMite: 16, loopWisp: 24, bootGlitch: 48, kernelWraith: 64 };
-    let reticle = null;
+    let reticle = null; let echoReticle = null;
+    // Echo held: an amber ring with four ticks on what the shot will go to (creature, switch or terminal), and a dashed
+    // line from the Colonel's hand. It replaces the cyan brackets while it shows.
+    function drawEchoReticle(g) {
+      const A = sim.echoAim; const tg = A && A.shown && A.target; echoReticle = null; fx.aim = false;
+      if (!tg) return false;
+      let x; let y; let sz;
+      if (tg.kind === 'foe') { const e = sim.enemies.find((q) => q.id === tg.id && !q.dead); if (!e) return false; sz = FOE_SIZE[e.kind] || 16; x = e.x; y = e.y + e.r + 2 - sz / 2; }
+      else { const p = (room.props || []).find((q) => q.kind === tg.kind && q.tx === tg.tx && q.ty === tg.ty); if (!p) return false; sz = Math.max(p.w, p.h) * TILE; x = p.x; y = (p.ty + p.h) * TILE - sz / 2 - 4; }
+      echoReticle = Object.assign({}, tg); fx.aim = true;
+      const P = sim.player; const hx = P.x + P.face.x * 6; const hy = P.y - 11 + P.face.y * 4; const r = Math.round(sz / 2) + 5;
+      g.setLineDash([3, 3]); g.lineDashOffset = reduced() ? 0 : -t * 30;
+      twice(g, () => { g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - ((x - hx) / Math.max(1, Math.hypot(x - hx, y - hy))) * r, y - ((y - hy) / Math.max(1, Math.hypot(x - hx, y - hy))) * r); }, COL.amber, 1, 0.7);
+      g.setLineDash([]);
+      twice(g, () => { g.beginPath(); g.arc(x, y, r, 0, TAU); }, COL.amber, 1, 0.95);
+      const spin = reduced() ? 0 : t * 2;
+      for (let i = 0; i < 4; i++) {
+        const a = spin + (i * TAU) / 4;
+        twice(g, () => { g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)); g.lineTo(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4)); }, COL.amber, 2, 1);
+      }
+      g.fillStyle = COL.white; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      return true;
+    }
     function drawReticle(g) {
+      if (drawEchoReticle(g)) { reticle = null; return; }
       const e = sim.target && sim.enemies.find((x) => x.id === sim.target && !x.dead);
       if (!e) { reticle = null; return; }
       reticle = { id: e.id, locked: !!sim.locked };
@@ -575,6 +599,7 @@
       get transitioning() { return slideT > 0; },
       get bars() { return bars; },
       get reticle() { return reticle; },
+      get echoReticle() { return echoReticle; },
       get fx() { return fx; },
       resize(view) {
         if (!view || (deep && deep.img.width === view.w && deep.img.height === view.h)) return;
