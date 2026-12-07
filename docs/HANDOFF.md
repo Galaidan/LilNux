@@ -26,15 +26,13 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-06)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- **Branch `ck-controls-map` (2026-12-06, not merged, cache `lilnux-v20`):** menu memory, dash cooldown, 1.4 s hit
-  invulnerability, trap tap-parry / hold-barrier, echo hold-to-aim, 3D map. Waiting for the user's playtest and
-  "push it". Build notes: `docs/superpowers/plans/2026-12-06-controls-and-3d-map-README.md`. Zip:
-  `LilNux-controls-map.zip`.
-- `main` is at `e53fb04`, cache **`lilnux-v19`** (2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
+- `main` is at `47bf339`, cache **`lilnux-v20`** (2026-12-06: the controls round, merged from `ck-controls-map` and
+  pushed, checked live the same day: `sw.js` serves v20 and the new `action.js` is served; menu memory, dash cooldown, 1.4 s hit invulnerability, trap tap-parry / hold-barrier, echo hold-to-aim,
+  3D map; build notes `docs/superpowers/plans/2026-12-06-controls-and-3d-map-README.md`. Earlier 2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
   `js/ck/sprites.js` and `css/ck.css` return 200). Everything below is merged and pushed. Still to check on a real iPhone: door labels vs the HUD, crossfade and shimmer cost.
 - Every local branch is merged into `main` (safe to delete): `ck-action`, `ck-chapter1`, `ck-colonel-look`,
   `ck-combo-finish`, `ck-craft-floors`, `ck-firmware-map`, `ck-hud-buttons`, `ck-polish`, `ck-signs-clear`,
-  `ck-signs-quiet`, `ck-sword-combo`, `cyberpunk-start`, `handoff-2026-11-26`. Old remote branches `colonel-kernel-design`,
+  `ck-signs-quiet`, `ck-sword-combo`, `ck-controls-map`, `cyberpunk-start`, `handoff-2026-11-26`. Old remote branches `colonel-kernel-design`,
   `ck-story-update`, `ck-ux-tweaks` are merged too (delete on github.com if wanted).
 - Playtest zips from each round sit in `C:\ClaudeBro\LilNux-playtests\` (`LilNux-*.zip`); they're throwaway.
 - The old copies (`C:\ClaudeBro\HANDOFF.md`, `C:\ClaudeBro\LilNux-Colonel-Kernel\`, `C:\ClaudeBro\LilNux-Beat\`)
@@ -182,7 +180,7 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (currently `lilnux-v19` on `main`, `lilnux-v20` on `ck-controls-map`; the wiring test asserts the number, so update it there too).
+change** (currently `lilnux-v20` on `main`; the wiring test asserts the number, so update it there too).
 
 ## How we work (this PC)
 
@@ -217,7 +215,7 @@ node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapt
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
-All pass on `ck-controls-map` as of 2026-12-06. `SHOTS=<folder>` sets where e2e screenshots go. Debug hooks (`CK._test`)
+All pass on `main` (`47bf339`) as of 2026-12-06. `SHOTS=<folder>` sets where e2e screenshots go. Debug hooks (`CK._test`)
 exist only with `?ckdebug` in the URL.
 
 Gotchas when writing e2e tests:
@@ -248,7 +246,7 @@ Gotchas when writing e2e tests:
   heat with the hub left open (if it is warm or janky, drop the effects layer to fewer runners or an even lower frame
   rate). On iPhone the silent switch mutes Web Audio by design (the animation still shows).
 - Known: on phones <= 440 px the hub top bar wraps to two rows (44 px buttons no longer fit one row).
-- **Controls round** (`ck-controls-map`): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
+- **Controls round** (shipped 2026-12-06, v20): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
 - Next big thing, when the user asks: **Chapter 2**.
 
