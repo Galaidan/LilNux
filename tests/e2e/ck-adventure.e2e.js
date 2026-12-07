@@ -478,7 +478,7 @@ const tests = {
   async 'tool chips show cooldown'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw));
     await settle(pg);
-    assert.deepEqual(await pg.$$eval('#ck-root .ck-act [data-tool]', (els) => els.map((e) => e.dataset.tool)), ['echo', 'ls']);
+    assert.deepEqual(await pg.$$eval('#ck-root .ck-act [data-tool]', (els) => els.map((e) => e.dataset.tool)), ['dash', 'echo', 'ls']); // dash got a recharge chip (2026-12-06)
     await pg.keyboard.press('2'); await wait(250); await settle(pg);
     const busy = await pg.evaluate(() => { const c = document.querySelector('.ck-act [data-tool=ls]'); return { cd: parseFloat(c.style.getPropertyValue('--cd')), label: c.getAttribute('aria-label') }; });
     assert.ok(busy.cd > 0.4, JSON.stringify(busy)); assert.match(busy.label, /recharging/i);
