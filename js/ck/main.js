@@ -229,7 +229,7 @@
           case 'hurt': case 'guard-break': sound('bad'); break;
           case 'block': sound('block'); break;
           case 'swing': sound('swing' + (ev.combo || 1)); break;
-          case 'parry': case 'dash': case 'reveal': case 'switch': sound('pop'); break;
+          case 'parry': case 'dash': case 'reveal': case 'switch': case 'ping': sound('pop'); break;
           default: break;
         }
         if (ev.type === 'parry' && !firsts.parry) { firsts.parry = true; ui.toast(LINES.parry); }
@@ -241,6 +241,7 @@
           state.switches.push('f1'); room.openBridge(); signsRefresh(false); save(); ui.toast('⚡ The bridge slides out across the gap.');
         }
         if (ev.type === 'break' && ev.id && ev.id.startsWith('door-')) { const side = ev.id.slice(5); brokenDoors.add(side); room.setDoor(side, 'open'); signsRefresh(false); }
+        if (ev.type === 'ping') onPing(ev);
         if (ev.type === 'reveal') onPulse();
         if (ev.type === 'clear') onClear();
         if (ev.type === 'lose') onLose();
@@ -404,6 +405,13 @@
           ui.toast('🔦 <code>ls -a</code> found a cracked wall. <code>kill</code> should open it.');
         }
         save();
+      }
+      // echo reached a terminal: writing to a terminal device prints on it. Feedback only; using it still means walking up.
+      function onPing(ev) {
+        const p = room.props.find((q) => q.kind === 'terminal' && ev.tx >= q.tx && ev.tx < q.tx + q.w && ev.ty >= q.ty && ev.ty < q.ty + q.h);
+        if (!p || Date.now() - (firsts.ping || 0) < 3000) return; firsts.ping = Date.now();
+        ui.toast(p.broken ? '📣 <code>echo hi &gt; /dev/tty1</code>… the terminal crackles, but its circuit is broken. Walk up and press E to repair it.'
+          : '📣 <code>echo hi &gt; /dev/tty1</code>: the terminal prints <b>hi</b>. Writing to a terminal device shows text on it. Walk up and press E to use it.');
       }
       function startPuzzle() {
         const node = reg().nodes[roomId];

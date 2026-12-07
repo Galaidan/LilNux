@@ -510,3 +510,44 @@ test('a dash drops the barrier', () => {
   const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
   press(s, { dash: true, mx: 1, trapHeld: true }); assert.equal(s.player.guard, false); assert.ok(s.player.dashT > 0);
 });
+
+// ---- echo: hold to aim. A soft-lock reticle on creatures, switches and terminals; release fires at it ----------------
+const aimRoom = (rows) => Rooms.parse(rows);
+test('holding echo aims at a switch off to the side; releasing fires at it and trips it', () => {
+  const room = aimRoom(['.......', '.......', 'P......', '.......', '......!']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true });
+  assert.ok(s.echoAim.target && s.echoAim.target.kind === 'switch', JSON.stringify(s.echoAim.target));
+  assert.equal(s.echoAim.shown, false, 'the reticle waits a moment, so a tap doesn’t flicker');
+  run(s, T.ECHO_AIM_SHOW, { echoHeld: true }); assert.equal(s.echoAim.shown, true);
+  assert.equal(s.target, null, 'kill’s target stays creature-only');
+  press(s, { tool: 'echo' }); run(s, 0.6);
+  const sw = s.events.filter((v) => v.type === 'switch'); assert.equal(sw.length, 1, 'the bolt went to the switch, not straight ahead'); assert.deepEqual([sw[0].tx, sw[0].ty], [6, 4]);
+  assert.equal(s.echoAim.target, null, 'aim resets after the shot');
+});
+test('echo aim prefers a visible creature to scenery', () => {
+  const room = aimRoom(['.......', 'P.....!', '.......']);
+  const s = mk({ room, spawns: [{ kind: 'glitchMite', x: 3 * 16 + 8, y: 2 * 16 + 8 }] }); freeze(s); s.enemies[0].revealedUntil = 99; s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true });
+  assert.deepEqual([s.echoAim.target.kind, s.echoAim.target.id], ['foe', 'e0']);
+});
+test('a tap with no hold still fires at once, and soft-aims at a switch in front', () => {
+  const room = aimRoom(['......!', '.......', 'P......']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  press(s, { tool: 'echo' }); assert.equal(s.bolts.length, 1, 'fired on the same step'); run(s, 0.6);
+  assert.equal(s.events.filter((v) => v.type === 'switch').length, 1);
+});
+test('echo aim skips scenery behind a wall, and anything behind you', () => {
+  const room = aimRoom(['.......', 'P..#..!', '.......', '!......']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true }); assert.equal(s.echoAim.target, null, 'the switch ahead is walled off; the other is behind and below');
+});
+test('a bolt that reaches a terminal pings it; Q cycles echo targets while aiming', () => {
+  const room = aimRoom(['.......', 'P.....t', '.......', '......!']);
+  const s = mk({ room, spawns: [] }); s.player.face = { x: 1, y: 0 };
+  run(s, 0.05, { echoHeld: true }); assert.equal(s.echoAim.target.kind, 'terminal');
+  press(s, { echoHeld: true, cycle: true }); assert.equal(s.echoAim.target.kind, 'switch', 'Q went to the next one');
+  press(s, { echoHeld: true, cycle: true }); assert.equal(s.echoAim.target.kind, 'terminal');
+  press(s, { tool: 'echo' }); run(s, 0.6);
+  const p = s.events.find((v) => v.type === 'ping'); assert.ok(p, 'pinged'); assert.deepEqual([p.kind, p.tx, p.ty], ['terminal', 6, 1]);
+});

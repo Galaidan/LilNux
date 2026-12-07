@@ -62,7 +62,7 @@
     },
     echo: {
       id: 'echo', cmd: 'echo', name: 'Echo Bolt', icon: '📣', teacher: 'pip', learnTest: /^echo\s+\S/,
-      blurb: 'Ranged bolt. Also trips switches across gaps.',
+      blurb: 'Ranged bolt. Tap to shoot what’s in front; hold to aim (a reticle locks onto creatures, switches and terminals) and let go to fire. Trips switches across gaps.',
       real: 'echo prints whatever you give it. `echo hello` prints hello. Add > to write it into a file: `echo hi > note.txt`.',
       example: 'echo "Hello, Fedora"',
       fight: { type: 'bolt', dmg: 10, cd: 0.35, heat: 9 },
