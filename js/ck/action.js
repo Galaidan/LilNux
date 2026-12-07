@@ -5,7 +5,7 @@
   const CK = (root.CK = root.CK || {});
 
   const TUNING = {
-    MOVE: 110, PLAYER_R: 7, IFRAMES_HURT: 0.6, ATTACK_MOVE_MUL: 0.4,
+    MOVE: 110, PLAYER_R: 7, IFRAMES_HURT: 1.4, ATTACK_MOVE_MUL: 0.4, // after a hit the Colonel blinks, untouchable, for 1.4 s
     // a dash recharges in about a second (kids 0.75 s); a press up to DASH_BUFFER before it's ready isn't dropped
     DASH_DIST: 70, DASH_TIME: 0.15, DASH_CD: 1, DASH_CD_KID: 0.75, DASH_BUFFER: 0.12, DASH_GRACE: 0.12, // after a dash, its energy shield lingers this long
     KILL_DMG: 12, KILL_TIME: 0.22, KILL_CHAIN: 0.5,
