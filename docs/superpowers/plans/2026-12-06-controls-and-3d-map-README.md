@@ -19,7 +19,8 @@ One commit per change, so any one can be reverted alone.
 
 ## Dash (`js/ck/action.js` TUNING)
 
-- Cooldown **1 s** (kids 0.75 s), counted from the end of the dash. Was effectively none.
+- Cooldown **1 s** (kids 0.75 s), counted from the end of the dash. Was 0.35 s for everyone, which let you chain
+  dashes almost back to back.
 - A press up to **0.12 s** before it's ready is kept and fires the moment it recharges, so a slightly early press
   isn't eaten.
 - The dash button on phones and a new `␣ dash` chip in the HUD show a recharge sweep (the same conic sweep as the
@@ -56,6 +57,9 @@ One commit per change, so any one can be reverted alone.
   dashed line from the hand locks onto the best target within **190 px** in front, with a clear line of fire.
   **Let go** to fire at it. A quick tap still fires at once at the best target, so tap-to-shoot didn't get slower.
 - Targets: **creatures first**; if none, switches and terminals. Walls and closed doors block a target.
+- Not targeted (my call): signs and characters (you talk to those with E), cracked walls (`ls -a` and `kill` are
+  their tools), doors and pickups (nothing for echo to do there). Adding a kind is one entry in `ECHO_PROPS` in
+  `action.js` plus what it does when hit (`hitScenery`).
 - Sticky: it only moves to a new target that is clearly better. **Q** while holding steps round every target in
   range, and a Q pick is kept until you let go. Lock-on (L) wins.
 - The Colonel turns to face the reticle while you hold.
