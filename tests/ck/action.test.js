@@ -457,3 +457,56 @@ test('a hit gives 1.4 s of invulnerability; the next hit lands only after it', (
   run(s, 0.25); s.spawnOrb({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, dmg: 8 }); press(s);
   assert.equal(s.player.stability, 84, 'hit again once it ends');
 });
+
+// ---- trap: tap = parry (reflect), hold = a barrier in front (`trap '' INT` ignores a signal) -------------------
+const guardUp = (s, face) => { if (face) s.player.face = face; press(s, { trap: true, trapHeld: true }); run(s, 0.25, { trapHeld: true }); };
+test('a tapped trap is the same parry as before: no barrier, and a miss still leaves you open', () => {
+  const s = mk(); freeze(s);
+  press(s, { trap: true }); run(s, 0.2);
+  assert.equal(s.player.guard, false); assert.ok(s.player.recoverT > 0); assert.ok(drain(s).includes('parry-miss'));
+});
+test('holding trap past the parry window raises a barrier, with no miss penalty; letting go drops it', () => {
+  const s = mk(); freeze(s);
+  guardUp(s, { x: 0, y: -1 });
+  assert.equal(s.player.guard, true); assert.equal(s.player.recoverT, 0);
+  const ev = drain(s); assert.ok(ev.includes('guard') && !ev.includes('parry-miss'), ev.join(','));
+  run(s, 1, { trapHeld: true }); assert.equal(s.player.guard, true, 'stays up while held');
+  press(s, {}); assert.equal(s.player.guard, false); assert.ok(drain(s).includes('guard-down'));
+});
+test('the barrier absorbs signals from the front (no damage, no hit, some heat) but not from behind', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 }); drain(s);
+  s.spawnOrb({ x: s.player.x, y: s.player.y - 30, vx: 0, vy: 120, dmg: 8 }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.stability, 100); assert.equal(s.player.hitsTaken, 0); assert.equal(s.orbs.length, 0, 'absorbed, not reflected');
+  assert.ok(drain(s).includes('block')); assert.ok(s.player.heat > 0, 'blocking heats you up');
+  s.spawnOrb({ x: s.player.x, y: s.player.y + 30, vx: 0, vy: -120, dmg: 8 }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.stability, 92, 'a shot from behind gets through');
+});
+test('the barrier can’t stop SIGKILL', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
+  s.spawnOrb({ x: s.player.x, y: s.player.y - 30, vx: 0, vy: 120, dmg: 8, unparryable: true }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.stability, 92); assert.ok(drain(s).includes('sigkill'));
+});
+test('the barrier stops a lunge from the front: bounced back, not stunned', () => {
+  const s = mk(); freeze(s); const e = s.enemies[0]; guardUp(s, { x: 0, y: -1 }); drain(s);
+  e.x = s.player.x; e.y = s.player.y - 20; e.state = 'lunge'; e.lungeT = 0.3; e.lungeDir = { x: 0, y: 1 };
+  run(s, 0.1, { trapHeld: true });
+  assert.equal(s.player.stability, 100); assert.ok(drain(s).includes('block'));
+  assert.ok(s.player.y - e.y > T.PLAYER_R + e.r, 'pushed off the shield'); assert.ok(!(e.stunUntil > s.time), 'no stun: that is the parry’s reward');
+});
+test('behind the barrier: half speed, no swings, and facing holds while you back away', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
+  const y0 = s.player.y; run(s, 0.5, { my: 1, trapHeld: true });
+  assert.ok(Math.abs(s.player.y - y0 - T.MOVE * 0.5 * T.BARRIER_MOVE_MUL) < 2, `moved ${s.player.y - y0}`);
+  assert.deepEqual(s.player.face, { x: 0, y: -1 }, 'still facing the way the shield points');
+  press(s, { kill: true, trapHeld: true }); assert.ok(!drain(s).includes('swing'), 'no swing with the shield up');
+});
+test('blocking heats you up; overheating breaks the barrier', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 }); drain(s); s.player.heat = 95;
+  s.spawnOrb({ x: s.player.x, y: s.player.y - 30, vx: 0, vy: 120, dmg: 8 }); run(s, 0.4, { trapHeld: true });
+  assert.equal(s.player.guard, false); const ev = drain(s); assert.ok(ev.includes('guard-break'), ev.join(','));
+  press(s, { trap: true, trapHeld: true }); run(s, 0.3, { trapHeld: true }); assert.equal(s.player.guard, false, 'can’t raise it while overheated');
+});
+test('a dash drops the barrier', () => {
+  const s = mk(); freeze(s); guardUp(s, { x: 0, y: -1 });
+  press(s, { dash: true, mx: 1, trapHeld: true }); assert.equal(s.player.guard, false); assert.ok(s.player.dashT > 0);
+});
