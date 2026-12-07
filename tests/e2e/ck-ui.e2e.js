@@ -174,6 +174,30 @@ const tests = {
     assert.match(f0[0], /lit/); assert.match(f3[0], /dim/);
     assert.equal(f9[0], ''); assert.equal(f9[1], ''); assert.equal(f9[2], 'Unexplored');
   },
+  async 'map is a 3D schematic: raised blocks, traces only between explored rooms, turn and tilt, remembered'(b) {
+    const pg = await page(b);
+    await pg.evaluate(() => { const s = H.state; s.node = 'f1'; s.explored.firmware = ['f0', 'f1', 'f3', 'f12']; s.cleared.firmware = ['f1']; H.ui.pip('map'); });
+    assert.match(await pg.$eval('.ck-map', (e) => getComputedStyle(e).transform), /^matrix3d/, 'tilted in 3D');
+    assert.equal(await pg.$eval('.ck-map', (e) => getComputedStyle(e).transformStyle), 'preserve-3d');
+    assert.equal(await pg.$$eval('.ck-map [data-node=f1] .fc', (e) => e.length), 4, 'a block has four sides');
+    const h = (id) => pg.$eval(`.ck-map [data-node=${id}]`, (e) => parseFloat(e.style.getPropertyValue('--h')));
+    assert.ok((await h('f12')) > (await h('f1')) && (await h('f1')) > (await h('f9')), 'the boss stands tallest; unknown rooms lie flat');
+    assert.deepEqual((await pg.$$eval('.ck-map .ck-link', (e) => e.map((x) => x.dataset.link))).sort(), ['f0-f1', 'f1-f3'], 'no trace to a room you haven’t seen');
+    const yaw = () => pg.$eval('.ck-map3d', (e) => parseFloat(e.style.getPropertyValue('--yaw')));
+    const pitch = () => pg.$eval('.ck-map3d', (e) => parseFloat(e.style.getPropertyValue('--pitch')));
+    const y0 = await yaw(); await pg.click('.ck-pip [data-map=right]'); assert.equal(await yaw(), y0 + 45, '⟳ turns 45°');
+    const box = await pg.$eval('.ck-map3d', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const p0 = await pitch();
+    await pg.mouse.move(box[0], box[1]); await pg.mouse.down(); await pg.mouse.move(box[0] + 60, box[1] + 30, { steps: 5 }); await pg.mouse.up();
+    const y1 = await yaw(); assert.ok(Math.abs(y1 - (y0 + 45)) > 10, `drag turns it (${y0 + 45} -> ${y1})`); assert.notEqual(await pitch(), p0, 'and tilts it');
+    await pg.click('.ck-pip [data-map=tilt]'); const p1 = await pitch();
+    for (const sz of await pg.$$eval('.ck-pip [data-map]', (e) => e.map((x) => [x.offsetWidth, x.offsetHeight]))) assert.ok(sz[0] >= 44 && sz[1] >= 44, `touch target ${sz}`);
+    await pg.click('.ck-pip [data-ck=closepip]'); await pg.click('[data-ck=pip]');
+    assert.equal(await yaw(), y1, 'reopens at the same angle'); assert.equal(await pitch(), p1);
+    await pg.click('.ck-pip [data-map=reset]'); assert.notEqual(await yaw(), y1);
+    await pg.click('.ck-map [data-node=f0]'); assert.match(await pg.textContent('.ck-mapinfo'), /Cold Boot/, 'tapping a room names it (phones have no hover)');
+    assert.deepEqual(pg.errs, []);
+  },
   async 'items tab keeps moves always on and locks loadout in a fight'(b) {
     const pg = await page(b);
     await learnAll(pg, ['kill', 'trap', 'echo', 'ls']);
