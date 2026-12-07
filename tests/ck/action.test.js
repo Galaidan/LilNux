@@ -255,7 +255,7 @@ test('mods scale move speed, dash cooldown, tool cooldowns and heat', () => {
   press(s, { tool: 'echo', ax: 0, ay: -1 }); // cooldowns decay first, then the shot sets them
   assert.ok(Math.abs(s.cooldowns.echo - 0.35 * 0.85) < 1e-6); assert.ok(Math.abs(s.player.heat - 9 * 0.7) < 1e-6);
   press(s, { dash: true }); run(s, 9 / 60);
-  assert.ok(s.player.dashCd > 0 && s.player.dashCd <= 0.35 * 0.75 + 1e-6, `${s.player.dashCd}`);
+  assert.ok(s.player.dashCd > 0 && s.player.dashCd <= T.DASH_CD * 0.75 + 1e-6, `${s.player.dashCd}`);
 });
 test('echo -n fires 25% faster', () => {
   const s = mk({ spawns: [], tools: ['echo'], upgrades: ['echo-n'] });
@@ -419,4 +419,29 @@ test('combo: the finisher reaches wider and farther, hits harder and knocks back
   assert.equal(hp - e.hp, Math.round(T.KILL_DMG * 1.5), 'finisher damage');
   assert.ok(y0 - e.y >= T.KILL3_KNOCK - 0.5, `knocked ${y0 - e.y}`);
   assert.equal(s.events.filter((x) => x.type === 'swing').pop().combo, 3);
+});
+
+// ---- dash cooldown: about a second (the old 0.35 s let you chain dashes into near-constant i-frames) ----
+test('dash cooldown is DASH_CD (1 s), shorter for kids', () => {
+  assert.equal(T.DASH_CD, 1); assert.equal(T.DASH_CD_KID, 0.75);
+  const s = mk(); freeze(s);
+  press(s, { mx: 1, dash: true }); run(s, T.DASH_TIME);
+  assert.ok(Math.abs(s.player.dashCd - T.DASH_CD) < 0.02, `cd ${s.player.dashCd}`);
+  run(s, 0.5); const x0 = s.player.x; press(s, { mx: 1, dash: true });
+  assert.equal(s.player.dashT, 0, 'still recharging half a second later'); assert.ok(s.player.x - x0 < 3);
+  run(s, 0.6); press(s, { mx: 1, dash: true }); assert.ok(s.player.dashT > 0, 'ready again after the cooldown');
+  const k = mk({ kid: true }); freeze(k);
+  press(k, { mx: 1, dash: true }); run(k, T.DASH_TIME);
+  assert.ok(Math.abs(k.player.dashCd - T.DASH_CD_KID) < 0.02, `kid cd ${k.player.dashCd}`);
+});
+test('a dash pressed just before the cooldown ends fires when it is ready (no dropped press)', () => {
+  const s = mk(); freeze(s);
+  press(s, { mx: 1, dash: true }); run(s, T.DASH_TIME);
+  run(s, T.DASH_CD - 0.08); assert.ok(s.player.dashCd > 0);
+  press(s, { mx: 1, dash: true }); assert.equal(s.player.dashT, 0, 'not yet');
+  run(s, 0.1, { mx: 1 }); assert.ok(s.player.dashT > 0 || drain(s).filter((e) => e === 'dash').length === 2, 'the buffered press dashed');
+  const t = mk(); freeze(t);
+  press(t, { mx: 1, dash: true }); run(t, T.DASH_TIME); run(t, 0.3);
+  press(t, { mx: 1, dash: true }); run(t, T.DASH_CD, { mx: 1 });
+  assert.equal(drain(t).filter((e) => e === 'dash').length, 1, 'a press long before the end is dropped, not saved up');
 });
