@@ -23,10 +23,17 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 2. **🎮 Adventure — Colonel Kernel:** a top-down 3/4 pixel action-adventure for teens and adults: walk room to
    room, fight with `kill`, `trap`, dash and tools, solve circuit puzzles. Code: `js/ck/*.js`, `css/ck.css`.
 
-## Repository state (2026-12-06)
+## Repository state (2026-12-08)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- `main` is at `47bf339`, cache **`lilnux-v20`** (2026-12-06: the controls round, merged from `ck-controls-map` and
+- **2026-12-08: collisions and depth** (branch `ck-collisions-depth`, cache **`lilnux-v21`**, merged and pushed on the user's
+  "push it" for a phone test). An invisible-wall audit (`tests/e2e/ck-collisions.e2e.js`) walks every room in three states; it
+  found 33 invisible solid tiles (collected crystals, Lil Tux's empty spot, capacitor-bank edges, one bloom), all fixed. The
+  Colonel's wall box is 12 px (`WALL_R`), hits still use `PLAYER_R` 7. The void is three parallax layers driven by the Colonel's
+  offset from the room centre; cliffs are deeper. `tests/ck/roomgen-golden.test.js` pins all 32 Chapter 1 grids. Notes:
+  `docs/superpowers/plans/2026-12-08-collisions-and-depth-README.md`. This is round 1 of Chapters 2–4
+  (design `docs/superpowers/specs/2026-12-08-chapters-2-4-design.md`, approved): next is Chapter 2, Kernel Core.
+- Before that, `main` was at `47bf339`, cache **`lilnux-v20`** (2026-12-06: the controls round, merged from `ck-controls-map` and
   pushed, checked live the same day: `sw.js` serves v20 and the new `action.js` is served; menu memory, dash cooldown, 1.4 s hit invulnerability, trap tap-parry / hold-barrier, echo hold-to-aim,
   3D map; build notes `docs/superpowers/plans/2026-12-06-controls-and-3d-map-README.md`. Earlier 2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
   `js/ck/sprites.js` and `css/ck.css` return 200). Everything below is merged and pushed. Still to check on a real iPhone: door labels vs the HUD, crossfade and shimmer cost.
@@ -96,7 +103,8 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
   complete (cliffhanger).
 - Resting = 💤 Rest in safe rooms, quitting for ≥ 5 min, or accepting the ~35-min break reminder. Each rest → at
   most one secret NullNux event (`js/ck/story.js`); **never** loses progress.
-- **Next: Chapter 2** (Kernel Core — processes, the scheduler…), not started. Then Chapters 3–8 (systemd,
+- **Next: Chapter 2** (Kernel Core — processes, the scheduler…): designed 2026-12-08 (22 rooms, `ps`, the process tree; see
+  `docs/superpowers/specs/2026-12-08-chapters-2-4-design.md`), not built yet. Then Chapters 3–8 (systemd,
   Filesystem, Bash, Packages, Network…) and the NullNux finale (player types real commands from memory).
 
 ## What the Adventure does now
@@ -208,10 +216,11 @@ change** (currently `lilnux-v20` on `main`; the wiring test asserts the number, 
 
 ```bash
 export NODE_PATH='C:\ClaudeBro\.pw\node_modules'   # Playwright + Chromium live outside the repo
-node --test tests/ck/                              # 233 unit tests
+node --test tests/ck/                              # 238 unit tests
 node tests/e2e/start-screen.e2e.js                 # 37 tests: StartFX runtime, shell wiring, Welcome screen, hub; ONLY='name' runs some
 node tests/e2e/ck-ui.e2e.js                        # 24 overlay tests
 node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
+node tests/e2e/ck-collisions.e2e.js               # 6 tests: invisible walls in every room and state, depth layers
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
@@ -248,7 +257,8 @@ Gotchas when writing e2e tests:
 - Known: on phones <= 440 px the hub top bar wraps to two rows (44 px buttons no longer fit one row).
 - **Controls round** (shipped 2026-12-06, v20): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
-- Next big thing, when the user asks: **Chapter 2**.
+- Next: **Chapter 2** per the 2026-12-08 design (§11 room list, §13 build order), then 3 and 4, a playtest zip after each.
+- New audit test: `node tests/e2e/ck-collisions.e2e.js` (6 tests). Run it for every new room.
 
 ## Working with this user
 

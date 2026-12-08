@@ -5,7 +5,8 @@
   const CK = (root.CK = root.CK || {});
 
   const TUNING = {
-    MOVE: 110, PLAYER_R: 7, IFRAMES_HURT: 1.4, ATTACK_MOVE_MUL: 0.4, // after a hit the Colonel blinks, untouchable, for 1.4 s
+    MOVE: 110, PLAYER_R: 7, WALL_R: 6, IFRAMES_HURT: 1.4, ATTACK_MOVE_MUL: 0.4, // after a hit the Colonel blinks, untouchable, for 1.4 s
+    // PLAYER_R is how close a hit has to land; WALL_R is the half-width of the box that stops at walls (feet 8 px + 2 each side)
     // a dash recharges in about a second (kids 0.75 s); a press up to DASH_BUFFER before it's ready isn't dropped
     DASH_DIST: 70, DASH_TIME: 0.15, DASH_CD: 1, DASH_CD_KID: 0.75, DASH_BUFFER: 0.12, DASH_GRACE: 0.12, // after a dash, its energy shield lingers this long
     KILL_DMG: 12, KILL_TIME: 0.22, KILL_CHAIN: 0.5,
@@ -101,7 +102,7 @@
       P.combo = P.chainT > 0 ? (P.combo % 3) + 1 : 1;
       const fin = P.combo === 3;
       P.attackT = fin ? T.KILL3_TIME : T.KILL_TIME; P.chainT = 0; P.queued = false; P.face = dir;
-      if (fin) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, dir.x * T.KILL3_STEP, dir.y * T.KILL3_STEP); P.x = m.x; P.y = m.y; }
+      if (fin) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, dir.x * T.KILL3_STEP, dir.y * T.KILL3_STEP); P.x = m.x; P.y = m.y; }
       ev('swing', P.x + dir.x * 12, P.y + dir.y * 12, { combo: P.combo });
       const arcDeg = fin ? T.KILL3_ARC_DEG : T.KILL_ARC_DEG; const range = fin ? T.KILL3_RANGE : T.KILL_RANGE; const knock = fin ? T.KILL3_KNOCK : T.KNOCK;
       const arc = (arcDeg * Math.PI) / 180;
@@ -118,7 +119,7 @@
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
       if (strikeScenery(dir, arcDeg)) near = true;
-      if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
+      if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
     }
     // `kill -9`: the charged heavy strike.
     function heavy(dir) {
@@ -309,13 +310,13 @@
 
       if (P.dashT > 0) {
         const d = (T.DASH_DIST / T.DASH_TIME) * Math.min(dt, P.dashT);
-        const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, P.dashDir.x * d, P.dashDir.y * d);
+        const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, P.dashDir.x * d, P.dashDir.y * d);
         P.x = m.x; P.y = m.y; P.dashT -= dt;
         if (P.dashT <= 1e-9) { P.dashT = 0; P.dashCd = P.dashFull * mods.dashCdMul; P.shieldT = T.DASH_GRACE; }
         P.moving = true;
       } else {
         const sp = T.MOVE * mods.moveMul * (P.attackT > 0 ? T.ATTACK_MOVE_MUL : 1) * (P.guard ? T.BARRIER_MOVE_MUL : 1) * dt;
-        const m = CK.Rooms.moveCircle(room, P.x, P.y, T.PLAYER_R, mv.x * sp, mv.y * sp);
+        const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, mv.x * sp, mv.y * sp);
         P.x = m.x; P.y = m.y;
         P.moving = len(mv.x, mv.y) > 0.1;
         if (P.moving && P.attackT <= 0 && !P.guard) P.face = norm(mv.x, mv.y);
