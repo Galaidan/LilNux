@@ -13,7 +13,7 @@
     void0: '#060a1c', void1: '#0d1430', void2: '#14103a', void3: '#1b2a5a',
     slab: '#a9e4d6', slabLo: '#9cd9cb', slabAlt: '#b4ebde', slabHi: '#c8f5ea', seam: '#7fbfb3',
     trace: '#74b3a8', pad: '#e6fff9', via: '#5f9e98', crack: '#6aa79c', rim: '#effffb',
-    cliff0: '#5d9fa0', cliff1: '#3a6f80', cliff2: '#1f3d62', cliff3: '#111f44', strata: '#2c5872',
+    cliff0: '#5d9fa0', cliff1: '#3a6f80', cliff2: '#1f3d62', cliff3: '#111f44', cliff4: '#0c1636', cliffHi: '#7fbfc0', strata: '#2c5872',
     wallTop: '#c9f3ea', wallTopLo: '#b2e6db', wallFront: '#5c9e9e', wallFrontLo: '#457f86', wallLine: '#2f5f6c',
     body: '#1c2448', bodyTop: '#2b3768', bodyHi: '#3c4a85', bodyLo: '#11183a', pin: '#9fb3d9', pinLo: '#4a5a8a', fin: '#7d8fb8', finHi: '#c9d4ef',
     capEdge: '#2a1a66', capMid: '#4b2fa0', capLit: '#6a48d0', capHi: '#a58bff', capStripe: '#8f7ad8', capTop: '#c9d4ef', capScore: '#8792b5',
@@ -208,11 +208,14 @@
     for (const { tx, ty } of cliffs(room)) {
       const x = tx * TILE; const y = ty * TILE;
       const deeper = ty + 1 < room.rows && isVoid(room, tx, ty + 1);
-      const depth = deeper ? 26 : 16;
+      const depth = deeper ? 36 : 24; // deep faces so the plaza reads as a slab floating over the void
       for (let yy = 0; yy < depth; yy++) {
-        const col = yy < 4 ? ART.cliff0 : yy < 9 ? ART.cliff1 : yy < 14 ? ART.cliff2 : ART.cliff3;
-        if (yy >= 18) { for (let xx = (yy % 2); xx < TILE; xx += 2) dot(g, x + xx, y + yy, col); } else box(g, x, y + yy, TILE, 1, col);
+        const col = yy < 5 ? ART.cliff0 : yy < 11 ? ART.cliff1 : yy < 17 ? ART.cliff2 : yy < 22 ? ART.cliff3 : ART.cliff4;
+        if (yy >= 26) { for (let xx = (yy % 2); xx < TILE; xx += 2) dot(g, x + xx, y + yy, col); } else box(g, x, y + yy, TILE, 1, col);
       }
+      box(g, x, y + 5, TILE, 1, ART.cliffHi); // a lit lip under the plaza edge
+      for (let k = 0; k < 6; k++) { g.globalAlpha = 0.3 - k * 0.05; box(g, x, y + depth + k, TILE, 1, '#02040d'); } // drop shadow on the void
+      g.globalAlpha = 1;
       for (let xx = 0; xx < TILE; xx++) if (hash(x + xx, 3) < 0.18) box(g, x + xx, y + 2, 1, Math.floor(depth * 0.6), ART.strata);
       const endL = !(isVoid(room, tx - 1, ty) && !isVoid(room, tx - 1, ty - 1)); const endR = !(isVoid(room, tx + 1, ty) && !isVoid(room, tx + 1, ty - 1));
       if (endL) box(g, x, y, 1, depth - 4, ART.cliff2);
@@ -311,6 +314,9 @@
       for (let k = 0; k < 5; k++) { const bx = 2 + Math.floor(R() * (W - 5)); const by = 2 + Math.floor(R() * 12); box(c, bx, by, 2, 2, R() < 0.5 ? ART.mag : ART.vio); dot(c, bx, by, ART.magHi); }
       tint(x + 8, y + 10, 20, ART.mag, 0.28);
       cores.push({ x: x + 8, y: y + 2, r: 9, color: ART.mag, a: 0.45 });
+      // a centre shard on every bloom, so the solid tile under it is always drawn (no R(): other art stays the same)
+      for (let yy = 0; yy < 14; yy++) { const k = yy < 3 ? 2 * (yy + 1) + 2 : 8; const x0 = 9 + Math.floor((8 - k) / 2); const yp = H - 16 + yy;
+        box(c, x0, yp, k, 1, ART.mag); box(c, x0 + Math.ceil(k / 2), yp, Math.floor(k / 2), 1, ART.magLo); dot(c, x0 - 1, yp, ART.magInk); dot(c, x0 + k, yp, ART.magInk); }
       return { img, x: x - 5, y: y + 16 - H, sortY: y + 15 };
     }
 
@@ -440,7 +446,10 @@
     function capBank(l) { // a row of electrolytic capacitors
       const f = frame(l, 6, 3); const { c, ox, top, fw } = f;
       const shade = [ART.capEdge, ART.capMid, ART.capLit, ART.capHi, ART.capLit, ART.capMid, ART.capMid, ART.capStripe, ART.capMid, ART.capEdge];
-      for (let x = ox + 2; x + 11 <= ox + fw - 2; x += 14) {
+      // spread the cans edge to edge so every tile of the block has a can on it (no invisible solid edge)
+      const n = Math.max(1, Math.floor(fw / 14)); const step = n > 1 ? (fw - 14) / (n - 1) : 0;
+      for (let i0 = 0; i0 < n; i0++) {
+        const x = ox + 2 + Math.round(i0 * step);
         for (let i = 0; i < 10; i++) box(c, x + i, top + 8, 1, 22, shade[i]);
         box(c, x, top + 28, 10, 1, ART.capEdge); box(c, x + 1, top + 29, 8, 1, ART.bodyLo);
         c.fillStyle = ART.capTop; c.beginPath(); c.ellipse(x + 5, top + 8, 5, 3, 0, 0, Math.PI * 2); c.fill();
@@ -478,20 +487,60 @@
     return { ground, props, cores, leds, lit, off };
   }
 
-  // The data void far below: dark boards, faint traces and distant lights. Painted per buffer size.
-  function deep(w, h, seed) {
-    const R = rngOf(seed || 3); const img = canvasOf(w, h); const g = img.getContext('2d');
-    box(g, 0, 0, w, h, ART.void0);
-    const lights = [];
-    for (let i = 0; i < Math.ceil((w * h) / 9000); i++) {
-      const bw = 50 + Math.floor(R() * 160); const bh = 24 + Math.floor(R() * 70); const bx = Math.floor(R() * (w + 40)) - 20; const by = Math.floor(R() * (h + 20)) - 10;
+  // Depth: the void behind the plazas is three layers that slide at different speeds as the Colonel walks
+  // (the camera is mostly pinned, so his offset from the room centre drives them). Factors per layer:
+  const PARALLAX = { far: 0.04, mid: 0.10, near: 0.18 };
+  // Offset of each layer, in whole pixels, for the Colonel at (px, py) in a room of roomW x roomH.
+  function parallax(px, py, roomW, roomH) {
+    const dx = px - roomW / 2; const dy = py - roomH / 2; const out = {};
+    for (const [k, f] of Object.entries(PARALLAX)) out[k] = { x: Math.round(-dx * f) || 0, y: Math.round(-dy * f) || 0 };
+    return out;
+  }
+  // Extra border painted round each layer so the largest offset never shows its edge.
+  const depthMargin = (roomW, roomH) => Math.ceil((PARALLAX.near * Math.max(roomW, roomH)) / 2) + 4;
+
+  // The data void far below, in three layers, each (w + 2m) x (h + 2m). Painted once per buffer size.
+  // far: dark boards with blinking lights · mid: sparse traces and chip silhouettes · near: a few big dark fragments.
+  // Everything stays darker than the cliff faces, so nothing behind a plaza looks walkable.
+  function deep(w, h, seed, m) {
+    m = m || 0; const W = w + 2 * m; const H = h + 2 * m; const R = rngOf(seed || 3); const lights = [];
+    // far
+    const far = canvasOf(W, H); let g = far.getContext('2d');
+    box(g, 0, 0, W, H, ART.void0);
+    for (let i = 0; i < Math.ceil((W * H) / 9000); i++) {
+      const bw = 50 + Math.floor(R() * 160); const bh = 24 + Math.floor(R() * 70); const bx = Math.floor(R() * (W + 40)) - 20; const by = Math.floor(R() * (H + 20)) - 10;
       box(g, bx, by, bw, bh, ART.void1); box(g, bx, by, bw, 1, ART.void2); box(g, bx, by + bh, bw, 2, '#04071a');
       for (let k = 0; k < 3; k++) { const ty = by + 4 + Math.floor(R() * (bh - 6)); box(g, bx + 3, ty, Math.floor(bw * (0.3 + R() * 0.6)), 1, ART.void2); }
       for (let k = 0; k < 2; k++) { const cw = 6 + Math.floor(R() * 14); box(g, bx + 4 + Math.floor(R() * (bw - cw - 6)), by + 4 + Math.floor(R() * Math.max(1, bh - 12)), cw, 5, '#111a3e'); }
-      if (R() < 0.8) lights.push({ x: bx + 3 + Math.floor(R() * (bw - 6)), y: by + 2 + Math.floor(R() * (bh - 4)), color: [ART.cyan, ART.mint, ART.mag, ART.vio][Math.floor(R() * 4)], phase: R() * 6 });
+      if (R() < 0.8) lights.push({ layer: 'far', x: bx + 3 + Math.floor(R() * (bw - 6)), y: by + 2 + Math.floor(R() * (bh - 4)), color: [ART.cyan, ART.mint, ART.mag, ART.vio][Math.floor(R() * 4)], phase: R() * 6 });
     }
-    for (let i = 0; i < w / 6; i++) { const x = Math.floor(R() * w); const y = Math.floor(R() * h); box(g, x, y, 1, 6 + Math.floor(R() * 30), '#0b1230'); }
-    return { img, lights };
+    for (let i = 0; i < W / 6; i++) { const x = Math.floor(R() * W); const y = Math.floor(R() * H); box(g, x, y, 1, 6 + Math.floor(R() * 30), '#0b1230'); }
+    // mid: right-angled traces and a few chip silhouettes with pins
+    const mid = canvasOf(W, H); g = mid.getContext('2d');
+    for (let i = 0; i < Math.ceil((W * H) / 14000); i++) {
+      let x = Math.floor(R() * W); let y = Math.floor(R() * H); const col = R() < 0.5 ? '#16214c' : '#1a1850';
+      for (let seg = 0; seg < 3; seg++) {
+        const len = 20 + Math.floor(R() * 70);
+        if (seg % 2 === 0) { box(g, x, y, len, 2, col); x += len; } else { const dy = (R() < 0.5 ? -1 : 1) * len * 0.6; box(g, x, Math.min(y, y + dy), 2, Math.abs(dy) | 0, col); y += dy | 0; }
+      }
+      box(g, x - 2, y - 2, 5, 5, '#1f2c5e');
+      if (R() < 0.5) lights.push({ layer: 'mid', x, y, color: [ART.cyan, ART.vio][Math.floor(R() * 2)], phase: R() * 6 });
+    }
+    for (let i = 0; i < Math.ceil((W * H) / 40000); i++) {
+      const cw = 24 + Math.floor(R() * 30); const ch = 16 + Math.floor(R() * 18); const cx = Math.floor(R() * W); const cy = Math.floor(R() * H);
+      box(g, cx, cy, cw, ch, '#0f1638'); box(g, cx, cy, cw, 1, '#1d2858');
+      for (let k = 2; k < cw - 2; k += 4) { box(g, cx + k, cy - 2, 2, 2, '#18234e'); box(g, cx + k, cy + ch, 2, 2, '#18234e'); }
+    }
+    // near: big dark fragments of board drifting closer, edges softened with stepped alpha (no blur)
+    const near = canvasOf(W, H); g = near.getContext('2d');
+    for (let i = 0; i < Math.ceil((W * H) / 60000); i++) {
+      const fw = 60 + Math.floor(R() * 90); const fh = 20 + Math.floor(R() * 34); const fx = Math.floor(R() * W) - 30; const fy = Math.floor(R() * H) - 10;
+      for (let r = 3; r >= 0; r--) { g.globalAlpha = r === 0 ? 0.9 : 0.18; box(g, fx - r * 2, fy - r * 2, fw + r * 4, fh + r * 4, '#070c22'); }
+      g.globalAlpha = 0.9; box(g, fx, fy, fw, 1, '#18224a'); box(g, fx, fy + fh - 1, fw, 1, '#03050f');
+      for (let k = 0; k < 2; k++) box(g, fx + 6 + Math.floor(R() * (fw - 20)), fy + 4 + Math.floor(R() * Math.max(1, fh - 8)), 8 + Math.floor(R() * 10), 1, '#121b40');
+      g.globalAlpha = 1;
+    }
+    return { far, mid, near, lights, margin: m };
   }
 
   // Soft dark edges so the eye sits on the plaza.
@@ -503,5 +552,5 @@
     return img;
   }
 
-  CK.RoomArt = { ART, TILES, cliffs, paint, deep, vignette };
+  CK.RoomArt = { ART, TILES, cliffs, paint, deep, vignette, PARALLAX, parallax, depthMargin };
 })(typeof window !== 'undefined' ? window : globalThis);

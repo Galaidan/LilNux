@@ -29,6 +29,17 @@
     const tells = []; // SIGKILL telegraphs
     let darkLayer = null;
     let deep = null; let vig = null; // per buffer size, built in resize()
+    // depth: eased offsets of the three void layers (screen px). Driven by the Colonel's offset from the room centre.
+    const dOff = { far: { x: 0, y: 0 }, mid: { x: 0, y: 0 }, near: { x: 0, y: 0 } }; let dSnap = true;
+    const DEPTH_SPEED = 120; // px/s cap, so a dash or a door never whips the background (2 px a frame at 60 fps)
+    function depthStep(dt) {
+      const tg = reduced() ? null : Art.parallax(sim.player.x, sim.player.y, room.w, room.h);
+      for (const k of ['far', 'mid', 'near']) for (const a of ['x', 'y']) {
+        const want = tg ? tg[k][a] : 0; const d = want - dOff[k][a];
+        if (dSnap || reduced()) dOff[k][a] = want; else dOff[k][a] += Math.sign(d) * Math.min(Math.abs(d), Math.max(Math.abs(d) * 6, 10) * dt, DEPTH_SPEED * dt);
+      }
+      dSnap = false;
+    }
     const motes = [];
     function seedMotes(w, h) {
       motes.length = 0; const rng = CK.rng(9);
@@ -103,6 +114,7 @@
 
     // ---- update -----------------------------------------------------------------------------------
     function update(dt) {
+      depthStep(dt);
       if (powerK !== powerTarget) powerK = reduced() ? powerTarget : Math.max(0, Math.min(1, powerK + Math.sign(powerTarget - powerK) * Math.min(Math.abs(powerTarget - powerK), dt / 0.8)));
       // frozen behind the rotate screen, while unfocused, or while a dialogue / terminal / panel is open;
       // keys pressed meanwhile (Enter on a dialogue, letters typed into the terminal) are dropped, not replayed
@@ -147,7 +159,7 @@
       shakeT = Math.max(0, shakeT - dt); hurtFlash = Math.max(0, hurtFlash - dt); blockFlash = Math.max(0, blockFlash - dt);
       const k = 1 - Math.pow(0.002, dt); // smooth follow with ~0.15 s lag
       pip.x += (P.x - 14 - pip.x) * k; pip.y += (P.y - 22 - pip.y) * k;
-      if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.img.height + 2; m.x = Math.random() * deep.img.width; } }
+      if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.h + 2; m.x = Math.random() * deep.w; } }
     }
     let pending = null;
     // Doors (once per crossing, latched until the Colonel leaves the doorway), things to use, things to touch.
@@ -197,9 +209,12 @@
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // the data void far below, with distant blinking lights
       if (deep) {
-        g.drawImage(deep.img, 0, 0);
-        for (const l of deep.lights) { g.globalAlpha = 0.25 + 0.5 * pulse(l.phase, 1.3); g.fillStyle = l.color; g.fillRect(l.x, l.y, 1, 1); }
-        g.globalAlpha = 1;
+        const m = deep.margin; const px = (k) => Math.round(dOff[k].x) - m; const py = (k) => Math.round(dOff[k].y) - m;
+        for (const k of ['far', 'mid', 'near']) {
+          g.drawImage(deep[k], px(k), py(k));
+          for (const l of deep.lights) if (l.layer === k) { g.globalAlpha = 0.25 + 0.5 * pulse(l.phase, 1.3); g.fillStyle = l.color; g.fillRect(l.x + px(k), l.y + py(k), 1, 1); }
+          g.globalAlpha = 1;
+        }
       }
       // sliding in from the door we came through (a cut with reduced motion)
       if (slideT > 0 && slideDir) {
@@ -597,13 +612,35 @@
       // debug: put the Colonel somewhere (the door latch resets, so the real crossing code runs)
       place(x, y) { sim.player.x = x; sim.player.y = y; latch = null; },
       get transitioning() { return slideT > 0; },
+      depthOffset() { const r = {}; for (const k of ['far', 'mid', 'near']) r[k] = { x: Math.round(dOff[k].x), y: Math.round(dOff[k].y) }; return r; },
+      // debug/tests: what is drawn on each solid tile (walls, doors, the void and retracted bridges read as blocked).
+      // Draws the y-sorted scenery (art props + room props) alone, then measures each solid tile's 16x16 rect:
+      // drawn = opaque pixels, span = columns with any opaque pixel. Glows and shadows (alpha < 160) don't count.
+      coverage() {
+        const c = canvasOf(room.w, room.h); const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        const t0 = t; t = 0;
+        const list = [];
+        art.props.forEach((p) => list.push({ y: p.sortY, draw: () => g.drawImage(powerTarget ? p.img : art.off.props[art.props.indexOf(p)].img, p.x, p.y) }));
+        for (const p of room.props || []) list.push({ y: (p.ty + p.h) * TILE, draw: () => drawProp(g, p) });
+        list.sort((a, b) => a.y - b.y).forEach((it) => it.draw());
+        t = t0;
+        const d = g.getImageData(0, 0, room.w, room.h).data; const out = [];
+        for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
+          const ch = room.tiles[ty][tx];
+          if (!room.solid(tx, ty) || '~_#D'.includes(ch)) continue;
+          let drawn = 0; const cols = new Set();
+          for (let y = ty * TILE; y < (ty + 1) * TILE; y++) for (let x = tx * TILE; x < (tx + 1) * TILE; x++) if (d[(y * room.w + x) * 4 + 3] >= 160) { drawn++; cols.add(x); }
+          out.push({ tx, ty, c: ch, drawn, span: cols.size });
+        }
+        return out;
+      },
       get bars() { return bars; },
       get reticle() { return reticle; },
       get echoReticle() { return echoReticle; },
       get fx() { return fx; },
       resize(view) {
-        if (!view || (deep && deep.img.width === view.w && deep.img.height === view.h)) return;
-        deep = Art.deep(view.w, view.h, 3); vig = Art.vignette(view.w, view.h); seedMotes(view.w, view.h);
+        if (!view || (deep && deep.w === view.w && deep.h === view.h)) return;
+        deep = Object.assign(Art.deep(view.w, view.h, 3, Art.depthMargin(room.w, room.h)), { w: view.w, h: view.h }); vig = Art.vignette(view.w, view.h); seedMotes(view.w, view.h);
       },
     };
     return scene;
