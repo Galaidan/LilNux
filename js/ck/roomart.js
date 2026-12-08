@@ -208,13 +208,16 @@
     for (const { tx, ty } of cliffs(room)) {
       const x = tx * TILE; const y = ty * TILE;
       const deeper = ty + 1 < room.rows && isVoid(room, tx, ty + 1);
-      const depth = deeper ? 36 : 24; // deep faces so the plaza reads as a slab floating over the void
+      // deep faces so the plaza reads as a slab floating over the void, but never past the void: floor below stays floor
+      let run = 0; while (ty + run < room.rows && isVoid(room, tx, ty + run)) run++;
+      const room0 = ty + run >= room.rows ? Infinity : run * TILE; // void to the edge of the room: no limit
+      const depth = Math.min(deeper ? 36 : 24, room0);
       for (let yy = 0; yy < depth; yy++) {
         const col = yy < 5 ? ART.cliff0 : yy < 11 ? ART.cliff1 : yy < 17 ? ART.cliff2 : yy < 22 ? ART.cliff3 : ART.cliff4;
         if (yy >= 26) { for (let xx = (yy % 2); xx < TILE; xx += 2) dot(g, x + xx, y + yy, col); } else box(g, x, y + yy, TILE, 1, col);
       }
       box(g, x, y + 5, TILE, 1, ART.cliffHi); // a lit lip under the plaza edge
-      for (let k = 0; k < 6; k++) { g.globalAlpha = 0.3 - k * 0.05; box(g, x, y + depth + k, TILE, 1, '#02040d'); } // drop shadow on the void
+      for (let k = 0; k < 6 && depth + k < room0; k++) { g.globalAlpha = 0.3 - k * 0.05; box(g, x, y + depth + k, TILE, 1, '#02040d'); } // drop shadow on the void
       g.globalAlpha = 1;
       for (let xx = 0; xx < TILE; xx++) if (hash(x + xx, 3) < 0.18) box(g, x + xx, y + 2, 1, Math.floor(depth * 0.6), ART.strata);
       const endL = !(isVoid(room, tx - 1, ty) && !isVoid(room, tx - 1, ty - 1)); const endR = !(isVoid(room, tx + 1, ty) && !isVoid(room, tx + 1, ty - 1));
