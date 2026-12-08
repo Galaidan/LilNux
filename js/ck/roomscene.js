@@ -597,6 +597,27 @@
       // debug: put the Colonel somewhere (the door latch resets, so the real crossing code runs)
       place(x, y) { sim.player.x = x; sim.player.y = y; latch = null; },
       get transitioning() { return slideT > 0; },
+      // debug/tests: what is drawn on each solid tile (walls, doors, the void and retracted bridges read as blocked).
+      // Draws the y-sorted scenery (art props + room props) alone, then measures each solid tile's 16x16 rect:
+      // drawn = opaque pixels, span = columns with any opaque pixel. Glows and shadows (alpha < 160) don't count.
+      coverage() {
+        const c = canvasOf(room.w, room.h); const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        const t0 = t; t = 0;
+        const list = [];
+        art.props.forEach((p) => list.push({ y: p.sortY, draw: () => g.drawImage(powerTarget ? p.img : art.off.props[art.props.indexOf(p)].img, p.x, p.y) }));
+        for (const p of room.props || []) list.push({ y: (p.ty + p.h) * TILE, draw: () => drawProp(g, p) });
+        list.sort((a, b) => a.y - b.y).forEach((it) => it.draw());
+        t = t0;
+        const d = g.getImageData(0, 0, room.w, room.h).data; const out = [];
+        for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
+          const ch = room.tiles[ty][tx];
+          if (!room.solid(tx, ty) || '~_#D'.includes(ch)) continue;
+          let drawn = 0; const cols = new Set();
+          for (let y = ty * TILE; y < (ty + 1) * TILE; y++) for (let x = tx * TILE; x < (tx + 1) * TILE; x++) if (d[(y * room.w + x) * 4 + 3] >= 160) { drawn++; cols.add(x); }
+          out.push({ tx, ty, c: ch, drawn, span: cols.size });
+        }
+        return out;
+      },
       get bars() { return bars; },
       get reticle() { return reticle; },
       get echoReticle() { return echoReticle; },

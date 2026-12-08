@@ -1,0 +1,56 @@
+# Collisions and depth: build notes
+
+Round 1 of Chapters 2–4 (spec `docs/superpowers/specs/2026-12-08-chapters-2-4-design.md`, plan
+`2026-12-08-collisions-and-depth.md`). Branch `ck-collisions-depth`.
+
+## Chapter 1 before: invisible walls the audit found
+
+`tests/e2e/ck-collisions.e2e.js` walks all 32 rooms in three states (fresh, everything cleared, Lil Tux taken) and
+flags solid tiles with less than 8 of 16 px columns drawn. 33 hits in all (states repeat the same tiles), from 4 causes:
+
+| Cause | Rooms | Tiles |
+|---|---|---|
+| Collected memory crystal: drawing stops, the tile stays solid | f2 f4 f8 f10 f11, g2 g5 g7 g10 g11 | 1 each, span 0 |
+| Lil Tux's spot at Home after he's taken | g13 | (19,4), span 0 |
+| Capacitor-bank landmark art narrower than its tile block (right column) | f0 f1 f2 | (8,1) (8,2) (25,2) (7,5) (7,10): span 2–7 |
+| Corruption bloom drawn narrower than its tile | g9 | (25,13), span 6 |
+
+Also: the Colonel's collision box is 14 px wide but his feet are 8 px, so he stops 3 px short of anything he walks into.
+
+Full table as printed:
+
+```
+    fresh         firmware/f0    (8,1) 'U' span 4
+    fresh         firmware/f0    (8,2) 'U' span 4
+    fresh         firmware/f0    (25,2) 'U' span 2
+    fresh         firmware/f1    (8,1) 'U' span 5
+    fresh         firmware/f1    (8,2) 'U' span 3
+    fresh         firmware/f1    (7,5) 'U' span 6
+    fresh         firmware/f2    (8,1) 'U' span 5
+    fresh         firmware/f2    (8,2) 'U' span 5
+    fresh         firmware/f2    (7,5) 'U' span 7
+    fresh         firmware/f2    (7,10) 'U' span 7
+    fresh         grub/g9        (25,13) '&' span 6
+    cleared       firmware/f0    (8,1) 'U' span 4
+    cleared       firmware/f0    (8,2) 'U' span 4
+    cleared       firmware/f0    (25,2) 'U' span 2
+    cleared       firmware/f1    (8,1) 'U' span 5
+    cleared       firmware/f1    (8,2) 'U' span 3
+    cleared       firmware/f1    (7,5) 'U' span 6
+    cleared       firmware/f2    (8,1) 'U' span 5
+    cleared       firmware/f2    (14,1) '*' span 0
+    cleared       firmware/f2    (8,2) 'U' span 5
+    cleared       firmware/f2    (7,5) 'U' span 7
+    cleared       firmware/f2    (7,10) 'U' span 7
+    cleared       firmware/f4    (14,7) '*' span 0
+    cleared       firmware/f8    (14,7) '*' span 0
+    cleared       firmware/f10   (14,7) '*' span 0
+    cleared       firmware/f11   (14,7) '*' span 0
+    cleared       grub/g2        (14,1) '*' span 0
+    cleared       grub/g5        (14,7) '*' span 0
+    cleared       grub/g7        (14,7) '*' span 0
+    cleared       grub/g9        (25,13) '&' span 6
+    cleared       grub/g10       (14,7) '*' span 0
+    cleared       grub/g11       (14,7) '*' span 0
+    liltux taken  grub/g13       (19,4) 'c' span 0
+```
