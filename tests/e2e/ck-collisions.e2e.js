@@ -70,6 +70,48 @@ const tests = {
     });
     assert.ok(r.box <= r.feet + 4, `collision box ${r.box} px vs feet ${r.feet} px`);
   },
+  async 'depth layers move when the Colonel walks on a wide desktop'(b) {
+    const pg = await openWith(b, { node: 'f0' }, { viewport: { width: 1600, height: 900 } });
+    const at = async (x) => { await pg.evaluate((x2) => CK._test.main.place(x2, 120), x); await pg.waitForTimeout(1500); return pg.evaluate(() => CK._test.main.scene.depthOffset()); };
+    const L = await at(60); const R = await at(420);
+    assert.ok(Math.abs(L.near.x - R.near.x) >= 30, `near moved ${L.near.x} -> ${R.near.x}`);
+    assert.ok(Math.abs(L.far.x - R.far.x) >= 6, `far moved ${L.far.x} -> ${R.far.x}`);
+    assert.ok(Math.abs(L.near.x - R.near.x) > Math.abs(L.mid.x - R.mid.x), 'near moves more than mid');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'reduced motion holds the layers still'(b) {
+    const pg = await openWith(b, { node: 'f0' }, { viewport: { width: 1600, height: 900 }, reducedMotion: 'reduce' });
+    await pg.evaluate(() => CK._test.main.place(60, 120)); await pg.waitForTimeout(800);
+    const o = await pg.evaluate(() => CK._test.main.scene.depthOffset());
+    for (const k of ['far', 'mid', 'near']) assert.deepEqual(o[k], { x: 0, y: 0 }, k);
+  },
+  async 'a door crossing doesn\'t jump the layers'(b) {
+    const pg = await openWith(b, { node: 'f0' });
+    await pg.evaluate(() => CK._test.main.place(240, 130)); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(() => new Promise((done) => {
+      const m = CK._test.main; const from = m.roomId; const seen = []; let n = 0;
+      m.toDoor('e');
+      const tick = () => { seen.push(m.scene.depthOffset()); if (++n < 90) requestAnimationFrame(tick); else done({ seen, from, to: m.roomId }); };
+      requestAnimationFrame(tick);
+    }));
+    assert.notEqual(r.to, r.from, 'crossed into the next room');
+    let worst = 0;
+    for (let i = 1; i < r.seen.length; i++) for (const k of ['far', 'mid', 'near']) worst = Math.max(worst, Math.abs(r.seen[i][k].x - r.seen[i - 1][k].x), Math.abs(r.seen[i][k].y - r.seen[i - 1][k].y));
+    assert.ok(worst <= 4, `largest frame-to-frame jump ${worst} px`);
+  },
+  async 'cliff faces are at least 24 px deep'(b) {
+    const pg = await openWith(b, {});
+    const r = await pg.evaluate(() => {
+      const room = CK.Rooms.parse(CK.Rooms.TRAINING); const art = CK.RoomArt.paint(room, { accent: '#ffb347' });
+      const g = art.ground.getContext('2d'); const T = CK.Rooms.TILE; const bad = [];
+      for (const { tx, ty } of CK.RoomArt.cliffs(room)) {
+        if ((ty + 1) * T + 8 > room.h) continue; // faces at the bottom edge run off the canvas
+        const a = g.getImageData(tx * T + 8, ty * T + 23, 1, 1).data[3]; if (a < 200) bad.push([tx, ty, a]);
+      }
+      return bad;
+    });
+    assert.deepEqual(r, [], 'cliff columns opaque 23 px down');
+  },
 };
 
 (async () => {
