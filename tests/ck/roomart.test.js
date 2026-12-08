@@ -26,3 +26,17 @@ test('art colours stay in the Neon Circuit family', () => {
 test('room art knows every tile in the legend', () => {
   for (const c of '#.,DPmo~&%HT=_!tcp*sb>wGK') assert.ok(RoomArt.TILES.includes(c), c);
 });
+test('parallax is zero at the room centre and grows outward by layer', () => {
+  assert.deepEqual(RoomArt.PARALLAX, { far: 0.04, mid: 0.10, near: 0.18 });
+  const c = RoomArt.parallax(240, 136, 480, 272);
+  for (const k of ['far', 'mid', 'near']) assert.deepEqual(c[k], { x: 0, y: 0 }, k);
+  const e = RoomArt.parallax(0, 0, 480, 272);
+  assert.ok(e.near.x > e.mid.x && e.mid.x > e.far.x && e.far.x > 0, JSON.stringify(e));
+  assert.ok(e.near.y > e.mid.y && e.mid.y > 0);
+  for (const k of ['far', 'mid', 'near']) { assert.equal(e[k].x, Math.round(e[k].x)); assert.equal(e[k].y, Math.round(e[k].y)); }
+});
+
+test('the depth margin covers the largest parallax offset', () => {
+  const m = RoomArt.depthMargin(480, 272);
+  assert.ok(m >= Math.ceil(0.18 * 480 / 2), `margin ${m}`);
+});

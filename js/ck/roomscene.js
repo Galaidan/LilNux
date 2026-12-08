@@ -147,7 +147,7 @@
       shakeT = Math.max(0, shakeT - dt); hurtFlash = Math.max(0, hurtFlash - dt); blockFlash = Math.max(0, blockFlash - dt);
       const k = 1 - Math.pow(0.002, dt); // smooth follow with ~0.15 s lag
       pip.x += (P.x - 14 - pip.x) * k; pip.y += (P.y - 22 - pip.y) * k;
-      if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.img.height + 2; m.x = Math.random() * deep.img.width; } }
+      if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.h + 2; m.x = Math.random() * deep.w; } }
     }
     let pending = null;
     // Doors (once per crossing, latched until the Colonel leaves the doorway), things to use, things to touch.
@@ -197,7 +197,7 @@
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // the data void far below, with distant blinking lights
       if (deep) {
-        g.drawImage(deep.img, 0, 0);
+        g.drawImage(deep.far, 0, 0);
         for (const l of deep.lights) { g.globalAlpha = 0.25 + 0.5 * pulse(l.phase, 1.3); g.fillStyle = l.color; g.fillRect(l.x, l.y, 1, 1); }
         g.globalAlpha = 1;
       }
@@ -623,8 +623,8 @@
       get echoReticle() { return echoReticle; },
       get fx() { return fx; },
       resize(view) {
-        if (!view || (deep && deep.img.width === view.w && deep.img.height === view.h)) return;
-        deep = Art.deep(view.w, view.h, 3); vig = Art.vignette(view.w, view.h); seedMotes(view.w, view.h);
+        if (!view || (deep && deep.w === view.w && deep.h === view.h)) return;
+        deep = Object.assign(Art.deep(view.w, view.h, 3), { w: view.w, h: view.h }); vig = Art.vignette(view.w, view.h); seedMotes(view.w, view.h);
       },
     };
     return scene;
