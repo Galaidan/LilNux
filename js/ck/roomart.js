@@ -311,6 +311,9 @@
       for (let k = 0; k < 5; k++) { const bx = 2 + Math.floor(R() * (W - 5)); const by = 2 + Math.floor(R() * 12); box(c, bx, by, 2, 2, R() < 0.5 ? ART.mag : ART.vio); dot(c, bx, by, ART.magHi); }
       tint(x + 8, y + 10, 20, ART.mag, 0.28);
       cores.push({ x: x + 8, y: y + 2, r: 9, color: ART.mag, a: 0.45 });
+      // a centre shard on every bloom, so the solid tile under it is always drawn (no R(): other art stays the same)
+      for (let yy = 0; yy < 14; yy++) { const k = yy < 3 ? 2 * (yy + 1) + 2 : 8; const x0 = 9 + Math.floor((8 - k) / 2); const yp = H - 16 + yy;
+        box(c, x0, yp, k, 1, ART.mag); box(c, x0 + Math.ceil(k / 2), yp, Math.floor(k / 2), 1, ART.magLo); dot(c, x0 - 1, yp, ART.magInk); dot(c, x0 + k, yp, ART.magInk); }
       return { img, x: x - 5, y: y + 16 - H, sortY: y + 15 };
     }
 
@@ -440,7 +443,10 @@
     function capBank(l) { // a row of electrolytic capacitors
       const f = frame(l, 6, 3); const { c, ox, top, fw } = f;
       const shade = [ART.capEdge, ART.capMid, ART.capLit, ART.capHi, ART.capLit, ART.capMid, ART.capMid, ART.capStripe, ART.capMid, ART.capEdge];
-      for (let x = ox + 2; x + 11 <= ox + fw - 2; x += 14) {
+      // spread the cans edge to edge so every tile of the block has a can on it (no invisible solid edge)
+      const n = Math.max(1, Math.floor(fw / 14)); const step = n > 1 ? (fw - 14) / (n - 1) : 0;
+      for (let i0 = 0; i0 < n; i0++) {
+        const x = ox + 2 + Math.round(i0 * step);
         for (let i = 0; i < 10; i++) box(c, x + i, top + 8, 1, 22, shade[i]);
         box(c, x, top + 28, 10, 1, ART.capEdge); box(c, x + 1, top + 29, 8, 1, ART.bodyLo);
         c.fillStyle = ART.capTop; c.beginPath(); c.ellipse(x + 5, top + 8, 5, 3, 0, 0, Math.PI * 2); c.fill();

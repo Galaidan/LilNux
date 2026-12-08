@@ -54,3 +54,18 @@ Full table as printed:
     cleared       grub/g11       (14,7) '*' span 0
     liltux taken  grub/g13       (19,4) 'c' span 0
 ```
+
+## Fixes (all 33 hits gone; the audit now passes)
+
+- **Collected crystals and empty character spots are floor.** On entering a room, a taken crystal and an `npc` spot
+  with nobody to draw are cleared to `.` (`room.clearTile`); picking a crystal up clears its tile at once. Pedestals
+  stay solid: their base is still drawn. This covers Lil Tux's spot at Home after he's taken.
+- **Capacitor banks fill their block.** The cans used to start at the left and stop when the next one wouldn't fit,
+  leaving the right tile column bare but solid. They're now spread edge to edge (`capBank` in `roomart.js`).
+- **Every corruption bloom has a centre shard.** Random shards could all land off-centre. The fixed shard uses no
+  random numbers, so the rest of each room's art is unchanged.
+- **The Colonel's wall box is 12 px (was 14).** `WALL_R: 6` stops at walls; `PLAYER_R: 7` still decides hits, so
+  fights feel the same. My call: the plan's rule (box no wider than the feet + 2 px each side) with the smallest
+  change; it lets him get 1 px closer to scenery on each side.
+
+The audit stays in the suite (`tests/e2e/ck-collisions.e2e.js`), so the new chapters' rooms are checked too.
