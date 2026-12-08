@@ -595,6 +595,9 @@
           busy: () => lock > 0 || ui.busy(),
           get learning() { return m.learning; }, get learnExample() { return m.learnExample; },
           place: (x, y) => scene.place(x, y),
+          // jump straight into a room with the current save state (audits walk every room this way)
+          enter(regionId, id) { state.region = regionId; state.node = id; enterRoom(id, null); },
+          playerR: CK.Action.TUNING.PLAYER_R,
           // put the Colonel in a doorway so the real crossing code runs
           toDoor(side) {
             const d = room.doors[side]; if (!d) return false; const TL = CK.Rooms.TILE;
