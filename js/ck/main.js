@@ -159,12 +159,15 @@
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
           if (p.kind === 'pedestal') { p.icon = typeof node.ref === 'string' ? 'mod_' + node.ref : 'bits'; p.taken = R.isCleared(state, id); }
         }
+        // nothing drawn = nothing solid: a collected crystal and an empty character spot are plain floor
+        const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
+        for (const p of room.props.slice()) if ((p.kind === 'crystal' && p.taken) || (p.kind === 'npc' && !whoHere)) room.clearTile(p.tx, p.ty);
         sim = makeSim();
         const at = fromSide ? CK.Rooms.entryPoint(room, fromSide) : { x: room.player.x, y: room.player.y };
         sim.player.x = at.x; sim.player.y = at.y;
         if (fromSide) sim.player.face = { n: { x: 0, y: 1 }, s: { x: 0, y: -1 }, w: { x: 1, y: 0 }, e: { x: -1, y: 0 } }[fromSide];
         const npc = room.props.find((p) => p.kind === 'npc');
-        const who = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
+        const who = whoHere;
         const view = { room, sim, accent: node.accent || region.accent, dark: !!node.dark, glitched: state.story.glitched.includes(id),
           npcs: npc && who ? [{ who, tx: npc.tx, ty: npc.ty }] : [], seed: CK.RoomGen.hash(id),
           zone: node.zone, glow: !!node.hidden, powered: R.isPowered(state, id), regionPower: R.regionPowered(state), goalSide: R.goalSide(state, id) };
@@ -215,7 +218,7 @@
         else ui.toast('🌀 <code>cd</code> works at terminals and path signs. Walk up to one.');
       }
       function onTouch(p) {
-        if (p.kind === 'crystal' && !p.taken) { p.taken = true; scene.celebrate(p.x, p.y, '#8b5cff'); busy(() => memory(reg().nodes[roomId])); }
+        if (p.kind === 'crystal' && !p.taken) { p.taken = true; scene.celebrate(p.x, p.y, '#8b5cff'); room.clearTile(p.tx, p.ty); busy(() => memory(reg().nodes[roomId])); }
         else if (p.kind === 'pedestal' && !p.taken) { p.taken = true; takeItem(p); }
         else if (p.kind === 'gate') busy(() => exit());
       }
@@ -597,7 +600,7 @@
           place: (x, y) => scene.place(x, y),
           // jump straight into a room with the current save state (audits walk every room this way)
           enter(regionId, id) { state.region = regionId; state.node = id; enterRoom(id, null); },
-          playerR: CK.Action.TUNING.PLAYER_R,
+          playerR: CK.Action.TUNING.WALL_R,
           // put the Colonel in a doorway so the real crossing code runs
           toDoor(side) {
             const d = room.doors[side]; if (!d) return false; const TL = CK.Rooms.TILE;

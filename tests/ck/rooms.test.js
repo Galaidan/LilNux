@@ -92,3 +92,17 @@ test('clearTile turns a block into floor and drops its prop', () => {
   const r = R.parse(['.b.', '...']); assert.ok(r.solid(1, 0)); r.clearTile(1, 0);
   assert.equal(r.solid(1, 0), false); assert.equal(r.props.length, 0);
 });
+test('clearTile makes a crystal spot walkable and removes its prop', () => {
+  const r = R.parse(['~~~~~', '~.*.~', '~~~~~']);
+  assert.equal(r.solid(2, 1), true);
+  r.clearTile(2, 1);
+  assert.equal(r.solid(2, 1), false);
+  assert.equal(r.props.some((p) => p.tx === 2 && p.ty === 1), false);
+});
+
+test('clearTile on an npc spot makes it walkable', () => {
+  const r = R.parse(['~~~~~', '~.c.~', '~~~~~']);
+  r.clearTile(2, 1);
+  assert.equal(r.solid(2, 1), false);
+  assert.equal(r.props.some((p) => p.kind === 'npc'), false);
+});
