@@ -26,7 +26,7 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-08)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- **2026-12-08: collisions and depth** (branch `ck-collisions-depth`, cache **`lilnux-v21`**, merged and pushed on the user's
+- **2026-12-08: collisions and depth** (branch `ck-collisions-depth`, cache **`lilnux-v22`** after a review fix, merged and pushed on the user's
   "push it" for a phone test). An invisible-wall audit (`tests/e2e/ck-collisions.e2e.js`) walks every room in three states; it
   found 33 invisible solid tiles (collected crystals, Lil Tux's empty spot, capacitor-bank edges, one bloom), all fixed. The
   Colonel's wall box is 12 px (`WALL_R`), hits still use `PLAYER_R` 7. The void is three parallax layers driven by the Colonel's
@@ -220,7 +220,7 @@ node --test tests/ck/                              # 238 unit tests
 node tests/e2e/start-screen.e2e.js                 # 37 tests: StartFX runtime, shell wiring, Welcome screen, hub; ONLY='name' runs some
 node tests/e2e/ck-ui.e2e.js                        # 24 overlay tests
 node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
-node tests/e2e/ck-collisions.e2e.js               # 6 tests: invisible walls in every room and state, depth layers
+node tests/e2e/ck-collisions.e2e.js               # 7 tests: invisible walls in every room and state, depth layers
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
@@ -258,7 +258,7 @@ Gotchas when writing e2e tests:
 - **Controls round** (shipped 2026-12-06, v20): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
 - Next: **Chapter 2** per the 2026-12-08 design (§11 room list, §13 build order), then 3 and 4, a playtest zip after each.
-- New audit test: `node tests/e2e/ck-collisions.e2e.js` (6 tests). Run it for every new room.
+- New audit test: `node tests/e2e/ck-collisions.e2e.js` (7 tests). Run it for every new room.
 
 ## Working with this user
 

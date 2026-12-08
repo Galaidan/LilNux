@@ -112,6 +112,28 @@ const tests = {
     });
     assert.deepEqual(r, [], 'cliff columns opaque 23 px down');
   },
+  async 'cliff faces never paint over walkable floor'(b) {
+    const pg = await openWith(b, {});
+    const r = await pg.evaluate(() => {
+      const A = CK.RoomArt.ART; const T = CK.Rooms.TILE;
+      const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(',');
+      const CLIFF = new Set([A.cliff1, A.cliff2, A.cliff3, A.cliff4].map(hex));
+      const WALK = '.,%=P'; const EDGE = hex(A.cliff2); // a bridge's own dark edge line is cliff2 by design
+      const bad = [];
+      for (const reg of CK.World.REGIONS) for (const id of Object.keys(reg.nodes)) {
+        const room = CK.Rooms.parse(CK.RoomGen.build(reg, id)); const art = CK.RoomArt.paint(room, { accent: reg.accent, seed: 7, zone: reg.nodes[id].zone });
+        const d = art.ground.getContext('2d').getImageData(0, 0, room.w, room.h).data;
+        for (let ty = 1; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
+          if (!WALK.includes(room.tiles[ty][tx])) continue;
+          let n = 0;
+          for (let y = ty * T; y < ty * T + 4; y++) for (let x = tx * T; x < (tx + 1) * T; x++) { const i = (y * room.w + x) * 4; const k = `${d[i]},${d[i + 1]},${d[i + 2]}`; if (CLIFF.has(k) && !(room.tiles[ty][tx] === '=' && k === EDGE)) n++; }
+          if (n) bad.push(`${reg.id}/${id} (${tx},${ty}) '${room.tiles[ty][tx]}' ${n}px`);
+        }
+      }
+      return bad;
+    });
+    assert.equal(r.length, 0, `${r.length} walkable tiles painted with cliff colours, e.g. ${r.slice(0, 5).join('; ')}`);
+  },
 };
 
 (async () => {
