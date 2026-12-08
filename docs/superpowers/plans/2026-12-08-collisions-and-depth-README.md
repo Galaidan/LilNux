@@ -69,3 +69,29 @@ Full table as printed:
   change; it lets him get 1 px closer to scenery on each side.
 
 The audit stays in the suite (`tests/e2e/ck-collisions.e2e.js`), so the new chapters' rooms are checked too.
+
+## Depth
+
+- **Three void layers** (`RoomArt.deep`): far boards with blinking lights, mid traces and chip silhouettes, near dark
+  fragments with stepped-alpha edges. Painted once per buffer size with a margin (`depthMargin`) so offsets never
+  show an edge. All darker than the cliff faces.
+- **Parallax** (`RoomArt.parallax`, factors 0.04 / 0.10 / 0.18) follows the Colonel's offset from the room centre,
+  not the camera: on desktop the camera doesn't move at all. Eased, capped at 120 px/s (2 px a frame), so dashes and
+  doors never whip it. Reduced Motion: no offset.
+- **Cliffs** are 24 px deep (36 where the void continues), with a lit lip, a fifth shade band and a 6 px drop
+  shadow on the void.
+- My call: no camera term. On a portrait phone the camera scrolls a lot, and adding it would double the shift; the
+  plaza already moves at full speed, so the layers moving slower reads as depth.
+
+**Draw cost** (`scene.draw()` mean of 300 calls, headless Chromium on this PC, mobile and desktop buffers):
+
+| Buffer | Before (main) | After |
+|---|---|---|
+| 130×281 (390×844 phone) | 0.168 ms | 0.184 ms |
+| 533×300 (1600×900 desktop) | 0.231 ms | 0.297 ms |
+
+Two more full-screen image draws per frame. Not measured on a real iPhone.
+
+## Cache
+
+`lilnux-v21`.
