@@ -957,8 +957,48 @@ const tests = {
     assert.ok(st.learned.includes('ps'), 'learned ps'); assert.ok(st.equipped.includes('ps'), 'ps in a slot');
     assert.deepEqual(pg.errs, []);
   },
+  async 'chapter 2 playthrough: Home door to the Kernel exit'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'grub', node: 'g13', checkpoint: { region: 'grub', node: 'g13' }, explored: { grub: ['g12', 'g13'] }, cleared: { grub: ['g12', 'g13'] },
+      chapter: 1, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    const gate = () => pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate'));
+    let g = await gate(); await place(pg, g.x, g.y); await pg.waitForSelector('.ck-banner'); await settle(pg);
+    // shortest route k0 -> k18 -> k19 that skips the hidden caches
+    const route = await pg.evaluate(() => {
+      const K = CK.Rules.region('kernel'); const adj = {}; K.edges.forEach(([a, c]) => { (adj[a] = adj[a] || []).push(c); (adj[c] = adj[c] || []).push(a); });
+      const prev = { k0: null }; const q = ['k0'];
+      while (q.length) { const x = q.shift(); for (const y of adj[x] || []) if (!(y in prev) && !K.nodes[y].hidden && y !== 'k20' && y !== 'k21') { prev[y] = x; q.push(y); } }
+      const path = []; for (let x = 'k18'; x; x = prev[x]) path.unshift(x); return path.concat(['k19']);
+    });
+    const side = (a, c) => pg.evaluate(([x, y]) => { const C = CK.Rules.region('kernel').cells; const dx = C[y][0] - C[x][0]; const dy = C[y][1] - C[x][1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; }, [a, c]);
+    const kind = () => pg.evaluate(() => { const m = CK._test.main; return CK.Rules.region('kernel').nodes[m.roomId].kind; });
+    for (let i = 0; i < route.length - 1; i++) {
+      const here = route[i]; const next = route[i + 1];
+      const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
+      if ((k === 'problem' || k === 'boss') && !(await cleared())) {
+        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      if (k === 'circuit' && !(await cleared())) {
+        await useProp(pg, 'terminal'); // a press in the first moments after arriving can be swallowed: press again until it opens
+        for (let t = 0; t < 5 && (await pg.evaluate(() => CK._test.main.sceneKind())) !== 'puzzle'; t++) { await wait(300); await pg.keyboard.press('e'); }
+        await pg.waitForFunction(() => CK._test.main.sceneKind() === 'puzzle', null, { timeout: 3000 });
+        await pg.evaluate(() => CK._test.puzzle.solve());
+        await pg.waitForFunction((id) => CK._test.main.sceneKind() === 'room' && CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      await toDoor(pg, await side(here, next));
+      for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== next; t++) { await settle(pg, { pick: next === 'k18' ? 'Fight!' : 'Swap out ls' }); await wait(100); }
+      assert.equal(await pg.evaluate(() => CK._test.main.roomId), next, `reached ${next} from ${here}`);
+      await settle(pg, { pick: 'Swap out ls' });
+    }
+    assert.ok(await pg.evaluate(() => CK._test.main.state.learned.includes('ps')), 'Sched taught ps on the way');
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('gpu')), 'the Hydra dropped the GPU');
+    g = await gate(); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
+    await pg.waitForFunction(() => CK._test.main.state.chapter === 2, null, { timeout: 5000 }); await settle(pg);
+    assert.ok((await badges(pg)).includes('ck-ch2'));
+    assert.deepEqual(pg.errs, []);
+  },
 };
-const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false });
+const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 
 (async () => {
   const b = await chromium.launch();
