@@ -11,6 +11,14 @@
     blurb: 'Scans the room: every creature shows its PID, a line to its parent (PPID), and a crown on parents. Find the parent, end the forking.',
     real: '`ps` lists processes. Plain `ps` shows the ones in your terminal; `ps -ef` (or `ps aux`) shows every process on the system, with its PID, its parent’s PID and who owns it.',
     example: 'ps',
+    // The learn prompt's shell has no ps, so the lesson prints a small, real-looking process list itself.
+    term: (v) => {
+      const all = /-ef|aux|-e|-A/.test(v);
+      const rows = all
+        ? ['UID          PID    PPID  C STIME TTY          TIME CMD', 'root           1       0  0 09:00 ?        00:00:01 /usr/lib/systemd/systemd', 'root           2       0  0 09:00 ?        00:00:00 [kthreadd]', 'colonel     1337       1  0 09:01 pts/0    00:00:00 bash', 'colonel     1400    1337  0 09:02 pts/0    00:00:00 ps -ef']
+        : ['    PID TTY          TIME CMD', '   1337 pts/0    00:00:00 bash', '   1400 pts/0    00:00:00 ps'];
+      return { ok: /^ps(\s+(-ef|aux|-e|-f|-A))?$/.test(v), html: '<pre>' + rows.join(String.fromCharCode(10)) + '</pre>' };
+    },
     fight: { type: 'scan', tag: 6, cd: 3, heat: 15 },
     upgrade: { id: 'ps-ef', cmd: 'ps -ef', cost: 50, blurb: 'every process: tags last 9s and show cloaked ones too, with their owner' },
   };
