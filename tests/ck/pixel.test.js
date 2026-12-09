@@ -55,3 +55,9 @@ test('Chapter 3 creature and character sprites exist at their sizes', () => {
     golem_0: [44, 48], golem_1: [44, 48], conductor: [24, 28], journald: [24, 28], udev: [24, 28] };
   for (const [k, [w, h]] of Object.entries(size)) { assert.ok(S.SET[k], k); const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
 });
+
+test('Pip has no notification badge: no magenta, nothing outside his orb', () => {
+  const rows = globalThis.CK.Sprites.SET.pip.rows;
+  assert.ok(!rows.some((r) => r.includes('m')), 'no magenta pixels');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7, y - 8.5) > 6.9) assert.equal(rows[y][x], '.', `${x},${y} outside the orb is empty`);
+});
