@@ -395,8 +395,10 @@
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
         if (ev.type === 'ps') { sound('pop'); procClue(); }
         if (ev.type === 'drop') onDrop(ev);
-        if (ev.type === 'hop' && roomLock) { sound('bad'); ui.toast(`🔀 Wrong way for a ${W.CREATURES[ev.from].name}: its code tile jumped to the ${W.CREATURES[ev.to].name}. Beat a ${W.CREATURES[ev.from].name} with ${CK.Drops.HOW[ev.from]} to make it drop.`); }
-        if (ev.type === 'stray' && roomLock) { sound('bad'); ui.toast(`🏃 Wrong way for a ${W.CREATURES[ev.from].name}: a <b>Stray Pointer</b> grabbed its code tile and ran. Catch it! (Next time: ${CK.Drops.HOW[ev.from]}.)`); }
+        if ((ev.type === 'hop' || ev.type === 'stray') && roomLock && ev.why !== 'kill' && ev.why !== 'kill9' && ev.why !== 'echo' && ev.why !== 'reflect' && ev.why !== 'ally') {
+          sound('bad'); ui.toast(ev.type === 'hop' ? `🔀 That ${W.CREATURES[ev.from].name} is gone, and its code tile jumped to the ${W.CREATURES[ev.to].name}.` : `🏃 That ${W.CREATURES[ev.from].name} is gone: a <b>Stray Pointer</b> grabbed its code tile and ran. Catch it!`);
+        } else if (ev.type === 'hop' && roomLock) { sound('bad'); ui.toast(`🔀 Wrong way for a ${W.CREATURES[ev.from].name}: its code tile jumped to the ${W.CREATURES[ev.to].name}. Beat a ${W.CREATURES[ev.from].name} with ${CK.Drops.how(ev.from, state.upgrades)} to make it drop.`); }
+        else if (ev.type === 'stray' && roomLock) { sound('bad'); ui.toast(`🏃 Wrong way for a ${W.CREATURES[ev.from].name}: a <b>Stray Pointer</b> grabbed its code tile and ran. Catch it! (Next time: ${CK.Drops.how(ev.from, state.upgrades)}.)`); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
         if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) {
@@ -574,9 +576,9 @@
       function onClear() {
         const node = reg().nodes[roomId]; const clean = sim.clean;
         busy(async () => {
+          if (node.kind === 'problem' && roomLock) await codeLock(roomLock); // the door stays shut until the command runs
           state.stats.wins++; state.stats.fights++;
           if (node.kind === 'problem') {
-            if (roomLock) await codeLock(roomLock);
             const rw = R.clearRoom(state, roomId, { clean }); xp(rw.xp); sound('win');
             ui.toast(rw.clean ? `🧼 <b>Clean fix — no hits!</b> +${rw.bits} bits` : `⚔️ Room cleared! +${rw.bits} bits`);
             reapplyDoors(); save();
@@ -864,7 +866,7 @@
             const at = { n: [x, 4], s: [x, room.h - 4], w: [4, y], e: [room.w - 4, y] }[side];
             scene.place(at[0], at[1]); return true;
           },
-          clearFoes(o) { if (o && o.clean === false) sim.player.hitsTaken = Math.max(1, sim.player.hitsTaken); sim.enemies.forEach((e) => { e.hp = 0; e.dead = true; }); },
+          clearFoes(o) { if (o && o.clean === false) sim.player.hitsTaken = Math.max(1, sim.player.hitsTaken); sim.enemies.forEach((e) => { e.hp = 0; e.dead = true; e.carry = []; }); }, // tiles vanish too: no Stray Pointer
         };
       }
       busy(async () => {

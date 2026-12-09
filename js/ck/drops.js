@@ -17,7 +17,7 @@
       title: 'Back on the right path', text: 'The fallback loop keeps you out of the kernel’s folder. cd to the path the wisps carried.',
       mean: { '/boot': '/boot holds the kernels and GRUB’s files. Fedora keeps a few older kernels there.' } },
     // Chapter 2
-    k3: { cmd: 'ps -ef', test: /^ps\s+(-ef|-e|-A|aux|-aux)$/, keys: { '-ef': 'forker' },
+    k3: { cmd: 'ps -ef', test: /^ps\s+(-ef|-eF|-elf|-ely)$/, keys: { '-ef': 'forker' },
       title: 'Who forked all this?', text: 'Show every process with its parent (the PPID column): ps plus the flags the forker dropped.',
       mean: { '-ef': '-e is every process, -f the full format with PPID: who started whom.' } },
     k5: { cmd: 'kill -TERM 1312', test: /^(sudo\s+)?kill\s+((-TERM|-SIGTERM|-15|-s\s+TERM)\s+)?1312$/, keys: { '-TERM': 'zombie', '1312': 'forker' },
@@ -78,13 +78,14 @@
     crashLoop: (h, e) => !!e.restarted,
     socketUnit: (h) => h === 'echo', tmpMite: (h) => h === 'echo',
     faultSpark: melee, brokenLink: melee, gremlin: melee,
-    diskHog: (h) => h === 'kill9',
+    diskHog: (h, e, t, up) => h === 'kill9' || (h === 'kill' && !(up || []).includes('kill-9')), // no kill -9 yet: any strike will do
     strayPointer: () => true,
   };
   const HOW = { glitchMite: 'any hit', loopWisp: 'an echo bolt', forker: 'a hit while ps shows it', forkImp: 'a hit while ps shows it', zombie: 'reaping (kill its parent)',
     spinlock: 'a hit while trap has it stunned, or its own reflected signal', timerUnit: 'its own signal sent back with trap', crashLoop: 'killing it again after it restarts',
     socketUnit: 'an echo bolt', tmpMite: 'an echo bolt', faultSpark: 'a kill strike', brokenLink: 'a kill strike', gremlin: 'a kill strike', diskHog: 'a charged kill -9', strayPointer: 'any hit' };
-  function matched(e, how, time) { const f = MATCH[e.kind]; return f ? !!f(how, e, time) : true; }
+  function matched(e, how, time, upgrades) { const f = MATCH[e.kind]; return f ? !!f(how, e, time, upgrades) : true; }
+  const how = (kind, upgrades) => (kind === 'diskHog' && !(upgrades || []).includes('kill-9') ? 'a kill strike (or a charged kill -9, once you have it)' : HOW[kind] || 'a kill strike');
 
   // Give each key tile to a creature of its kind (one each while there are enough), else to anyone.
   function plan(L, enemies) {
@@ -92,7 +93,7 @@
     const free = (e) => !e.carry || !e.carry.length; const can = (e) => !e.dead && !e.boss;
     for (const [tok, kind] of Object.entries(L.keys)) {
       const pick = enemies.find((e) => can(e) && e.kind === kind && free(e)) || enemies.find((e) => can(e) && e.kind === kind)
-        || enemies.find((e) => can(e) && free(e) && e.kind !== 'zombie') || enemies.find((e) => can(e));
+        || enemies.find((e) => can(e) && free(e) && e.kind !== 'zombie') || enemies.find((e) => can(e) && e.kind !== 'zombie'); // a zombie only dies by reaping
       if (pick) (pick.carry = pick.carry || []).push(tok);
     }
     return enemies;
@@ -102,6 +103,7 @@
     let best = null; let bd = Infinity;
     for (const e of enemies) {
       if (e === from || e.dead || e.orphan || e.kind === 'zombie' || e.boss) continue;
+      if (from.pid && e.ppid === from.pid) continue; // its own children are orphaned the same moment
       const d = Math.hypot(e.x - from.x, e.y - from.y); if (d < bd) { bd = d; best = e; }
     }
     return best;
@@ -144,5 +146,5 @@
     });
   }
 
-  CK.Drops = { LOCKS, lock, MATCH, HOW, matched, plan, heir, trayFor, STRAY };
+  CK.Drops = { LOCKS, lock, MATCH, HOW, how, matched, plan, heir, trayFor, STRAY };
 })(typeof window !== 'undefined' ? window : globalThis);

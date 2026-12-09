@@ -433,7 +433,8 @@
       const out = box.querySelector('.ck-term-out'); const input = box.querySelector('input'); const p = box.querySelector('.p');
       const built = box.querySelector('.ck-built'); const tray = box.querySelector('.ck-tray'); const modeBtn = box.querySelector('[data-t="mode"]');
       let mode = T.mode(st && st.typeMode, coarse()); let placed = []; let wrong = 0; let done = false;
-      p.textContent = o.prompt;
+      const prompt = () => (typeof o.prompt === 'function' ? o.prompt() : o.prompt);
+      p.textContent = prompt();
       tray.innerHTML = (o.tray || []).map((t, i) => `<button type="button" class="ck-tile" data-i="${i}">${esc(t)}</button>`).join('');
       function paint() {
         box.classList.toggle('ck-tilemode', mode === 'tiles');
@@ -449,7 +450,7 @@
         const was = placed.slice(); placed = []; paint();
         if (!v) return;
         record('you', 'You', `<code>${esc(v)}</code>`);
-        const line = document.createElement('div'); line.className = 'cmd'; line.textContent = o.prompt + v; out.appendChild(line);
+        const line = document.createElement('div'); line.className = 'cmd'; line.textContent = prompt() + v; out.appendChild(line);
         const r = o.onRun(v, say);
         if (r) { done = true; box.querySelectorAll('.ck-tilebar button').forEach((b) => { b.disabled = true; }); return; }
         wrong++;
@@ -496,7 +497,7 @@
         $('.ck-layer').appendChild(box);
         const tray = s.tiles || CK.Tiles.tray({ answer: s.example, decoys: 2, seed: s.cmd.length * 31 + s.example.length });
         mountTerm(box, {
-          prompt: shell.prompt(), tray, answer: CK.Tiles.split(s.example),
+          prompt: () => shell.prompt(), tray, answer: CK.Tiles.split(s.example),
           onRun(v, say) {
             const res = s.term ? s.term(v) : shell.run(v);
             if (res.pending) shell.cancel();

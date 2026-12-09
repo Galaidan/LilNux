@@ -53,7 +53,7 @@ test('matched ways follow the lesson for each creature', () => {
   assert.ok(m('forker', 'kill', { taggedUntil: 9 })); assert.ok(!m('forker', 'kill'));
   assert.ok(m('zombie', 'reap')); assert.ok(m('spinlock', 'reflect')); assert.ok(m('spinlock', 'kill', { stunUntil: 6 })); assert.ok(!m('spinlock', 'kill'));
   assert.ok(m('crashLoop', 'kill', { restarted: true })); assert.ok(!m('crashLoop', 'kill'));
-  assert.ok(m('diskHog', 'kill9')); assert.ok(!m('diskHog', 'kill'));
+  assert.ok(m('diskHog', 'kill9')); assert.ok(!Drops.matched({ kind: 'diskHog' }, 'kill', 5, ['kill-9']), 'with kill -9 owned, it wants kill -9');
   assert.ok(m('gremlin', 'kill')); assert.ok(!m('gremlin', 'echo'));
   assert.ok(m('strayPointer', 'echo'));
 });
@@ -107,4 +107,29 @@ test('trayFor: a first lock offers the given tokens plus the drops; a recall loc
   for (const x of ['chmod', '755', 'run.sh']) assert.ok(t.includes(x), x);
   const r = Drops.trayFor(Drops.lock('d17'), { drops: [], codex: ['-a', '/boot'], seed: 1, chapter: 4 });
   for (const x of ['chmod', '755', 'run.sh', '-a', '/boot']) assert.ok(r.includes(x), x);
+});
+
+test('a carrier that dies without a hit (a Tmp Mite emptied from /tmp) still passes its tile on', () => {
+  const s = sim([{ kind: 'tmpMite', x: 100, y: 100 }, { kind: 'brokenLink', x: 300, y: 100 }]); god(s);
+  const [m, l] = s.enemies; m.carry = ['-h']; m.age = 1e6; run(s, 0.1);
+  assert.ok(m.dead); assert.deepEqual(m.carry, []); assert.ok(l.carry.includes('-h'), 'the link took it');
+});
+
+test('a Disk Hog matches a plain kill when the player has no kill -9 upgrade', () => {
+  const e = { kind: 'diskHog' };
+  assert.ok(!Drops.matched(e, 'kill', 0, ['kill-9'])); assert.ok(Drops.matched(e, 'kill9', 0, ['kill-9']));
+  assert.ok(Drops.matched(e, 'kill', 0, [])); assert.match(Drops.how('diskHog', []), /kill/); assert.match(Drops.how('diskHog', ['kill-9']), /kill -9/);
+});
+
+test('a parent’s tile never goes to its own child (the child is orphaned at once)', () => {
+  const f = { kind: 'forker', x: 0, y: 0, pid: 500 }; const imp = { kind: 'forkImp', x: 5, y: 0, ppid: 500, pid: 501 }; const sp = { kind: 'spinlock', x: 90, y: 0, pid: 502, ppid: 1 };
+  assert.equal(Drops.heir(f, [f, imp, sp]), sp);
+});
+
+test('plan never hands a tile to a zombie unless the key is a zombie’s', () => {
+  const es = [{ id: 'z', kind: 'zombie' }]; Drops.plan(Drops.lock('k3'), es); assert.ok(!es[0].carry || !es[0].carry.length);
+});
+
+test('the Fork Yard lock wants a listing that shows the PPID column', () => {
+  const t = Drops.lock('k3').test; assert.ok(t.test('ps -ef')); assert.ok(t.test('ps -eF')); assert.ok(!t.test('ps aux')); assert.ok(!t.test('ps -e'));
 });
