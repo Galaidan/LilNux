@@ -4,7 +4,7 @@
   const CK = (root.CK = root.CK || {});
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const code = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
-  const SLOTS = [['ram', 'RAM'], ['cpu', 'CPU'], ['fan', 'FAN'], ['ssd', 'SSD'], ['gpu', 'GPU'], ['nic', 'NIC']];
+  const SLOTS = [['ram', 'RAM'], ['cpu', 'CPU'], ['fan', 'FAN'], ['ssd', 'SSD'], ['gpu', 'GPU'], ['nic', 'NIC'], ['psu', 'PSU'], ['nvme', 'M.2']];
   // Menu memory: where each player left Pip's panel (tab, each tab's scroll, the map's angle). Kept outside create() so
   // it survives leaving the Adventure and coming back; not saved, so a reload starts fresh.
   const MEMO = {};

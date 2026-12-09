@@ -182,7 +182,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -380,11 +380,50 @@
           else { g.fillStyle = '#38f2ff'; g.fillRect(fx - 2, fy - 10, 3, 3); }
           break;
         }
+        case 'dir': { // a folder stump: a cut trunk with a folder tab, its files stacked on top as little pages
+          const files = p.dir ? p.dir.files : []; shadow(g, fx, fy - 1, 7);
+          g.fillStyle = '#5a3e2b'; g.fillRect(fx - 7, fy - 12, 14, 12); g.fillStyle = '#7a5638'; g.fillRect(fx - 7, fy - 12, 2, 12); g.fillStyle = '#3b281b'; g.fillRect(fx - 7, fy - 2, 14, 2);
+          g.fillStyle = '#c8a27a'; g.fillRect(fx - 7, fy - 15, 14, 4); g.fillStyle = '#ffb347'; g.fillRect(fx - 6, fy - 9, 12, 5); g.fillRect(fx - 6, fy - 10, 5, 1);
+          files.forEach((f, i) => {
+            const px = fx - 9 + (i % 3) * 7; const py = fy - 24 - Math.floor(i / 3) * 8 + (reduced() ? 0 : Math.round(Math.sin(t * 2 + i) * 1));
+            g.fillStyle = /\.png$/.test(f) ? '#8bd3ff' : '#dfe9d8'; g.fillRect(px, py, 5, 7); g.fillStyle = '#9fb39a'; g.fillRect(px + 3, py, 2, 2); g.fillStyle = '#060a1c'; g.fillRect(px, py + 7, 5, 1);
+          });
+          break;
+        }
+        case 'junk': { // dead wood: a rotten block (a bundle with a folder tab for a folder); the kept file is a bright card
+          const it = p.item; if (it && (it.gone || it.moved)) break; shadow(g, fx, fy - 1, 7);
+          if (it && it.keep) {
+            g.fillStyle = '#dfe9d8'; g.fillRect(fx - 6, fy - 13, 12, 12); g.fillStyle = '#38f2ff'; g.fillRect(fx - 4, fy - 11, 8, 5);
+            g.fillStyle = '#060a1c'; g.fillRect(fx - 1, fy - 10, 2, 3); g.fillStyle = '#ffb347'; g.fillRect(fx - 1, fy - 7, 2, 1); g.fillStyle = '#9fb39a'; g.fillRect(fx - 6, fy - 2, 12, 1);
+            break;
+          }
+          g.fillStyle = '#3b2a24'; g.fillRect(fx - 7, fy - 13, 14, 13); g.fillStyle = '#5a4034'; g.fillRect(fx - 7, fy - 13, 14, 2);
+          g.globalAlpha = reduced() ? 0.6 : 0.4 + 0.3 * Math.sin(t * 3 + p.tx); g.fillStyle = '#ff4fd8'; g.fillRect(fx - 5, fy - 9, 3, 2); g.fillRect(fx + 2, fy - 6, 3, 2); g.globalAlpha = 1;
+          if (it && it.dir) { g.fillStyle = '#b87a24'; g.fillRect(fx - 7, fy - 15, 6, 2); }
+          break;
+        }
+        case 'perm': { // a permission gate (two stone posts and a lintel, a rune light) or a burrow (a mound with a hole)
+          shadow(g, fx, fy - 1, 7);
+          if (p.burrow) {
+            const open = CK.FsPuzzle.writable(p.burrow); const pulse = reduced() ? 1 : 0.6 + 0.4 * Math.sin(t * 5 + p.tx);
+            g.fillStyle = '#4a3526'; g.fillRect(fx - 8, fy - 10, 16, 10); g.fillStyle = '#5f8f3e'; g.fillRect(fx - 7, fy - 12, 14, 3);
+            g.fillStyle = '#130d09'; g.fillRect(fx - 4, fy - 8, 8, 7);
+            g.globalAlpha = open ? pulse : 0.7; g.fillStyle = open ? '#ff4fd8' : '#6dffb0'; g.fillRect(fx - 2, fy - 6, 4, 3); g.globalAlpha = 1;
+            break;
+          }
+          const opened = p.gate && p.gate.open; const run = p.gate && CK.FsPuzzle.canRun(p.gate.mode);
+          g.fillStyle = '#6b6f78'; g.fillRect(fx - 8, fy - 20, 4, 20); g.fillRect(fx + 4, fy - 20, 4, 20); g.fillRect(fx - 8, fy - 22, 16, 4);
+          g.fillStyle = '#8b919c'; g.fillRect(fx - 8, fy - 22, 16, 1);
+          if (!opened) { g.fillStyle = '#2a2f38'; g.fillRect(fx - 4, fy - 18, 8, 18); }
+          g.fillStyle = opened ? '#6dffb0' : run ? '#ffd166' : '#ff5d73'; g.fillRect(fx - 1, fy - 21, 2, 2);
+          break;
+        }
         default: break;
       }
     }
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
-      faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem' };
+      faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
+      brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
@@ -504,7 +543,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];

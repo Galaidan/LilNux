@@ -33,7 +33,7 @@ test('puzzle rooms: d5 dirs, d8 junk, d11 gates; the boss has burrows', () => {
   assert.equal(N.d5.ref.dirs.length, 3); assert.ok(N.d5.ref.goal && N.d5.ref.renames);
   assert.ok(N.d8.ref.junk.some((j) => j.keep) && N.d8.ref.junk.some((j) => j.dir));
   assert.equal(N.d11.ref.gates.length, 2);
-  assert.equal(N.d18.ref.creature, 'gremlinKing'); assert.equal(N.d18.ref.drop, 'ssd'); assert.equal(N.d18.ref.burrows.length, 3);
+  assert.equal(N.d18.ref.creature, 'gremlinKing'); assert.equal(N.d18.ref.drop, 'nvme'); assert.equal(N.d18.ref.burrows.length, 3);
   for (const n of Object.values(N).filter((x) => x.kind === 'problem')) for (const k of Object.keys(n.ref.spawns)) assert.ok(W.CREATURES[k], k);
 });
 test('cp, mv, rm, chmod are context actions with real-syntax lessons', () => {
@@ -46,7 +46,8 @@ test('cp, mv, rm, chmod are context actions with real-syntax lessons', () => {
   assert.ok(S.chmod.learnTest.test('chmod +x open.sh')); assert.ok(S.chmod.learnTest.test('chmod 755 open.sh')); assert.ok(S.chmod.learnTest.test('chmod o-w burrow'));
   assert.ok(!S.chmod.learnTest.test('chmod open.sh'));
   assert.equal(S.chmod.upgrade.id, 'chmod-num');
-  assert.equal(W.MODULES.ssd.dashCdMul, 0.75);
+  assert.equal(W.MODULES.nvme.cdMul, 0.85);
+  assert.deepEqual([W.MODULES.ssd.name, W.MODULES.ssd.moveMul, W.MODULES.ssd.dashCdMul], ['SSD', 1.2, 0.75], 'Chapter 1 SSD untouched');
 });
 test('new creatures and characters exist with real facts', () => {
   for (const k of ['brokenLink', 'tmpMite', 'diskHog', 'gremlin', 'gremlinKing']) { assert.ok(W.CREATURES[k], k); assert.ok(W.CREATURES[k].real.length > 20, k); }
