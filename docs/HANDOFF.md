@@ -25,8 +25,14 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: Ch1-5 polish pass** (cache **`lilnux-v33`** after merging over Chapter 6's v32). One commit each: the flaky
+  ck-collisions "door crossing" test now allows 2 px per 60 Hz step a late frame really ran (it was a test bug: the frame after
+  a room repaint runs 3 steps; still catches a snap); a 14-tile lock tray fits a 667x375 phone; tile mode can tap a token twice
+  when the answer uses it twice (`|` in a pipeline) and keeps Pip's hinted key across a keyboard/tiles switch; echo-creature
+  hints say "finish it with an echo bolt"; Timer Yard (s5) adds a crash loop. Left for Jer's call: Spinlock fire rate in k7
+  (16 orbs/s), Pip's hint filling keys the player never earned, a close button on code locks (needs main.js re-entry).
 - **2026-12-09: Chapter 6, The NullNux Paradox, the final chapter** (branch `claude/project-thread-82qs3c`, cache
-  **`lilnux-v32`**, PR #2; merges after the Ch1-5 polish PR #7, v31). NullNux spawns from `}` (`+` is Chapter 5's Background Job). Region `core`, c0-c21: Swap Space (the player is NullNux, unaware), History Hall
+  **`lilnux-v32`**, PR #2; merged before the Ch1-5 polish PR #7). NullNux spawns from `}` (`+` is Chapter 5's Background Job). Region `core`, c0-c21: Swap Space (the player is NullNux, unaware), History Hall
   (`history` reveal), Reclaim (code locks want each act's real inverse, newest first, fading tiles), NullNux boss with four
   root terminals and Tile Thieves, `systemctl suspend` finale, Home Again ending. Story flags `nnActs`, `nnRevealed`,
   `liltuxFreed`, `ended`. Notes: `docs/superpowers/plans/2026-12-09-chapter-6-nullnux-paradox-README.md`.

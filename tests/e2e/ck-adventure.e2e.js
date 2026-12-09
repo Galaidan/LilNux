@@ -1768,6 +1768,34 @@ const tests = {
     await winRoom(pg);
     assert.deepEqual(pg.errs, []);
   },
+  async 'code lock: a 14-tile recall tray fits a small landscape phone without scrolling'(b) {
+    const codex = ['-ef', '-TERM', '1312', '19', '2048', '-9', 'restart', 'chronyd', 'list-timers', 'cups.socket', '--failed', '-l', '-h', '-sh', '*', '755'];
+    const pg = await openWith(b, { tiles: codex }, null, { viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+    await pg.evaluate(() => { const m = CK._test.main; const L = CK.Drops.lock('d17');
+      m.ui.tiles({ kicker: '🔒 Code lock · from memory', title: L.title, text: L.text, tray: CK.Drops.trayFor(L, { drops: [], codex: m.state.tiles, seed: 5, chapter: 4 }), note: '🧠 No tiles dropped here: you’ve seen this one before.', answer: CK.Tiles.split(L.cmd), test: L.test }); });
+    await wait(600);
+    const r = await pg.evaluate(() => { const c = document.querySelector('.ck-lock .ck-card'); const last = Math.max(...[...c.querySelectorAll('.ck-tray .ck-tile')].map((t) => t.getBoundingClientRect().bottom));
+      return { sh: c.scrollHeight, ch: c.clientHeight, last, bottom: c.getBoundingClientRect().bottom, n: c.querySelectorAll('.ck-tray .ck-tile').length }; });
+    assert.ok(r.n >= 12, `tray ${r.n}`); assert.ok(r.sh <= r.ch + 1, `card scrolls: ${r.sh} > ${r.ch}`); assert.ok(r.last <= r.bottom, 'last tray row visible');
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-small-phone.png') });
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'tiles: a pipeline can use | twice; a hinted key survives a switch back to tiles'(b) {
+    const phone = Object.assign({}, devices['iPhone 13 landscape']);
+    const pg = await openWith(b, Object.assign(BAZAAR('b0'), learnedFs), null, phone); await settle(pg);
+    const open = (ans) => pg.evaluate((a) => { const m = CK._test.main; window.__done = false;
+      m.ui.tiles({ title: 't', tray: CK.Tiles.tray({ answer: a, decoys: 1, seed: 3 }), answer: CK.Tiles.split(a), test: new RegExp('^' + a.replace(/[|*.]/g, '\\$&') + '$') }).then(() => { window.__done = true; }); }, ans);
+    await open('cat orders.txt | sort | uniq');
+    for (const t of ['cat', 'orders.txt', '|', 'sort', '|', 'uniq']) await pg.click(`.ck-lock .ck-tray .ck-tile >> text="${t}"`);
+    assert.equal(await pg.$eval('.ck-lock .ck-tray .ck-tile >> text="|"', (x) => x.disabled), true, 'both | used up');
+    await pg.click('.ck-lock [data-t=run]'); await pg.waitForFunction(() => window.__done, null, { timeout: 4000 });
+    await open('ls -a');
+    for (let i = 0; i < 2; i++) { await pg.click('.ck-lock .ck-tray .ck-tile >> text="ls"'); await pg.click('.ck-lock [data-t=run]'); }
+    await pg.click('.ck-lock [data-t=mode]'); await pg.click('.ck-lock [data-t=mode]'); // to the keyboard and back
+    const built = await pg.$$eval('.ck-lock .ck-built .ck-tile', (bs) => bs.map((x) => x.textContent));
+    assert.deepEqual(built, ['ls', '-a'], 'Pip’s hint kept');
+    assert.deepEqual(pg.errs, []);
+  },
   async 'code lock: two wrong runs and Pip puts in the right start; typing works on desktop'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f7', prev: 'f3', checkpoint: { region: 'firmware', node: 'f7' }, switches: ['f1'], explored: { firmware: FW_SEEN }, cleared: { firmware: ['f1', 'f3', 'f5', 'f6'] }, story: Object.assign(CK_STORY(), { lockSeen: true }) }, learnedFw));
     await settle(pg); await clearFoes(pg, true);
