@@ -1671,6 +1671,22 @@ const tests = {
     await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-small-phone.png') });
     assert.deepEqual(pg.errs, []);
   },
+  async 'tiles: a pipeline can use | twice; a hinted key survives a switch back to tiles'(b) {
+    const phone = Object.assign({}, devices['iPhone 13 landscape']);
+    const pg = await openWith(b, Object.assign(BAZAAR('b0'), learnedFs), null, phone); await settle(pg);
+    const open = (ans) => pg.evaluate((a) => { const m = CK._test.main; window.__done = false;
+      m.ui.tiles({ title: 't', tray: CK.Tiles.tray({ answer: a, decoys: 1, seed: 3 }), answer: CK.Tiles.split(a), test: new RegExp('^' + a.replace(/[|*.]/g, '\\$&') + '$') }).then(() => { window.__done = true; }); }, ans);
+    await open('cat orders.txt | sort | uniq');
+    for (const t of ['cat', 'orders.txt', '|', 'sort', '|', 'uniq']) await pg.click(`.ck-lock .ck-tray .ck-tile >> text="${t}"`);
+    assert.equal(await pg.$eval('.ck-lock .ck-tray .ck-tile >> text="|"', (x) => x.disabled), true, 'both | used up');
+    await pg.click('.ck-lock [data-t=run]'); await pg.waitForFunction(() => window.__done, null, { timeout: 4000 });
+    await open('ls -a');
+    for (let i = 0; i < 2; i++) { await pg.click('.ck-lock .ck-tray .ck-tile >> text="ls"'); await pg.click('.ck-lock [data-t=run]'); }
+    await pg.click('.ck-lock [data-t=mode]'); await pg.click('.ck-lock [data-t=mode]'); // to the keyboard and back
+    const built = await pg.$$eval('.ck-lock .ck-built .ck-tile', (bs) => bs.map((x) => x.textContent));
+    assert.deepEqual(built, ['ls', '-a'], 'Pip’s hint kept');
+    assert.deepEqual(pg.errs, []);
+  },
   async 'code lock: two wrong runs and Pip puts in the right start; typing works on desktop'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f7', prev: 'f3', checkpoint: { region: 'firmware', node: 'f7' }, switches: ['f1'], explored: { firmware: FW_SEEN }, cleared: { firmware: ['f1', 'f3', 'f5', 'f6'] }, story: Object.assign(CK_STORY(), { lockSeen: true }) }, learnedFw));
     await settle(pg); await clearFoes(pg, true);
