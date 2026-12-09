@@ -129,13 +129,14 @@
     }
 
     // corruption: NullNux's own. A Reclaim room shows what he did to it: twice the creep, and blooms at the edges.
-    const cr = CK.rng(RG.hash(region.id + ':rot:' + nodeId)); const broken = !!twin;
-    for (let i = 0; i < (broken ? 8 : 3); i++) {
+    // Home Again (the exit) comes after the end: it stays clean.
+    const cr = CK.rng(RG.hash(region.id + ':rot:' + nodeId)); const broken = !!twin; const calm = node.kind === 'exit';
+    for (let i = 0; i < (calm ? 0 : broken ? 8 : 3); i++) {
       const x = 2 + Math.floor(cr() * 26); const y = 1 + Math.floor(cr() * 14);
       if (!free(x, y)) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(x + dx, y + dy) === '~')) { set(x, y, '&'); if (!doorsReachable()) set(x, y, '.'); }
     }
-    for (let c = 0; c < (broken ? 9 : 2); c++) {
+    for (let c = 0; c < (calm ? 0 : broken ? 9 : 2); c++) {
       const cx = 5 + Math.floor(cr() * 20); const cy = 2 + Math.floor(cr() * 10);
       for (let i = 0; i < (broken ? 6 : 4); i++) { const x = cx + Math.floor(cr() * 3) - 1; const y = cy + Math.floor(cr() * 2); if (free(x, y)) set(x, y, '%'); }
     }
