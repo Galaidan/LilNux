@@ -25,6 +25,9 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: flaky button test fixed** (test-only, no `VERSION` bump). ck-ui's "buttons look embossed and pop when
+  clicked" failed about 1 run in 5: `:active` applied, but the press transition hadn't ticked 120 ms later. It now waits
+  for the button's transitions to finish (30/30 passes; still fails if the press transform is removed).
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
 - **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, merged and pushed on the user's
   "push it"; live `sw.js` confirmed serving v26 the same day). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
@@ -262,6 +265,9 @@ Gotchas when writing e2e tests:
 - The hub stays rendered under the Adventure, so wait for `#ck-root` to disappear, not for `.hub`.
 - Input is dropped during the 0.25 s room slide: use `waitRoom()` (it waits for the slide to finish).
 - Never `assert.equal` a Playwright handle (it prints a huge object and can hang); compare booleans.
+- Don't read a CSS transition's end state after a fixed sleep: on a fresh headless page the animation clock can
+  sit at 0 for 100+ ms. Wait on the element's own transitions (`getAnimations()` + `finished`, with `allSettled`,
+  since a cut-short transition rejects with AbortError). See `settle()` in ck-ui's embossed-button test.
 
 ## Plugins (reviewed 2026-11-26)
 
