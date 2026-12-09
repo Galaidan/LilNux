@@ -114,7 +114,7 @@
       s2: n(280, 300, 'Boot Log Kiosk', 'memory', '[    1.204115] systemd[1]: systemd 257.7-1.fc44 running in system mode (+PAM +AUDIT +SELINUX)'),
       s3: n(460, 300, 'Platform 1', 'problem', problem('Services stuck in a crash loop', 'crashLoop', { crashLoop: 3 }, 'Restart=on-failure brings a crashed service back. Crash too often and systemd stops trying.')),
       s4: n(460, 700, 'Lost Property', 'item', { bits: 35 }),
-      s5: n(460, 500, 'Timer Yard', 'problem', problem('Timers firing on schedule', 'timerUnit', { timerUnit: 2 }, 'A .timer unit starts a service on a schedule. `systemctl list-timers` shows when each one fires next.', 'firewalld.service')),
+      s5: n(460, 500, 'Timer Yard', 'problem', problem('Timers firing on schedule', 'timerUnit', { timerUnit: 2, crashLoop: 1 }, 'A .timer unit starts a service on a schedule. `systemctl list-timers` shows when each one fires next.', 'firewalld.service')),
       s6: n(640, 300, 'Platform 3', 'circuit', { units: [
         unit('nginx', 'nginx.service', 'The web server', ['postgresql']),
         unit('postgresql', 'postgresql.service', 'The database', ['network']),
