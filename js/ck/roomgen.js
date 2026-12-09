@@ -11,6 +11,7 @@
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   function build(region, nodeId) {
+    if (region.theme === 'kernel') return CK.KernelRooms.build(region, nodeId); // Chapter 2 has its own shapes
     const node = region.nodes[nodeId];
     const rng = CK.rng(hash(region.id + ':' + nodeId));
     const g = Array.from({ length: ROWS }, () => Array(COLS).fill('~'));
@@ -135,5 +136,5 @@
     return g.map((row) => row.join(''));
   }
 
-  CK.RoomGen = { build, SPAWN_LETTER, hash };
+  CK.RoomGen = { build, SPAWN_LETTER, hash, DOOR };
 })(typeof window !== 'undefined' ? window : globalThis);
