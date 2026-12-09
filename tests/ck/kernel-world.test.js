@@ -18,6 +18,7 @@ test('kernel region has 22 nodes with unique grid cells', () => {
   assert.deepEqual(Object.keys(K.cells).sort(), Object.keys(K.nodes).sort());
   const cells = Object.values(K.cells).map((c) => c.join(','));
   assert.equal(new Set(cells).size, 22);
+  assert.ok(Array.isArray(K.outro) && K.outro.length >= 2, 'the boss clear has an outro');
   assert.equal(K.accent, '#8b5cff'); assert.equal(K.theme, 'kernel'); assert.equal(K.chapter, 2);
 });
 

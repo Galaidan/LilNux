@@ -40,6 +40,12 @@
       weakText: '🛡️ Spins in place hogging the CPU. A trap parry stuns it.',
       real: 'A spinlock is a lock that waits by looping (“spinning”) instead of sleeping. Fine for tiny waits; held too long, it wastes a whole CPU.',
     },
+    hydraHead: {
+      id: 'hydraHead', name: 'Hydra Head', hp: 40, speed: 0, pattern: 'orbit', cloaked: false, count: 0, weak: 'ps',
+      shoots: { every: 1.6, speed: 170, dmg: 9 },
+      weakText: '🧬 A child of the Hydra: it grows back while the parent lives.',
+      real: 'Killing a child process doesn’t stop a parent that keeps forking. Stop the parent.',
+    },
     hydra: {
       id: 'hydra', name: 'Runaway Process Hydra', boss: true, hp: 360, phases: 3, speed: 50, pattern: 'hydra', cloaked: false, count: 1, weak: 'ps',
       shoots: { every: 1.3, speed: 190, dmg: 10 },
@@ -90,6 +96,9 @@
     id: 'kernel', name: 'Kernel Core', accent: '#8b5cff', theme: 'kernel', chapter: 2, start: 'k0', boss: 'k18', exit: 'k19', powerNode: 'k12',
     intro: ['The Kernel Core. Every program on this machine runs in here, in turns. Lil Tux’s signal went this way.',
       'Careful, Colonel. Things in here multiply.'],
+    outro: ['Its heads went quiet the moment the body did. And look: they’re coming to me. Orphans get adopted by PID 1. That’s the rule.',
+      'The scheduler’s back in rhythm. And you’ve got a GPU now: you’ll see further on the map.',
+      'Lil Tux’s signal goes east, out of the kernel. Toward… me. PID 1. Let’s go.'],
     nodes: {
       k0: n(100, 500, 'Kernel Entry', 'start', undefined, { dark: true }),
       k1: n(280, 500, 'Run Queue', 'character', 'sched'),
