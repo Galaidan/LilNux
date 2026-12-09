@@ -77,6 +77,11 @@
       setDoor(side, kind) { doorKinds[side] = kind; },
       doorKind(side) { return doorKinds[side] || 'wall'; },
       openBridge() { tiles.forEach((row) => row.forEach((c, x) => { if (c === '_') row[x] = '='; })); },
+      // an exit gate added after the room was built (Home's door to the Kernel Core)
+      addGate(tx, ty, w, h) {
+        for (let y = ty; y < ty + h; y++) for (let x = tx; x < tx + w; x++) tiles[y][x] = '>';
+        room.props.push({ kind: 'gate', tx, ty, w, h, x: tx * TILE + (w * TILE) / 2, y: ty * TILE + (h * TILE) / 2 });
+      },
       clearTile(tx, ty) {
         if (!tiles[ty] || tiles[ty][tx] === undefined) return;
         tiles[ty][tx] = '.'; room.props = room.props.filter((p) => !(p.tx === tx && p.ty === ty));

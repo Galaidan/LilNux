@@ -21,7 +21,7 @@
       learned: [], equipped: [], upgrades: [], modules: [], bits: 0, memories: [], tasksDone: [], codex: [],
       switches: [], signs: [], friends: [],
       checkpoint: { region: 'firmware', node: 'f0' }, stats: { clean: 0, fights: 0, wins: 0 },
-      chapterDone: false, seenIntro: false, log: [],
+      chapter: 0, chapterDone: false, seenIntro: false, log: [],
       story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false },
     };
   }
@@ -62,6 +62,8 @@
       for (const k of ['rests', 'lastSeen', 'playMs', 'lastReminderMs']) st[k] = Number.isFinite(r[k]) && r[k] >= 0 ? r[k] : 0;
       st.glitched = strList(r.glitched, []); st.oddLogs = strList(r.oddLogs, []);
     }
+    // chapters finished: stored from Chapter 2 on; older saves count Chapter 1 as done once Lil Tux was taken
+    s.chapter = Number.isInteger(raw.chapter) && raw.chapter >= 0 ? raw.chapter : s.chapterDone && s.story.liltuxTaken ? 1 : 0;
     // v1 -> v2 (the action rebuild): anyone who met Pip gets the new moves; the removed `cd -` upgrade is refunded.
     if (!(raw.v >= 2)) {
       if (s.learned.includes('echo')) {

@@ -21,7 +21,7 @@
   function rest(state, rng) {
     const st = state.story; st.rests++;
     if (st.liltuxMet && !st.liltuxTaken) {
-      st.liltuxTaken = true; state.chapterDone = true;
+      st.liltuxTaken = true; state.chapterDone = true; state.chapter = Math.max(state.chapter || 0, 1);
       const home = CK.Rules.region('grub').home;
       if (!st.glitched.includes(home)) st.glitched.push(home);
       st.oddLogs.push(TAKEN_LOG);
