@@ -540,7 +540,106 @@
     return y < 5 ? 'm' : 'v';
   });
 
+  // ---- Chapter 3: systemd Station ----------------------------------------------------------------
+  // Fault Spark (12x12): a crackling yellow star; the two frames swap its long and short rays.
+  const spark = (f) => grid(12, 12, (x, y) => {
+    const dx = x - 5.5; const dy = y - 5.5; const ad = Math.abs(dx); const bd = Math.abs(dy);
+    if (ad < 1.6 && bd < 1.6) return 'W';
+    if (ad < 2.6 && bd < 2.6 && ad + bd < 3.6) return 'y';
+    const lng = f ? (ad < 0.8 || bd < 0.8) : Math.abs(ad - bd) < 0.8;
+    const sht = f ? Math.abs(ad - bd) < 0.8 : (ad < 0.8 || bd < 0.8);
+    if (lng && ad + bd < 8) return ad + bd < 5 ? 'y' : 'a';
+    if (sht && ad + bd < 5) return 'a';
+    return null;
+  });
+  // Timer (20x22): an alarm clock on a stand; the minute hand jumps between frames.
+  const timer = (f) => grid(20, 22, (x, y) => {
+    if (y <= 3) return (inEll(x, y, 4, 3, 3, 2.2) || inEll(x, y, 15, 3, 3, 2.2)) ? (y === 3 ? 'k' : 'a') : null;
+    if (y >= 19) return (x >= 4 && x <= 6) || (x >= 13 && x <= 15) ? (y === 21 ? 'k' : 'L') : null;
+    if (!inEll(x, y, 9.5, 11, 9, 8)) return null;
+    if (!inEll(x, y, 9.5, 11, 8, 7)) return 'k';
+    if (!inEll(x, y, 9.5, 11, 7, 6)) return 'a';
+    if (x === 9 && y >= 6 && y <= 11) return 'k'; // hour hand: up
+    if (f ? (y === 11 && x >= 9 && x <= 14) : (x >= 9 && x <= 13 && y === 11 + (x - 9))) return 'r'; // minute hand
+    if ((x === 9 && (y === 5 || y === 16)) || (y === 11 && (x === 3 || x === 16))) return 'k';
+    return 'w';
+  });
+  // Crash Loop (16x18): a red unit with a circular arrow on its belly; legs scramble.
+  const crash = (f) => grid(16, 18, (x, y) => {
+    if (y >= 15) return (x === 4 + f || x === 11 - f) ? (y === 17 ? 'k' : 'X') : null;
+    if (y <= 1) return x === 7 || x === 8 ? 'y' : null; // a little antenna
+    if (!inEll(x, y, 7.5, 8.5, 6.5, 6.5)) return null;
+    if (!inEll(x, y, 7.5, 8.5, 5.5, 5.5)) return 'k';
+    if (y === 6 && (x === 5 || x === 10)) return f ? 'W' : 'y';
+    const d = Math.hypot(x - 7.5, y - 10.5); // the loop arrow
+    if (d > 1.6 && d < 2.8 && !(x > 8 && y < 10)) return 'W';
+    if (x === 9 && y === 9) return 'W';
+    return y < 7 ? 'r' : 'R';
+  });
+  // Socket (18x18): a wall socket that bites: two slot eyes, prongs up; asleep its slots are dim.
+  const socket = (f) => grid(18, 18, (x, y) => {
+    if (y <= 2) return (x === 5 || x === 12) ? 'L' : null;
+    if (y >= 16) return (x === 4 + f || x === 13 - f) ? 'k' : null;
+    if (x < 1 || x > 16) return null;
+    if (y === 3 || y === 15 || x === 1 || x === 16) return 'k';
+    if ((x === 5 || x === 12) && y >= 6 && y <= 9) return 'c';
+    if (y === 12 && x >= 6 && x <= 11) return f ? 'k' : 'L';
+    if (y === 13 && (x === 6 || x === 11)) return 'k';
+    return y < 8 ? 'w' : 'd';
+  });
+  // Failed Unit Golem (44x48): a hulking cabinet of riveted steel, a red status lamp for a heart, piston legs.
+  const golem = (f) => grid(44, 48, (x, y) => {
+    const legs = y >= 40 && ((x >= 10 && x <= 16) || (x >= 27 && x <= 33));
+    if (legs) return y === 47 ? 'k' : (y + f) % 3 === 0 ? 'L' : 'd';
+    if (y >= 40) return null;
+    const arms = y >= 14 && y <= 34 && (x <= 5 || x >= 38);
+    if (arms) { const ax = x <= 5 ? x : 43 - x; if (ax < 1) return null; return ax === 1 || y === 34 ? 'k' : y > 30 + f ? 'L' : 'd'; }
+    if (x < 6 || x > 37) return null;
+    if (y < 4) { if (x < 13 || x > 30) return null; return y === 0 || x === 13 || x === 30 ? 'k' : 'L'; } // head block
+    if (y === 4 || x === 6 || x === 37 || y === 39) return 'k';
+    if (y >= 1 && y <= 2 && (x === 18 || x === 25)) return 'r'; // eyes
+    if (inEll(x, y, 21.5, 20, 5, 5)) return inEll(x, y, 21.5, 20, 3.5, 3.5) ? (inEll(x, y, 20.5, 19, 1.2, 1.2) ? 'W' : 'r') : 'k'; // the lamp
+    if ((x === 9 || x === 34) && y % 5 === 2) return 'w'; // rivets
+    if (y === 30 || y === 31) return x % 4 < 2 ? 'y' : 'k'; // safety stripe
+    return y < 10 ? 'L' : (x + y) % 9 === 0 ? 'L' : 'd';
+  });
+  // Systemd the Conductor (24x28): a navy conductor's coat, peaked cap with a cyan badge, a whistle.
+  const conductorSpr = grid(24, 28, (x, y) => {
+    if (y <= 5) { if (y <= 1 && (x < 6 || x > 17)) return null; if (y >= 2 && (x < 4 || x > 19)) return null; return y === 5 ? 'k' : (x === 11 || x === 12) && y >= 2 && y <= 3 ? 'c' : 'B'; }
+    if (y >= 25) return (x >= 8 && x <= 10) || (x >= 13 && x <= 15) ? (y === 27 ? 'k' : 'N') : null;
+    if (y <= 12) { if (!inEll(x, y, 11.5, 9, 6, 4.5)) return null; if (y === 9 && (x === 9 || x === 14)) return 'k'; if (y === 11 && x >= 10 && x <= 13) return 'O'; return 'w'; }
+    if (!inEll(x, y, 11.5, 18.5, 8.5, 7)) return null;
+    if (!inEll(x, y, 11.5, 18.5, 7.5, 6)) return 'k';
+    if (x === 11 || x === 12) return y % 3 === 0 ? 'y' : 'C';
+    if (y === 15 && x >= 15 && x <= 17) return 'y'; // the whistle
+    return 'B';
+  });
+  // journald (24x28): a scroll of log lines with little feet; the lines are timestamped green ticks.
+  const journaldSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x === 8 || x === 15) ? 'k' : null;
+    if (x < 3 || x > 20 || y < 1) return null;
+    if (y <= 3 || y >= 22) return inEll(x, y <= 3 ? y : y, 11.5, y <= 3 ? 2 : 23, 9, 2.4) ? (y === 1 || y === 24 ? 'k' : 'a') : null;
+    if (x === 3 || x === 20) return 'k';
+    if (y === 7 && (x === 8 || x === 15)) return 'k';
+    if (y >= 11 && y % 3 === 2) return x >= 5 && x <= 6 ? 'g' : x >= 8 && x <= 18 - (y % 4) ? 'd' : 'w';
+    return 'w';
+  });
+  // udev (24x28): a cheerful USB plug: a grey head with contacts, a cyan cable tail curling down.
+  const udevSpr = grid(24, 28, (x, y) => {
+    if (y >= 20) return Math.abs(x - 11.5 - Math.round(Math.sin(y * 0.8) * 2)) < 1.5 ? 'c' : null;
+    if (y < 2) return null;
+    if (y <= 7) { if (x < 7 || x > 16) return null; return y === 2 || x === 7 || x === 16 ? 'k' : (y === 4 || y === 5) && (x === 10 || x === 13) ? 'k' : 'L'; }
+    if (x < 4 || x > 19) return null;
+    if (y === 8 || y === 19 || x === 4 || x === 19) return 'k';
+    if (y === 12 && (x === 9 || x === 14)) return 'k';
+    if (y === 15 && x >= 10 && x <= 13) return 'k';
+    return y < 11 ? 'c' : 'w';
+  });
+
   const SET = {
+    spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
+    crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
+    golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
     hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
     forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },
     zombie_0: { rows: zombie(0) }, zombie_1: { rows: zombie(1) }, spinlock_0: { rows: spinlock(0) }, spinlock_1: { rows: spinlock(1) },
