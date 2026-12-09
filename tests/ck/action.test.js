@@ -201,9 +201,9 @@ test('parry during dash invulnerability', () => {
 test('echo heat and overheat lock', () => {
   const s = mk(); freeze(s);
   press(s, { tool: 'echo' });
-  assert.ok(Math.abs(s.player.heat - 9) < 0.01, `heat=${s.player.heat}`);
+  assert.ok(Math.abs(s.player.heat - 90) < 0.01, `one echo shot is 90 heat: ${s.player.heat}`);
   run(s, 0.2);
-  assert.ok(Math.abs(s.player.heat - 4) < 0.1, `heat=${s.player.heat}`);
+  assert.ok(Math.abs(s.player.heat - 85) < 0.1, `heat=${s.player.heat}`);
   drain(s);
   s.player.heat = 95; s.cooldowns.echo = 0;
   press(s, { tool: 'echo' });
@@ -253,7 +253,7 @@ test('mods scale move speed, dash cooldown, tool cooldowns and heat', () => {
   const s = mk({ spawns: [], tools: ['echo'], mods: { moveMul: 1.2, dashCdMul: 0.75, cdMul: 0.85, heatMul: 0.7 } });
   const x0 = s.player.x; run(s, 0.5, { mx: 1 }); assert.ok(Math.abs(s.player.x - x0 - 66) < 1, `${s.player.x - x0}`);
   press(s, { tool: 'echo', ax: 0, ay: -1 }); // cooldowns decay first, then the shot sets them
-  assert.ok(Math.abs(s.cooldowns.echo - 0.35 * 0.85) < 1e-6); assert.ok(Math.abs(s.player.heat - 9 * 0.7) < 1e-6);
+  assert.ok(Math.abs(s.cooldowns.echo - 0.35 * 0.85) < 1e-6); assert.ok(Math.abs(s.player.heat - 90 * 0.7) < 1e-6);
   press(s, { dash: true }); run(s, 9 / 60);
   assert.ok(s.player.dashCd > 0 && s.player.dashCd <= T.DASH_CD * 0.75 + 1e-6, `${s.player.dashCd}`);
 });
@@ -550,4 +550,37 @@ test('a bolt that reaches a terminal pings it; Q cycles echo targets while aimin
   press(s, { echoHeld: true, cycle: true }); assert.equal(s.echoAim.target.kind, 'terminal');
   press(s, { tool: 'echo' }); run(s, 0.6);
   const p = s.events.find((v) => v.type === 'ping'); assert.ok(p, 'pinged'); assert.deepEqual([p.kind, p.tx, p.ty], ['terminal', 6, 1]);
+});
+
+// ---- heat rework: echo is costly, dashing warms you, a landed finisher vents ----
+test('two quick echo shots overheat you', () => {
+  const s = mk(); freeze(s);
+  press(s, { tool: 'echo' }); run(s, T.ECHO_CD + 0.02); drain(s);
+  press(s, { tool: 'echo' });
+  assert.ok(drain(s).includes('overheat'));
+});
+test('a dash adds DASH_HEAT, but not while you are already overheated', () => {
+  const s = mk(); freeze(s);
+  press(s, { dash: true });
+  assert.ok(Math.abs(s.player.heat - T.DASH_HEAT) < 0.5, `heat=${s.player.heat}`);
+  assert.ok(T.DASH_HEAT >= 10 && T.DASH_HEAT <= 20);
+  run(s, 2); s.player.heat = 100; s.player.overheatUntil = s.time + 1; const until = s.player.overheatUntil;
+  press(s, { dash: true });
+  assert.equal(s.player.overheatUntil, until, 'dashing out of an overheat does not restart the lock');
+  assert.ok(s.player.heat < 100, 'and adds no heat');
+});
+test('a finisher that lands vents 20% of your heat; a whiffed one does not', () => {
+  const combo = (hitIt) => {
+    const s = mk(); freeze(s); const e = s.enemies[0]; e.revealedUntil = 999; e.hp = 999; const P = s.player;
+    for (let i = 0; i < 2; i++) { e.x = P.x; e.y = P.y - 15; press(s, { kill: true, ay: -1 }); run(s, 0.25); }
+    if (!hitIt) { e.x = P.x; e.y = P.y + 200; }
+    s.player.heat = 50; const before = 50;
+    press(s, { kill: true, ay: -1 });
+    return { s, before };
+  };
+  const hit = combo(true); const per = T.KILL_COOL_HEAT; const decay = T.HEAT_DECAY / 60;
+  const want = (hit.before - per) * 0.8 - decay;
+  assert.ok(Math.abs(hit.s.player.heat - want) < 1, `landed finisher: ${hit.s.player.heat} vs ${want}`);
+  const miss = combo(false);
+  assert.ok(miss.s.player.heat > hit.before - 2, `whiffed finisher keeps heat: ${miss.s.player.heat}`);
 });
