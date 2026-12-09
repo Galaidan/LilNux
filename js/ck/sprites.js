@@ -751,7 +751,15 @@
     return 'w';
   });
 
+  // Stray Pointer (12x12): a mouse-pointer arrow gone feral, trailing the bytes it grabbed (code drops, all chapters)
+  const strayRows = (f) => {
+    const arrow = ['k...........', 'kk..........', 'kWk.........', 'kWyk........', 'kWyyk.......', 'kWyyyk......', 'kWyyyyk.....', 'kWyykkkk....', 'kWkkyk......', 'kk..kyk.....', 'k....kk.....', '............'];
+    const trail = f ? [[10, 9], [8, 11], [11, 6]] : [[9, 10], [11, 8], [10, 4]];
+    return arrow.map((r, y) => r.split('').map((c, x) => (c === '.' && trail.some(([tx, ty]) => tx === x && ty === y) ? 'm' : c)).join(''));
+  };
+
   const SET = {
+    stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) },
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
     crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
     golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
