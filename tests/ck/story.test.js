@@ -105,3 +105,35 @@ test('clue3 is set by tagging the colonel-owned process', () => {
   assert.equal(Story.procClue(s, { room: 'k15', ef: true }), null, 'once');
   assert.equal(State.load(JSON.parse(JSON.stringify(s))).story.clue3, true, 'saved');
 });
+
+// ---- Chapter 3 ----
+require('../../js/ck/station-world.js');
+function inStation() {
+  const s = inKernel(); s.chapter = 2; s.region = 'systemd'; s.node = 's13'; s.checkpoint = { region: 'systemd', node: 's10' };
+  s.cleared.systemd = ['s3', 's6', 's12', 's13']; return s;
+}
+test('the first rest in systemd Station is clue 4: the visor flickers red', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = inStation(); const before = keep(s);
+    const ev = Story.rest(s, rng(seed));
+    assert.equal(ev.type, 'visor'); assert.equal(s.story.clue4, true); assert.equal(s.story.visor, true); assert.equal(keep(s), before);
+  }
+});
+test('later station rests re-break a service room or log a journal line, never the current room', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = inStation(); s.story.clue4 = true; const before = keep(s);
+    const ev = Story.rest(s, rng(seed)); seen.add(ev.type);
+    assert.ok(['rebreak', 'oddlog', 'visor'].includes(ev.type), ev.type);
+    if (ev.type === 'rebreak') { assert.ok(['s6', 's12'].includes(ev.node)); assert.ok(s.cleared.systemd.includes('s13')); }
+    if (ev.type === 'oddlog') assert.ok(Story.ODD_LOGS_CH3.includes(ev.line));
+    assert.equal(keep(s), before);
+  }
+  assert.ok(seen.has('rebreak') && seen.has('oddlog'), [...seen].join());
+  assert.ok(Story.ODD_LOGS_CH3.length >= 3 && Story.ODD_LOGS_CH3.every((l) => /systemd\[1\]|journal/.test(l)));
+});
+test('clue4 and the visor flag survive a save round-trip', () => {
+  const s = inStation(); Story.rest(s, rng(1));
+  const back = State.load(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.story.clue4, true); assert.equal(back.story.visor, true);
+});

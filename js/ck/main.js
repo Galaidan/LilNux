@@ -586,6 +586,10 @@
         if (ev.type === 'rebreak') await say('pip', [`Huh. The ${region.nodes[ev.node].label} circuit is broken again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
+        if (state.story.visor) {
+          state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+        }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
       function procClue() {
