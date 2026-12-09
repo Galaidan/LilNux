@@ -25,7 +25,7 @@ re-entry until cleared). `main.js` shows stalls and crates with `ui.choice`.
 - Tile letters: landmarks `1` awning stall (2×2), `2` lantern post, `3` barrel stack (2×1), `4` prompt fountain (2×2);
   props `5` command stall, `6` order crate; spawns `7` glob, `8` aliasMimic, `9` quote, `$` pipeWriter, `^` pipeReader,
   `@` serpent.
-- Saves: key `lilnux.save.v1` unchanged; v26 saves load and keep everything; new story flag `clue6` only.
+- Saves: key `lilnux.save.v1` unchanged; v26 saves load and keep everything; new story flags `hist5` and `clue6` only.
 - Story: at most one event per rest; never loses progress; Pip never says "you are NullNux".
 - `CLAUDE.md` shipped-file rules; cache `lilnux-v27`. Deliver as a PR (user's per-chapter rule), not a push to `main`.
 

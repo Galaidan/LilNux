@@ -10,7 +10,7 @@
   const TUNING = {
     GLOB: { r: 9, rSmall: 6, hpSmall: 14, contactDmg: 7, hopEvery: 1.1, hopTime: 0.3, hopMul: 2.6, drift: 0.35, gap: 12 },
     MIMIC: { r: 9, near: 44, contactDmg: 9, tell: 0.35, lungeEvery: 1.4, lungeTime: 0.28, lungeMul: 2.6, drift: 0.4 },
-    QUOTE: { r: 8, contactDmg: 6, keep: 90, turn: 0.9 },
+    QUOTE: { r: 8, contactDmg: 6, keep: 90, turn: 1.2 }, // turn: its shots fly about 108 px before coming back, past where it hovers
     PIPE: { rW: 12, rR: 7, contactW: 9, contactR: 5, flee: 80, eof: 0.8 },
   };
   const norm = (x, y) => { const l = Math.hypot(x, y); return l > 1e-9 ? { x: x / l, y: y / l } : { x: 0, y: 0 }; };

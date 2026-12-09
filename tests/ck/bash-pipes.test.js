@@ -92,3 +92,18 @@ test('hard rule: the Bazaar only simulates. No Chapter 5 file reaches the real m
       assert.doesNotMatch(src, bad, `${f}.js uses ${bad}`);
   }
 });
+
+test('review: quotes are stripped like bash, head -n3 and head -3 work, sort -u drops repeats', () => {
+  const P = CK.Pipes; const L = ['b', 'a', 'b', 'c', 'a'];
+  assert.deepEqual(P.run(['saffron 1', 'pepper 2'], [P.parse('grep "saffron"')]), ['saffron 1']);
+  assert.deepEqual(P.run(['saffron 1', 'pepper 2'], [P.parse("grep 'pepper'")]), ['pepper 2']);
+  assert.deepEqual(P.run(L, [P.parse('head -n3')]), ['b', 'a', 'b']);
+  assert.deepEqual(P.run(L, [P.parse('head -2')]), ['b', 'a']);
+  assert.deepEqual(P.run(L, [P.parse('tail -n1')]), ['a']);
+  assert.deepEqual(P.run(L, [P.parse('sort -u')]), ['a', 'b', 'c']);
+});
+test('review: a real command the stalls do not sell is not "command not found" in a lesson', () => {
+  const sk = CK.World.SKILLS.pipe; const r = sk.term('ls | wc -l');
+  assert.equal(r.ok, false); assert.doesNotMatch(r.html, /command not found/); assert.match(r.html, /grep/);
+  const z = sk.term('frobnicate | wc -l'); assert.match(z.html, /command not found/, 'a made-up command still is');
+});

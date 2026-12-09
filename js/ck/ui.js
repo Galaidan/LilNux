@@ -428,7 +428,7 @@
         const box = document.createElement('div');
         box.className = 'ck-modal ck-learn'; box.style.setProperty('--acc', teacher.color);
         box.innerHTML = `<div class="ck-card">
-          <div class="ck-kicker">New skill from ${esc(teacher.name)}</div>
+          <div class="ck-kicker">${esc(s.kicker || 'New skill from ' + teacher.name)}</div>
           <h2><span>${s.icon}</span> ${esc(s.name)} <code>${esc(s.cmd)}</code></h2>
           <p>${code(s.real)}</p>
           <p class="ck-try">Type a real <code>${esc(s.cmd)}</code> command — for example <code>${esc(s.example)}</code> — and press Enter.</p>

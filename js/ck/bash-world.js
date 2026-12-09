@@ -16,10 +16,14 @@
   const SIGNAL = ['03:10:55 sched: tick', "03:11:02 liltux: help? it's dark in here", '03:12:40 pip: all quiet',
     '03:13:31 liltux: someone is typing as the colonel', '03:13:58 journald: rotated', '03:14:07 liltux: SOS. traced to pid 0. host: colonel', '03:14:09 sched: tick'];
   const FILES = { 'spices.txt': SPICES, 'orders.txt': ORDERS, 'signal.log': SIGNAL };
+  const REAL = ['ls', 'echo', 'cd', 'ps', 'kill', 'systemctl', 'cp', 'mv', 'rm', 'chmod', 'pwd', 'which', 'tee', 'cut', 'tr', 'less', 'more',
+    'find', 'awk', 'sed', 'date', 'whoami', 'history', 'man', 'nl', 'rev', 'tac', 'xargs', 'sudo', 'dmesg', 'journalctl', 'mkdir', 'touch', 'file', 'stat'];
   // Run a typed line on the lesson files; unknown files read as the lesson's own file (the lesson is about the command).
   function lesson(v, dflt) {
     const P = CK.Pipes; if (!P) return { ok: true, html: '' };
     const line = P.parseLine(v); const lines = FILES[line.file] || FILES[dflt];
+    const other = line.stages.find((st) => !P.known(st.cmd) && REAL.includes(st.cmd)); // real, just not sold here
+    if (other) return { ok: false, html: pre([`# ${other.cmd} is a real command, but no stall here sells it.`, '# The stalls sell: cat, grep, sort, uniq, head, tail, wc.']) };
     try { return { ok: true, out: P.run(lines, line.stages), line }; } catch (e) { return { ok: false, html: pre([e.message]) }; }
   }
 
