@@ -16,6 +16,12 @@
     '[21630.000666] swapper/0: process liltux state: T (stopped) owner: [hidden]',
     '[25235.414141] swapper/0: kworker/nullnux: wake requested by uid 0',
   ];
+  // Chapter 3: the journal in PID 1's own station. Something is starting units nobody asked for.
+  const ODD_LOGS_CH3 = [
+    'Dec 09 03:14:07 lilnux systemd[1]: Started nullnux.service - [no description].',
+    'Dec 09 03:14:07 lilnux systemd[1]: nullnux.service: Unit file owner: colonel',
+    'Dec 09 03:14:08 lilnux systemd[1]: Reached target liltux-hidden.target.',
+  ];
   // Clue 3: `ps -ef` in /proc shows a kernel worker owned by... the Colonel.
   const CLUE3_LINE = 'colonel   31337       2  0 03:14 ?        00:00:00 [kworker/nullnux]';
   const TAKEN_LOG = '[14420.000000] swapper/0: moved process liltux to [unknown]';
@@ -38,8 +44,11 @@
     const reg = CK.Rules.region(state.region);
     const ch2 = st.liltuxTaken && (reg.chapter || 1) >= 2; // Chapter 1 stays quiet once Lil Tux is gone
     if (st.liltuxTaken && !ch2) { st.flicker = true; return { type: 'flicker' }; }
-    const logs = ch2 ? ODD_LOGS_CH2 : ODD_LOGS;
-    const options = ['flicker'];
+    const ch3 = ch2 && reg.chapter >= 3;
+    // Clue 4: the first rest in the Station, the Colonel's visor flickers red while he stands still
+    if (ch3 && !st.clue4) { st.clue4 = true; st.visor = true; return { type: 'visor' }; }
+    const logs = ch3 ? ODD_LOGS_CH3 : ch2 ? ODD_LOGS_CH2 : ODD_LOGS;
+    const options = [ch3 ? 'visor' : 'flicker'];
     const circuits = (state.cleared[state.region] || []).filter((id) => reg.nodes[id] && reg.nodes[id].kind === 'circuit' && id !== state.node && id !== state.checkpoint.node);
     if (circuits.length) options.push('rebreak');
     const nextLog = logs.find((l) => !st.oddLogs.includes(l));
@@ -51,6 +60,7 @@
       return { type: 'rebreak', node: id };
     }
     if (pick === 'oddlog') { st.oddLogs.push(nextLog); return { type: 'oddlog', line: nextLog }; }
+    if (pick === 'visor') { st.visor = true; return { type: 'visor' }; }
     st.flicker = true; return { type: 'flicker' };
   }
 
@@ -67,5 +77,5 @@
     return false;
   }
 
-  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
+  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
 })(typeof window !== 'undefined' ? window : globalThis);

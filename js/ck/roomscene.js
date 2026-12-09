@@ -25,7 +25,7 @@
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
     let dark = !!o.dark; let glitched = !!o.glitched; let npcs = o.npcs || [];
-    let litT = 0; let flickerT = 0; let slideT = 0; let slideDir = null;
+    let litT = 0; let flickerT = 0; let visorT = 0; let slideT = 0; let slideDir = null;
     let latch = null; let near = null; let touched = new Set();
     const tells = []; // SIGKILL telegraphs
     let darkLayer = null;
@@ -131,7 +131,7 @@
       const sliding = slideT > 0; if (sliding) slideT = Math.max(0, slideT - dt); // a room slide finishes even under a dialogue
       if (o.paused && o.paused()) { if (input) input.clear(); return; }
       t += dt;
-      litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt);
+      litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt); visorT = Math.max(0, visorT - dt);
       for (const k of tells) k.life -= dt; prune(tells);
       if (sliding) { if (input) input.read(); return; }
       const P = sim.player;
@@ -295,6 +295,13 @@
       let alpha = 1;
       if (P.iframes > 0 && P.dashT <= 0) alpha = reduced() ? 0.6 : (Math.floor(t * 15) % 2 ? 0.25 : 1);
       Pix.draw(g, s.b, P.x, P.y, { flip: s.flip, alpha, flash: hurtFlash > 0 && !reduced(), glow: 0.35 });
+      // clue 4: after a rest in the Station, standing still, his visor flickers red
+      if (visorT > 0 && !P.moving && P.attackT <= 0 && P.dashT <= 0 && P.face.y >= 0 && Math.abs(P.face.x) <= Math.abs(P.face.y)
+        && (reduced() || Math.floor(t * 7) % 3 !== 0)) {
+        const L = Math.round(P.x - 16); const T0 = Math.round(P.y - 32);
+        g.fillStyle = '#ff2a3d'; g.fillRect(L + 11, T0 + 9, 10, 3); g.fillStyle = '#ffb3ba'; g.fillRect(L + 12, T0 + 10, 2, 1); g.fillRect(L + 18, T0 + 10, 2, 1);
+        g.globalAlpha = 0.25; g.fillStyle = '#ff2a3d'; g.fillRect(L + 8, T0 + 7, 16, 7); g.globalAlpha = 1;
+      }
     }
     function drawMite(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
@@ -661,6 +668,7 @@
       get power() { return { k: powerK, target: powerTarget, region: regionPower, goal: goalSide }; },
       light(seconds) { litT = Math.max(litT, seconds); },
       flicker() { flickerT = 1.6; },
+      visor(sec) { visorT = sec || 8; },
       // A pickup: a burst of palette particles and a ring on the spot, plus the amount when there is one.
       celebrate(x, y, color, n) {
         burst(x, y - 8, color, 20, 90, true); burst(x, y - 8, COL.white, 6, 50, true);

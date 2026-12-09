@@ -1087,6 +1087,31 @@ const tests = {
     assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('psu')), 'the Golem dropped the PSU');
     assert.deepEqual(pg.errs, []);
   },
+  async 'a Station rest: the visor flickers red (clue 4); a re-broken service room goes red and can be fixed again'(b) {
+    const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's9', 's10'];
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's10', checkpoint: { region: 'systemd', node: 's10' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: seen }, cleared: { systemd: seen },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll, { learned: learnedAll.learned.concat(['systemctl']) }));
+    await settle(pg);
+    const rest = () => pg.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      CK._test.main.state.story.lastSeen = Date.now() - 6 * 60 * 1000;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await rest(); await wait(300); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.clue4), true, 'clue 4 seen');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-6).map((e) => e.html).join(' ')), /visor/);
+    // a later rest picks a re-break; force it, then walk into the service room
+    await pg.evaluate(() => { const st = CK._test.main.state; st.cleared.systemd = st.cleared.systemd.filter((x) => x !== 's6'); });
+    await pg.evaluate(() => CK._test.main.enter('systemd', 's6')); await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((x) => x.kind === 'unit').map((p) => p.unit.state)), ['failed', 'failed', 'failed'], 'red again');
+    const at = (k, i) => pg.evaluate(([kind, n]) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === kind)[n]; m.place(p.x, (p.ty + p.h) * 16 + 9); }, [k, i]);
+    const use = async (pick) => { await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click(`.ck-choice button >> text=${pick}`); await wait(200); await settle(pg); };
+    await at('fault', 0); await use('Plug the cable back in');
+    await at('unit', 0); await use('restart');
+    assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 's6')), 'fixed again');
+    assert.deepEqual(pg.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region
