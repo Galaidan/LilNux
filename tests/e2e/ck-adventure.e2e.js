@@ -997,6 +997,28 @@ const tests = {
     assert.ok((await badges(pg)).includes('ck-ch2'));
     assert.deepEqual(pg.errs, []);
   },
+  async 'review fixes: Hydra door warns without ps; kernel quest names the Hydra; Chapter 1 never mentions Sched'(b) {
+    const KS = (o) => Object.assign({ region: 'kernel', node: 'k13', prev: 'k14', checkpoint: { region: 'kernel', node: 'k13' }, chapter: 1, chapterDone: true,
+      explored: { firmware: ['f0'], grub: ['g13'], kernel: ['k0', 'k1', 'k13', 'k14', 'k18'] }, cleared: { kernel: ['k13'] },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, o);
+    const pg = await openWith(b, KS({ learned: ['kill', 'trap', 'echo', 'ls', 'cd', 'ps'], codex: ['kill', 'trap', 'echo', 'ls', 'cd', 'ps'], equipped: ['echo', 'ls', 'cd'], modules: ['ram'] }));
+    await settle(pg);
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    const q = await pg.textContent('.ck-pip-body');
+    assert.match(q, /Runaway Process Hydra/, 'the kernel quest names the boss'); assert.doesNotMatch(q, /Lil Tux insists/);
+    await pg.click('.ck-pip [data-ck=closepip]');
+    await toDoor(pg, 'e'); await pg.waitForSelector('.ck-choice');
+    assert.match(await pg.textContent('.ck-choice'), /ps.*equipped|equip.*ps/i, 'warns that ps is not equipped');
+    await pg.click('.ck-choice button >> text=Not yet'); await settle(pg);
+    const ch1 = await openWith(b, Object.assign({ node: 'f3', explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } },
+      { learned: ['kill', 'trap', 'echo', 'ls', 'cd'], codex: ['kill', 'trap', 'echo', 'ls', 'cd'], equipped: ['echo', 'ls'] }));
+    await settle(ch1);
+    await ch1.click('[data-ck=pip]'); await ch1.click('.ck-pip [data-tab=quests]');
+    assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'Chapter 1 players are not sent to Sched');
+    await ch1.click('.ck-pip [data-tab=tasks]');
+    assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'nor shown his task');
+    assert.deepEqual(pg.errs, []); assert.deepEqual(ch1.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 

@@ -19,7 +19,7 @@
     ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 90, DASH_HEAT: 15, KILL3_VENT: 0.2, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
     // echo held: a soft-lock reticle (shown after ECHO_AIM_SHOW, so taps don't flicker) on creatures, switches, terminals
     ECHO_AIM_SHOW: 0.12, ECHO_AIM_RANGE: 190,
-    LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75, PS_TAG: 6, PS_TAG_EF: 9,
+    LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75, ECHO_N_HEAT: 0.8, PS_TAG: 6, PS_TAG_EF: 9,
     KILL9_CHARGE: 0.6, KILL9_DMG: 40, KILL9_RANGE: 34, KILL9_ARC_DEG: 100, BREAK_REACH: 36,
     MITE: { r: 6, speed: 45, shootEvery: 2.4, orbSpeed: 80, orbDmg: 8, contactDmg: 6,
       lungeEvery: 3.5, lungeTell: 0.4, lungeSpeed: 160, lungeTime: 0.3, lungeDmg: 10 },
@@ -195,7 +195,7 @@
     }
     function fireEcho(d) {
       s.bolts.push({ x: P.x + d.x * 8, y: P.y + d.y * 8, vx: d.x * T.ECHO_SPEED, vy: d.y * T.ECHO_SPEED, r: T.BOLT_R, dmg: T.ECHO_DMG });
-      s.cooldowns.echo = T.ECHO_CD * mods.cdMul * (upgrades.includes('echo-n') ? T.ECHO_N_MUL : 1); ev('echo'); addHeat(T.ECHO_HEAT);
+      s.cooldowns.echo = T.ECHO_CD * mods.cdMul * (upgrades.includes('echo-n') ? T.ECHO_N_MUL : 1); ev('echo'); addHeat(T.ECHO_HEAT * (upgrades.includes('echo-n') ? T.ECHO_N_HEAT : 1));
     }
 
     // ---- enemies ------------------------------------------------------------------------------

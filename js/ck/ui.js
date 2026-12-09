@@ -376,10 +376,11 @@
     function tabQuests(state) {
       const reg = R.region(state.region); const boss = reg.nodes[reg.boss];
       const done = W.REGIONS.filter((r) => (state.cleared[r.id] || []).includes(r.boss));
-      const unlearned = W.REGIONS.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
+      const reached = W.REGIONS.filter((r) => (state.explored[r.id] || []).length); // only regions the Colonel has been to
+      const unlearned = reached.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
       return `<div class="ck-quest"><b>Main quest</b><p>${(state.chapter || 0) >= 2 ? 'The Kernel Core runs again. Lil Tux’s signal leads on to systemd Station. Chapter 3 is coming…'
           : (state.story && state.story.liltuxTaken && state.region !== 'kernel') ? 'Lil Tux is missing. His signal leads down into the Kernel Core: take the new door at <b>Home</b>.'
-          : (state.story && state.story.liltuxMet) ? 'Rest with 💤 (or take a real break). Lil Tux insists.'
+          : (state.story && state.story.liltuxMet && !state.story.liltuxTaken) ? 'Rest with 💤 (or take a real break). Lil Tux insists.'
           : (reg.home && (state.cleared[reg.id] || []).includes(reg.boss)) ? 'The machine booted! Go <b>Home</b> and meet whoever is waving.'
           : `Restore <b>${esc(reg.name)}</b>: reach <b>${esc(boss.label)}</b> and defeat the <b>${esc(W.CREATURES[boss.ref.creature].name)}</b>.`}</p></div>
         <div class="ck-quest"><b>Who to talk to</b><p>${unlearned.length ? `Find <b>${esc(W.CHARACTERS[unlearned[0].ref].name)}</b> at <b>${esc(unlearned[0].label)}</b> to learn a new skill.` : 'You’ve met everyone in this chapter.'}</p></div>
@@ -387,7 +388,8 @@
         <div class="ck-quest"><b>Memories</b><p>${state.memories.length ? state.memories.slice(-3).map((m) => `<code>${esc(m)}</code>`).join('<br>') : 'None recovered yet. Look for violet ✦ crystals.'}</p></div>`;
     }
     function tabTasks(state) {
-      return Object.values(W.TASKS).map((t) => {
+      const where = (who) => W.REGIONS.find((r) => Object.values(r.nodes).some((n) => n.ref === who || n.friend === who));
+      return Object.values(W.TASKS).filter((t) => { const r = where(t.giver); return !r || (state.explored[r.id] || []).length; }).map((t) => {
         const p = R.taskProgress(state, t.id); const claimed = state.tasksDone.includes(t.id);
         return `<div class="ck-quest ${claimed ? 'done' : ''}"><b>${esc(W.CHARACTERS[t.giver].name)}</b><p>${esc(t.text)}</p><span class="ck-prog">${claimed ? '✓ done' : `${p.done}/${p.need}`} · +${t.bits} bits</span></div>`;
       }).join('');

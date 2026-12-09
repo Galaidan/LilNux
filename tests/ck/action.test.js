@@ -584,3 +584,8 @@ test('a finisher that lands vents 20% of your heat; a whiffed one does not', () 
   const miss = combo(false);
   assert.ok(miss.s.player.heat > hit.before - 2, `whiffed finisher keeps heat: ${miss.s.player.heat}`);
 });
+test('echo -n also cuts echo heat by a fifth', () => {
+  const s = mk({ spawns: [], tools: ['echo'], upgrades: ['echo-n'] });
+  press(s, { tool: 'echo' });
+  assert.ok(Math.abs(s.player.heat - T.ECHO_HEAT * 0.8) < 0.5, `heat=${s.player.heat}`);
+});

@@ -70,3 +70,8 @@ test('problem rooms list their spawns and every node has a blurb', () => {
   }
   for (const [id, n] of Object.entries(K.nodes)) assert.ok(n.blurb, `${id} blurb`);
 });
+
+test('the forker hint does not claim plain ps reveals it', () => {
+  const t = globalThis.CK.World.CREATURES.forker.weakText;
+  assert.match(t, /ls/); assert.match(t, /ps -ef/); assert.doesNotMatch(t, /ps or ls finds it/);
+});
