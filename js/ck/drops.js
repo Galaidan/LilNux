@@ -105,9 +105,9 @@
     pipeWriter: (h) => h === 'sigpipe', // its reader quit
     bgJob: () => true, // it can only be hit in the foreground anyway
   };
-  const HOW = { glitchMite: 'any hit', loopWisp: 'an echo bolt', forker: 'a hit while ps shows it', forkImp: 'a hit while ps shows it', zombie: 'reaping (kill its parent)',
-    spinlock: 'a hit while trap has it stunned, or its own reflected signal', timerUnit: 'its own signal sent back with trap', crashLoop: 'killing it again after it restarts',
-    socketUnit: 'an echo bolt', tmpMite: 'an echo bolt', faultSpark: 'a kill strike', brokenLink: 'a kill strike', gremlin: 'a kill strike', diskHog: 'a charged kill -9', strayPointer: 'any hit',
+  const HOW = { glitchMite: 'any hit', loopWisp: 'finishing it with an echo bolt', forker: 'a hit while ps shows it', forkImp: 'a hit while ps shows it', zombie: 'reaping (kill its parent)',
+    spinlock: 'a hit while trap has it stunned, or its own reflected signal', timerUnit: 'its own signal sent back with trap, or a hit while trap has it stunned', crashLoop: 'killing it again after it restarts',
+    socketUnit: 'finishing it with an echo bolt', tmpMite: 'finishing it with an echo bolt', faultSpark: 'a kill strike', brokenLink: 'a kill strike', gremlin: 'a kill strike', diskHog: 'a charged kill -9', strayPointer: 'any hit',
     glob: 'finishing a piece after it expands (not one big blow)', aliasMimic: 'a hit while ls shows what it is', quote: 'its own quote sent back with trap',
     pipeReader: 'a hit before its writer dies', pipeWriter: 'killing its reader (SIGPIPE)', bgJob: 'a hit while it’s in the foreground' };
   function matched(e, how, time, upgrades) { const f = MATCH[e.kind]; return f ? !!f(how, e, time, upgrades) : true; }
