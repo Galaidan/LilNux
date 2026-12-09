@@ -107,3 +107,8 @@ test('new tray tokens have plausible decoys', () => {
   const t = Drops.trayFor(Drops.lock('b12'), { drops: ['yes', 'head'], seed: 1, chapter: 5 });
   for (const x of ['yes', '|', 'head', '-n', '3']) assert.ok(t.includes(x), x);
 });
+
+test('the “how” text says only the killing blow has to be the echo, and matches what the timer accepts', () => {
+  for (const k of ['loopWisp', 'socketUnit', 'tmpMite']) assert.match(Drops.HOW[k], /finish/, k);
+  assert.match(Drops.HOW.timerUnit, /stunned/); assert.ok(Drops.matched({ kind: 'timerUnit', stunUntil: 9 }, 'kill', 5));
+});

@@ -440,12 +440,13 @@
       const built = box.querySelector('.ck-built'); const tray = box.querySelector('.ck-tray'); const modeBtn = box.querySelector('[data-t="mode"]');
       let mode = T.mode(st && st.typeMode, coarse()); let placed = []; let wrong = 0; let done = false;
       const prompt = () => (typeof o.prompt === 'function' ? o.prompt() : o.prompt);
+      const uses = (t) => Math.max(1, (o.answer || []).filter((x) => x === t).length); // a | in a three-stage pipeline is tapped twice
       p.textContent = prompt();
       tray.innerHTML = (o.tray || []).map((t, i) => `<button type="button" class="ck-tile" data-i="${i}">${esc(t)}</button>`).join('');
       function paint() {
         box.classList.toggle('ck-tilemode', mode === 'tiles');
         built.innerHTML = placed.map((t, i) => `<button type="button" class="ck-tile on" data-k="${i}" title="Take this tile back">${esc(t)}</button>`).join('') + (mode === 'tiles' ? '<span class="ck-caret"></span>' : '');
-        tray.querySelectorAll('.ck-tile').forEach((b) => { b.disabled = placed.includes(o.tray[+b.dataset.i]); });
+        tray.querySelectorAll('.ck-tile').forEach((b) => { const t = o.tray[+b.dataset.i]; b.disabled = placed.filter((x) => x === t).length >= uses(t); });
         modeBtn.textContent = mode === 'tiles' ? '⌨ Keyboard' : '🧩 Tiles'; modeBtn.title = mode === 'tiles' ? 'Type it instead' : 'Tap tiles instead';
         input.readOnly = mode === 'tiles'; input.tabIndex = mode === 'tiles' ? -1 : 0;
       }
@@ -476,7 +477,7 @@
         else if (b.dataset.t === 'mode') {
           mode = mode === 'tiles' ? 'keys' : 'tiles'; if (h.onTypeMode) h.onTypeMode(mode);
           if (mode === 'keys') { input.value = T.join(placed) + (placed.length ? ' ' : ''); placed = []; setTimeout(() => input.focus(), 30); }
-          else { placed = T.split(input.value).filter((t) => o.tray.includes(t)); input.value = ''; input.blur(); }
+          else { placed = T.split(input.value).filter((t) => o.tray.includes(t) || (o.answer || []).includes(t)); input.value = ''; input.blur(); } // keeps a key Pip hinted
           paint();
         }
       });
