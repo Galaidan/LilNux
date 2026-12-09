@@ -54,15 +54,16 @@ NullNux finale makes him type from memory. PID 0 can't be deleted, so the ending
   your files", no browser tricks.
 - **Explaining the twist before the midpoint.** No one says "you are NullNux" before `history`.
 - **Cruelty or shame.** The reveal is a twist, not a guilt trip. Pip's line is "you weren't you"; the ending is kind.
-- **Typing walls on phones.** Every typed step accepts common real variants and has the fragment fallback; no step needs
-  a symbol that's hard to reach without a chip.
+- **Typing walls on phones.** Command steps are built from tap tiles on touch devices (§7a); typed text is still
+  accepted everywhere with common real variants. No step is a dead end.
 
 ## 4. Constraints from the code
 
 - Region per chapter: `core`, chapter 6, nodes `c0`–`c21`, theme `core`. Chapter 5's exit b19 hands off through the
   generic `exit()` in `main.js` ("if a region with `chapter: 6` exists, walk into it").
 - Chapter 5 leaves `state.chapter = 5`, badge `ck-ch5`, story flag `clue6`. Chapter 6 adds `ck-ch6` and a final badge.
-- Typed commands use the existing learning terminal (`learnTest` regex check in `ui.js`), extended with a hint level.
+- Commands use the existing learning terminal (`ui.learn`, `learnTest` regex check in `ui.js`), extended with a tile tray
+  (§7a). A tile line is only a string checked by the same `learnTest`: no new answer checker, still a simulation.
 - Same file pattern as chapters 2–5: `core-world.js`, `core-rooms.js`, `core-art.js`, `core-foes.js`, plus
   `core-history.js` for the pure reversal rules. Usual rules: `index.html`, `ck-harness.html`, `sw.js` `FILES`,
   `VERSION` bump, wiring test.
@@ -121,15 +122,30 @@ Text stays in the HTML overlay. Reduced motion: the PID ring stands still.
   PID 0 owner. Pip: "That's not Lil Tux's voice. And those aren't fixes." Then he teaches `history`, `!n` and
   `history | grep chmod` (pipes from Chapter 5). The visor turns back. No explanation beyond that.
 
+### 7a. Command tiles (new input, all chapters)
+
+Decided by the user 2026-12-09 ("Tiles + mob drops"; full addendum: project file `ch6/command-tiles-addendum.md`).
+- `ui.learn` gains a tile tray: tokens like `chmod`, `755`, `/home/liltux`, `-CONT`, `sudo`, `|`. Tap to append, tap a
+  placed tile to take it back, Enter runs the line.
+- Default on touch devices, keyboard default on desktop, a toggle either way. Typed text works everywhere.
+- Chapters 1–5 lessons get it too: their trays hold the right tokens plus a few decoys.
+- Teaches verb, flag, number and argument order (a Parsons-problem format); drops spelling recall, on purpose.
+
 ### Second half: Reclaim (c11–c19)
 
 - Each Reclaim room is a Swap Space room in its broken state. Its terminal asks the player to undo that room's act by
-  **typing** the reverse command. Accepts real variants (`sudo`, full paths, `chmod u=rwx,go=rx`).
-- **Fading hints** (the training curve for the finale):
-  - c11–c13: the full command ghosted in the input, type over it.
-  - c14–c16: blanks with the verb kept, e.g. `chmod _ _ _ /home/liltux`.
-  - c17–c19: no hint; a "📜 history" button shows the original sabotage line, so the player reasons out the inverse.
-  - Any level: two wrong tries offer the next hint level down (never a dead end).
+  **building** the reverse command from tiles (or typing it). Accepts real variants (`sudo`, full paths, `chmod u=rwx,go=rx`).
+- **Fading tiles** (the training curve for the finale):
+  - c11–c13: the tray holds only the right tiles.
+  - c14–c16: right tiles plus decoys (`644` beside `755`, `-STOP` beside `-CONT`, a wrong path).
+  - c17–c19: the tray is the player's whole codex (every token learned so far); a "📜 history" button shows the
+    original sabotage line, so the player reasons out the inverse.
+  - Any level: two wrong runs drop to the easier tray (never a dead end).
+- **Mob drops.** A room's key tiles (the number, the flag, the path; not common verbs) are carried by its mobs. Each mob
+  type has a matching tool, and the match teaches what the tool is for: cloaked mite = `ls` then `kill`; zombie = `ps`
+  to find its parent; permission gremlin = `chmod`; stopped helper = `kill -CONT`. Right tool: it drops its tile.
+  Wrong tool: it dies with no drop and respawns at the room edge after a few seconds. After two wrong-tool kills of
+  the same mob, Pip hands the tile over.
 - Each fixed room restores its chapter's accent and frees a friend from that chapter (CMOS, Sched, Systemd, Files…) who
   then fights beside the Colonel at the finale, like Chapter 3's turrets.
 - `rm` and `kill` lessons: one Reclaim room has a `kill -9` act that can't be reversed, so the player restarts the
@@ -142,9 +158,10 @@ Per the story spec §2, with these specifics:
   friends assist).
 - **Phase 2:** the arena frame cracks, HUD and skill bar glitch away, NullNux speaks to the **player by their profile
   name** ("You let him rest, <name>. Every time."). All inside the game frame.
-- **Phase 3:** raw root terminal, no hints. 4–5 steps drawn from the Reclaim inverses plus `ps -ef | grep nullnux`.
-  Adds spawn and scramble the command line if left alone; tap/click to shoot them; each drops one hint fragment
-  (`c h m _ _ 7 5 5`). Taunt: "Kill me." If the player types `kill -9 0`, the real behaviour plays: it signals the
+- **Phase 3:** raw root terminal, no hints: the tray is the full codex plus decoys, unsorted. 4–5 steps drawn from the
+  Reclaim inverses plus `ps -ef | grep nullnux`. Adds spawn and steal a placed tile off the line; shoot them with
+  `echo` (tap/click) to get it back; each also drops one hint fragment (`c h m _ _ 7 5 5`). Taunt: "Kill me." If the
+  player builds or types `kill -9 0`, the real behaviour plays: it signals the
   player's own process group, the Colonel staggers, Pip explains PID 0 can't be killed.
 - **The ending command: `systemctl suspend`** (my proposal, see §11). The Colonel chooses to rest on purpose. PID 0 goes
   back to being the idle task: harmless, needed, just idle. NullNux fades into the background loop; Lil Tux walks out.
@@ -187,6 +204,8 @@ optional friend room if pacing needs a breather.
 - grid shapes for c1–c9, broken overlays, art and palettes within §6
 - which tasks go in which rooms; exact in-game paths; every command and output verified against Fedora 44
 - `learnTest` regexes and accepted variants; hint wording
+- tile sizes and tray layout on a 390 px wide phone, decoy lists per room, mob-to-tool matchups per room, respawn
+  timing, touch-vs-desktop default detection; a test that the tile line equals the typed line for every `learnTest`
 - foe stats; mirror-Colonel tuning; add spawn rates
 - Pip's, NullNux's and Lil Tux's lines (tone: witty, kind, never babyish)
 - the final badge name
