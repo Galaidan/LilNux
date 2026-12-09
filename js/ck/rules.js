@@ -12,7 +12,7 @@
   const REWARDS = { clean: [15, 15], fight: [10, 20], boss: [50, 60], memory: [0, 5], region: [30, 100], puzzle: [10, 10] };
 
   function stats(state) {
-    const s = { slots: 2, cdMul: 1, heatMul: 1, moveMul: 1, dashCdMul: 1, sight: 1, hp: 0 };
+    const s = { slots: 2, cdMul: 1, heatMul: 1, moveMul: 1, dashCdMul: 1, sight: 1, hp: 0, lives: 0 };
     for (const id of state.modules) {
       const m = W().MODULES[id]; if (!m) continue;
       if (m.slots) s.slots += m.slots;
@@ -22,6 +22,7 @@
       if (m.dashCdMul) s.dashCdMul *= m.dashCdMul;
       if (m.sight) s.sight += m.sight;
       if (m.hp) s.hp += m.hp;
+      if (m.lives) s.lives += m.lives; // the UPS Battery: one more go per fight
     }
     return s;
   }
