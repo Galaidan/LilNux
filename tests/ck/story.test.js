@@ -71,3 +71,37 @@ test('rebreak never breaks the checkpoint room', () => {
   const s = midChapter(); s.node = 'f10'; s.checkpoint = { region: 'firmware', node: 'f9' };
   for (let seed = 1; seed <= 40; seed++) { const c = State.clone(s); const ev = Story.rest(c, rng(seed)); assert.notEqual(ev.type, 'rebreak', `seed ${seed}`); }
 });
+
+// ---- Chapter 2 ----
+require('../../js/ck/kernel-world.js');
+function inKernel() {
+  const s = midChapter(); s.story.liltuxMet = true; s.story.liltuxTaken = true; s.chapterDone = true; s.chapter = 1;
+  s.region = 'kernel'; s.node = 'k13'; s.checkpoint = { region: 'kernel', node: 'k7' };
+  s.cleared.kernel = ['k3', 'k5', 'k6', 'k12', 'k13']; return s;
+}
+test('after Lil Tux is taken, rest can re-break a kernel circuit but never the current room', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = inKernel(); s.node = 'k12'; const before = keep(s);
+    const ev = Story.rest(s, rng(seed)); seen.add(ev.type);
+    assert.ok(['rebreak', 'oddlog', 'flicker'].includes(ev.type), ev.type);
+    if (ev.type === 'rebreak') { assert.equal(ev.node, 'k6'); assert.ok(!s.cleared.kernel.includes('k6')); assert.ok(s.cleared.kernel.includes('k12')); }
+    assert.equal(keep(s), before);
+  }
+  assert.ok(seen.has('rebreak') && seen.has('oddlog'), [...seen].join());
+});
+test('chapter 2 odd logs fire once each', () => {
+  const s = inKernel(); s.cleared.kernel = []; const got = [];
+  for (let seed = 1; seed <= 80; seed++) { const ev = Story.rest(s, rng(seed)); if (ev.type === 'oddlog') got.push(ev.line); }
+  assert.deepEqual(got.slice().sort(), Story.ODD_LOGS_CH2.slice().sort());
+  assert.ok(Story.ODD_LOGS_CH2.length >= 3 && Story.ODD_LOGS_CH2.every((l) => /swapper\/0/.test(l)));
+});
+test('clue3 is set by tagging the colonel-owned process', () => {
+  const s = inKernel();
+  assert.equal(Story.procClue(s, { room: 'k15', ef: false }), null, 'plain ps only shows your own processes');
+  assert.equal(Story.procClue(s, { room: 'k14', ef: true }), null, 'only in /proc');
+  const r = Story.procClue(s, { room: 'k15', ef: true });
+  assert.match(r.line, /colonel.*kworker\/nullnux/); assert.equal(s.story.clue3, true);
+  assert.equal(Story.procClue(s, { room: 'k15', ef: true }), null, 'once');
+  assert.equal(State.load(JSON.parse(JSON.stringify(s))).story.clue3, true, 'saved');
+});

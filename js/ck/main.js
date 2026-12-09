@@ -244,7 +244,7 @@
         if (ev.type === 'lock') sound('pop');
         if (ev.type === 'lock-none' && Date.now() - (firsts.lockNone || 0) > 4000) { firsts.lockNone = Date.now(); ui.toast('◎ Nothing in view to lock onto. Face a creature first (cloaked ones need <code>ls</code>).'); }
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
-        if (ev.type === 'ps') sound('pop');
+        if (ev.type === 'ps') { sound('pop'); procClue(); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
         if (ev.type === 'orphan' && !firsts.orphan) { firsts.orphan = true; ui.toast('🧬 Orphaned! Their parent is gone, so PID 1 adopts them. Here comes Pip.'); }
@@ -516,6 +516,17 @@
         if (ev.type === 'rebreak') await say('pip', [`Huh. The ${region.nodes[ev.node].label} circuit is broken again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
+      }
+      // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
+      function procClue() {
+        const ef = state.upgrades.includes('ps-ef'); const c = S.procClue(state, { room: roomId, ef });
+        if (c) {
+          save();
+          busy(async () => {
+            ui.toast(`✦ <code>ps -ef</code> lists one process you didn’t expect:<br><code>${c.line}</code>`);
+            await say('pip', ['Owner: colonel? That’s you. You don’t own any kernel workers… do you?', 'Probably a display bug. /proc does weird things. Probably.']);
+          });
+        } else if (roomId === 'k15' && !ef && !state.story.clue3 && !firsts.procHint) { firsts.procHint = true; ui.toast('🧬 Plain <code>ps</code> only lists your own processes. <code>ps -ef</code> would show every process in /proc.'); }
       }
       async function breakReminder() {
         const who = state.story.liltuxMet && !state.story.liltuxTaken ? 'liltux' : 'pip';
