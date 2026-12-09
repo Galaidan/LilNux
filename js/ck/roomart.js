@@ -31,14 +31,15 @@
   const isVoid = (room, tx, ty) => tileAt(room, tx, ty) === '~';
   const WALK = { '.': 1, ',': 1, P: 1, m: 1, '%': 1, w: 1, G: 1, K: 1, '>': 1 };
   // Every legend character paint() understands (rooms.js has the meanings).
-  const TILES = '#.,DPmo~&%HT=_!tcp*sb>wGKRMVQUZLCYJNifzyX';
+  const TILES = '#.,DPmo~&%HT=_!tcp*sb>wGKRMVQUZLCYJNifzyXIOBWuqhrlkS';
   // What paint() draws for each room tile: side doors are bridge ends, a retracted bridge is void,
   // props (terminal, NPC spot, pedestal, crystal, sign, switch, block, gate) stand on plain plaza.
   function artView(room) {
     const tiles = room.tiles.map((row, ty) => row.map((c) => {
       if (c === 'D' && ty > 0) return '=';
       if (c === '_') return '~';
-      if ('tcp*s!b>ifzyX'.includes(c)) return '.'; // props and Chapter 2 spawns stand on plain floor
+      if ('tcp*s!b>ifzyXuqhrlkS'.includes(c)) return '.'; // props and Chapter 2-3 spawns stand on plain floor
+      if (c === 'I') return '~'; // Chapter 3 track beds sit below the platforms; the station painter lays rails in them
       return c;
     }));
     return { cols: room.cols, rows: room.rows, w: room.w, h: room.h, tiles, landmarks: room.landmarks || [] };
