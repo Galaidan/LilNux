@@ -18,10 +18,15 @@
   const norm = (x, y) => { const l = Math.hypot(x, y); return l > 1e-9 ? { x: x / l, y: y / l } : { x: 0, y: 1 }; };
   const def = (kind) => (CK.World && CK.World.CREATURES && CK.World.CREATURES[kind]) || { hp: 30, cloaked: true };
 
+  // Later chapters add their creatures here: register(kind, { make(e, sp, ctx, def), update(e, dt, ctx) }).
+  const REG = {};
+  function register(kind, impl) { REG[kind] = impl; }
+
   function make(kind, sp, index, ctx) {
     const d = def(kind); const rng = ctx.rng;
     const e = { id: 'e' + index, kind, x: sp.x, y: sp.y, hp: d.hp, maxHp: d.hp, cloaked: !!d.cloaked, boss: !!d.boss,
       phases: d.phases || 1, phase: 0, revealedUntil: 0, stunUntil: 0, dead: false, flash: 0, speedMul: 1, state: 'idle' };
+    if (REG[kind]) return REG[kind].make(e, sp, ctx, d);
     if (kind === 'glitchMite') {
       const M = CK.Action.TUNING.MITE;
       return Object.assign(e, { r: M.r, state: 'drift', speed: M.speed * ctx.slow, heading: rng() * TAU,
@@ -167,8 +172,8 @@
     if (e.dead) return;
     e.flash = Math.max(0, e.flash - dt);
     if (ctx.time < e.stunUntil) return;
-    BEHAVIOUR[e.kind](e, dt, ctx);
+    (REG[e.kind] ? REG[e.kind].update : BEHAVIOUR[e.kind])(e, dt, ctx);
   }
 
-  CK.Foes = { TUNING, make, update };
+  CK.Foes = { TUNING, make, update, register, phaseCheck, sigkill, ring, aimedOrb };
 })(typeof window !== 'undefined' ? window : globalThis);
