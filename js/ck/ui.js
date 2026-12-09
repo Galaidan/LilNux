@@ -419,6 +419,67 @@
     ui.closePip = function () { keepScroll(); const p = $('.ck-pip'); if (p) p.remove(); };
     ui.pipOpen = () => !!$('.ck-pip');
 
+    // ------------------------------------------------------------ the command line: type it, or tap tiles
+    // One terminal for lessons and code locks. Tiles only build a string; the caller pattern-matches it (never runs it).
+    // o = { prompt, tray: [tokens], answer?: [tokens] (Pip places one per two wrong runs), onRun(line) -> true when done }
+    const coarse = () => !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
+    function termHtml(label) {
+      return `<div class="ck-term"><div class="ck-term-out"></div><form class="ck-term-line"><span class="p"></span><span class="ck-built" aria-live="polite"></span><input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${esc(label || 'Type the command')}"></form></div>
+        <div class="ck-tilebar"><div class="ck-tray" role="group" aria-label="Command tiles"></div>
+        <div class="ck-tilectl"><button type="button" class="ck-btn" data-t="back" title="Take the last tile back" aria-label="Take the last tile back">⌫</button><button type="button" class="ck-btn ck-primary" data-t="run" title="Run the command">⏎ Run</button><button type="button" class="ck-btn ck-dim" data-t="mode"></button></div></div>`;
+    }
+    function mountTerm(box, o) {
+      const T = CK.Tiles; const st = h.getState();
+      const out = box.querySelector('.ck-term-out'); const input = box.querySelector('input'); const p = box.querySelector('.p');
+      const built = box.querySelector('.ck-built'); const tray = box.querySelector('.ck-tray'); const modeBtn = box.querySelector('[data-t="mode"]');
+      let mode = T.mode(st && st.typeMode, coarse()); let placed = []; let wrong = 0; let done = false;
+      const prompt = () => (typeof o.prompt === 'function' ? o.prompt() : o.prompt);
+      p.textContent = prompt();
+      tray.innerHTML = (o.tray || []).map((t, i) => `<button type="button" class="ck-tile" data-i="${i}">${esc(t)}</button>`).join('');
+      function paint() {
+        box.classList.toggle('ck-tilemode', mode === 'tiles');
+        built.innerHTML = placed.map((t, i) => `<button type="button" class="ck-tile on" data-k="${i}" title="Take this tile back">${esc(t)}</button>`).join('') + (mode === 'tiles' ? '<span class="ck-caret"></span>' : '');
+        tray.querySelectorAll('.ck-tile').forEach((b) => { b.disabled = placed.includes(o.tray[+b.dataset.i]); });
+        modeBtn.textContent = mode === 'tiles' ? '⌨ Keyboard' : '🧩 Tiles'; modeBtn.title = mode === 'tiles' ? 'Type it instead' : 'Tap tiles instead';
+        input.readOnly = mode === 'tiles'; input.tabIndex = mode === 'tiles' ? -1 : 0;
+      }
+      function say(cls, html) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; out.appendChild(d); out.scrollTop = out.scrollHeight; }
+      function run() {
+        if (done) return;
+        const v = (mode === 'tiles' ? T.join(placed) : input.value).trim(); input.value = '';
+        const was = placed.slice(); placed = []; paint();
+        if (!v) return;
+        record('you', 'You', `<code>${esc(v)}</code>`);
+        const line = document.createElement('div'); line.className = 'cmd'; line.textContent = prompt() + v; out.appendChild(line);
+        const r = o.onRun(v, say);
+        if (r) { done = true; box.querySelectorAll('.ck-tilebar button').forEach((b) => { b.disabled = true; }); return; }
+        wrong++;
+        if (o.answer && wrong % 2 === 0) {
+          placed = T.hintStep(o.answer, was.length ? was : T.split(v)); say('ck-dim', `<b>Pip:</b> I put ${placed.length === 1 ? 'the first tile' : 'the right start'} in for you. Finish it.`);
+          if (mode === 'keys') { input.value = T.join(placed) + ' '; placed = []; }
+          paint();
+        }
+        out.scrollTop = out.scrollHeight;
+      }
+      box.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+      box.querySelector('.ck-tilebar').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b || b.disabled || done) return;
+        if (b.dataset.i !== undefined) { placed.push(o.tray[+b.dataset.i]); paint(); }
+        else if (b.dataset.t === 'back') { placed.pop(); paint(); }
+        else if (b.dataset.t === 'run') run();
+        else if (b.dataset.t === 'mode') {
+          mode = mode === 'tiles' ? 'keys' : 'tiles'; if (h.onTypeMode) h.onTypeMode(mode);
+          if (mode === 'keys') { input.value = T.join(placed) + (placed.length ? ' ' : ''); placed = []; setTimeout(() => input.focus(), 30); }
+          else { placed = T.split(input.value).filter((t) => o.tray.includes(t)); input.value = ''; input.blur(); }
+          paint();
+        }
+      });
+      built.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || done) return; placed.splice(+b.dataset.k, 1); paint(); });
+      paint();
+      if (mode === 'keys') setTimeout(() => input.focus(), 50);
+      return { say };
+    }
+
     // ------------------------------------------------------------ learning terminal
     ui.learn = function (skillId, spec) {
       return new Promise((resolve) => {
@@ -430,34 +491,56 @@
           <div class="ck-kicker">New skill from ${esc(teacher.name)}</div>
           <h2><span>${s.icon}</span> ${esc(s.name)} <code>${esc(s.cmd)}</code></h2>
           <p>${code(s.real)}</p>
-          <p class="ck-try">Type a real <code>${esc(s.cmd)}</code> command — for example <code>${esc(s.example)}</code> — and press Enter.</p>
-          <div class="ck-term"><div class="ck-term-out"></div><form class="ck-term-line"><span class="p"></span><input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Type the command"></form></div>
+          <p class="ck-try">Type or tap a real <code>${esc(s.cmd)}</code> command — for example <code>${esc(s.example)}</code> — and run it.</p>
+          ${termHtml('Type the command')}
         </div>`;
         $('.ck-layer').appendChild(box);
-        const out = box.querySelector('.ck-term-out'); const input = box.querySelector('input'); const p = box.querySelector('.p');
-        p.textContent = shell.prompt();
-        let done = false;
-        box.querySelector('form').addEventListener('submit', (e) => {
-          e.preventDefault(); if (done) return;
-          const v = input.value; input.value = '';
-          if (v.trim()) record('you', 'You', `<code>${esc(v)}</code>`);
-          const line = document.createElement('div'); line.className = 'cmd'; line.textContent = shell.prompt() + v; out.appendChild(line);
-          const res = s.term ? s.term(v.trim()) : shell.run(v);
-          if (res.pending) shell.cancel();
-          const o = document.createElement('div'); o.innerHTML = res.html || ''; out.appendChild(o);
-          p.textContent = shell.prompt();
-          if (s.learnTest.test(v.trim()) && res.ok !== false) {
-            done = true; h.onLearned(skillId);
-            const equipped = h.getState().equipped.includes(skillId);
-            const ok = document.createElement('div'); ok.className = 'ck-learned';
-            ok.innerHTML = spec ? esc(spec.done) : `✅ Skill learned: <code>${esc(s.cmd)}</code> — ${equipped ? 'it’s in your tool slots and codex.' : 'it’s in your codex.'}`; out.appendChild(ok);
-            setTimeout(() => { box.remove(); resolve(); }, 1100);
-          } else if (v.trim()) {
-            const hint = document.createElement('div'); hint.className = 'ck-dim'; hint.innerHTML = `Not quite — try <code>${esc(s.example)}</code>`; out.appendChild(hint);
-          }
-          out.scrollTop = out.scrollHeight;
+        const tray = s.tiles || CK.Tiles.tray({ answer: s.example, decoys: 2, seed: s.cmd.length * 31 + s.example.length });
+        mountTerm(box, {
+          prompt: () => shell.prompt(), tray, answer: CK.Tiles.split(s.example),
+          onRun(v, say) {
+            const res = s.term ? s.term(v) : shell.run(v);
+            if (res.pending) shell.cancel();
+            say('', res.html || '');
+            box.querySelector('.p').textContent = shell.prompt();
+            if (s.learnTest.test(v) && res.ok !== false) {
+              h.onLearned(skillId);
+              const equipped = h.getState().equipped.includes(skillId);
+              say('ck-learned', spec ? esc(spec.done) : `✅ Skill learned: <code>${esc(s.cmd)}</code> — ${equipped ? 'it’s in your tool slots and codex.' : 'it’s in your codex.'}`);
+              setTimeout(() => { box.remove(); resolve(); }, 1100);
+              return true;
+            }
+            say('ck-dim', `Not quite — try <code>${esc(s.example)}</code>`);
+            return false;
+          },
         });
-        setTimeout(() => input.focus(), 50);
+      });
+    };
+
+    // ------------------------------------------------------------ a code lock / any tile command (Chapters 1-6)
+    // spec = { kicker, title, text, acc, prompt?, tray, test: RegExp | fn, answer?: [tokens], run?: (line) => { ok, html }, done }
+    ui.tiles = function (spec) {
+      return new Promise((resolve) => {
+        const box = document.createElement('div');
+        box.className = 'ck-modal ck-learn ck-lock'; if (spec.acc) box.style.setProperty('--acc', spec.acc);
+        box.innerHTML = `<div class="ck-card">
+          ${spec.kicker ? `<div class="ck-kicker">${esc(spec.kicker)}</div>` : ''}<h2>${esc(spec.title || '')}</h2>
+          ${spec.text ? `<p>${code(spec.text)}</p>` : ''}${spec.note ? `<p class="ck-note">${spec.note}</p>` : ''}${termHtml('Type the command')}</div>`;
+        $('.ck-layer').appendChild(box);
+        const check = typeof spec.test === 'function' ? spec.test : (v) => spec.test.test(v);
+        mountTerm(box, {
+          prompt: spec.prompt || new root.LilShell(h.user || 'colonel').prompt(), tray: spec.tray || [], answer: spec.answer,
+          onRun(v, say) {
+            const res = spec.run ? spec.run(v) : null; if (res && res.html) say('', res.html);
+            if (check(v) && (!res || res.ok !== false)) {
+              say('ck-learned', spec.done || '✅ Done.');
+              setTimeout(() => { box.remove(); resolve({ line: v, ok: true }); }, 1100);
+              return true;
+            }
+            say('ck-dim', spec.wrong || 'Not quite. Look at the tiles again.');
+            return false;
+          },
+        });
       });
     };
 
