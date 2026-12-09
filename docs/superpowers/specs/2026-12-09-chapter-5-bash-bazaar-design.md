@@ -42,7 +42,10 @@ explaining it.
 - Pip explaining the twist. He notices and shrugs, as every chapter.
 - Losing or corrupting a live save; any change to the save key.
 - Chapter 4 with a new tint: the Bazaar has square-cut streets, not blobs, platforms or rings.
-- Anything that touches the real computer.
+- Anything that touches the real computer. **Hard rule from the user (2026-12-09): every command in the game is a
+  simulation; no code may do anything with real-world consequences.** The pipe engine only transforms in-memory arrays of
+  strings from the game's own data: no file system, network, `eval`, `new Function`, clipboard or process access. A unit
+  test scans the Chapter 5 files for those APIs.
 
 ## 4. Approaches considered (signature mechanic)
 

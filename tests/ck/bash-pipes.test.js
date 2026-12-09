@@ -82,3 +82,13 @@ test('every stall in every job is a command the engine knows, and each job is so
     assert.equal(P.deliver(live, ref, !!ref.out).solved, true, id);
   }
 });
+
+test('hard rule: the Bazaar only simulates. No Chapter 5 file reaches the real machine, network or code evaluation', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  for (const f of ['bash-world', 'bash-pipes', 'bash-rooms', 'bash-art', 'bash-foes']) {
+    const p = path.resolve(__dirname, `../../js/ck/${f}.js`); if (!fs.existsSync(p)) continue;
+    const src = fs.readFileSync(p, 'utf8');
+    for (const bad of [/\brequire\s*\(/, /\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /\beval\s*\(/, /new\s+Function/, /localStorage/, /indexedDB/, /navigator\./, /child_process/, /\bimport\s*\(/, /window\.open/, /document\.cookie/])
+      assert.doesNotMatch(src, bad, `${f}.js uses ${bad}`);
+  }
+});
