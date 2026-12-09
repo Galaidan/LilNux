@@ -25,6 +25,12 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: Ch1-5 polish pass** (cache **`lilnux-v31`**, on top of the Bazaar locks). One commit each: the flaky
+  ck-collisions "door crossing" test now allows 2 px per 60 Hz step a late frame really ran (it was a test bug: the frame after
+  a room repaint runs 3 steps; still catches a snap); a 14-tile lock tray fits a 667x375 phone; tile mode can tap a token twice
+  when the answer uses it twice (`|` in a pipeline) and keeps Pip's hinted key across a keyboard/tiles switch; echo-creature
+  hints say "finish it with an echo bolt"; Timer Yard (s5) adds a crash loop. Left for Jer's call: Spinlock fire rate in k7
+  (16 orbs/s), Pip's hint filling keys the player never earned, a close button on code locks (needs main.js re-entry).
 - **2026-12-09: Bazaar code locks** (branch `claude/project-thread-2zlt7l`, cache **`lilnux-v30`**). Every Ch5 problem room
   (b3, b6, b10, b12, b17) has a code lock; b12's `yes` tile drops only when its writer dies of SIGPIPE (kill the reader).
   New creature: Background Job (`bgJob`, letter `+`), faded and untouchable while backgrounded. Ch5 exit/save fields
