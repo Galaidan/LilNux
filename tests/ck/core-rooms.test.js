@@ -52,3 +52,8 @@ test('a Reclaim room is its twin: same landmarks, more corruption', () => {
     assert.ok(rot(build(id)) > rot(build(tw)), `${id} more corrupt than ${tw}`);
   }
 });
+
+test('Home Again (the exit) has no corruption: it comes after the end', () => {
+  const g = CK.CoreRooms.build(CK.Rules.region('core'), 'c21');
+  assert.equal(g.join('').replace(/[^%&]/g, ''), '');
+});
