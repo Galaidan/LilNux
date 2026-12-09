@@ -1,6 +1,6 @@
 # Colonel Kernel: Chapter 6, The NullNux Paradox (the final chapter)
 
-Status: draft for the user's approval · 2026-12-09 · extends the Colonel Kernel specs, most directly
+Status: approved by the user ("engage") · 2026-12-09 · extends the Colonel Kernel specs, most directly
 `2026-11-22-colonel-kernel-story-nullnux-design.md` (story) and `2026-12-08-chapters-2-4-design.md` (chapter pattern).
 Where this disagrees with them, this wins. Chapter 5's spec (`2026-12-09-chapter-5-bash-bazaar-design.md`, Bash Bazaar
 thread) sets up the cliffhanger this chapter opens on.
@@ -163,7 +163,7 @@ Per the story spec §2, with these specifics:
   `echo` (tap/click) to get it back; each also drops one hint fragment (`c h m _ _ 7 5 5`). Taunt: "Kill me." If the
   player builds or types `kill -9 0`, the real behaviour plays: it signals the
   player's own process group, the Colonel staggers, Pip explains PID 0 can't be killed.
-- **The ending command: `systemctl suspend`** (my proposal, see §11). The Colonel chooses to rest on purpose. PID 0 goes
+- **The ending command: `systemctl suspend`** (see §11). The Colonel chooses to rest on purpose. PID 0 goes
   back to being the idle task: harmless, needed, just idle. NullNux fades into the background loop; Lil Tux walks out.
   This closes the game's rest theme: rest was never the enemy.
 - Kernel Panic (story spec) is not a phase; at most a Pip line.
@@ -194,10 +194,10 @@ Per the story spec §2, with these specifics:
 No hidden caches and no new modules: it's the last chapter, and bits have nothing left to buy. Builder may add one
 optional friend room if pacing needs a breather.
 
-## 11. Open for the user before the plan
+## 11. The final command
 
-1. **The final command.** Proposed: `systemctl suspend` (rest on purpose, ties the whole game together). Alternative:
-   `fg` (bring the Colonel back to the foreground; accurate for shell jobs but a stretch for a kernel). I'd pick suspend.
+`systemctl suspend` (proposed in the approved doc; the user approved without changing it). Rejected: `fg` (accurate
+for shell jobs but a stretch for a kernel).
 
 ## 12. Left to the builder
 
