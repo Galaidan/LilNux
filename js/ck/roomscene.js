@@ -19,7 +19,8 @@
     const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const Art = CK.RoomArt; const A = Art.ART;
     let zone = o.zone; let glow = !!o.glow; // Firmware area look and the secret-cache glow
-    let art = Art.paint(room, { accent, seed: o.seed || 7, zone, glow }); // plaza, cliffs, walls, creep (static) + props/cores/leds
+    let theme = o.theme || null; // a chapter's own look ('kernel' for Chapter 2)
+    let art = Art.paint(room, { accent, seed: o.seed || 7, zone, glow, theme }); // plaza, cliffs, walls, creep (static) + props/cores/leds
     // power: a room whose job is done is on; broken ones are dim. powerK crossfades 0 (off) to 1 (on). regionPower lights the floor motif.
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
@@ -588,8 +589,9 @@
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
         room = v.room; accent = v.accent || accent; dark = !!v.dark; glitched = !!v.glitched; npcs = v.npcs || [];
+        if ((v.theme || null) !== theme) { theme = v.theme || null; if (deep) { const sz = { w: deep.w, h: deep.h }; deep = null; scene.resize(sz); } }
         zone = v.zone; glow = !!v.glow; powerTarget = v.powered === false ? 0 : 1; powerK = powerTarget; regionPower = !!v.regionPower; goalSide = v.goalSide || null;
-        art = Art.paint(room, { accent, seed: v.seed || 7, zone, glow });
+        art = Art.paint(room, { accent, seed: v.seed || 7, zone, glow, theme });
         scene.setSim(v.sim); litT = 0; latch = null; near = null; touched = new Set();
         if (o.onNear) o.onNear(null);
         slideT = slide && !reduced() ? SLIDE : 0; slideDir = slide || null;
@@ -640,7 +642,7 @@
       get fx() { return fx; },
       resize(view) {
         if (!view || (deep && deep.w === view.w && deep.h === view.h)) return;
-        deep = Object.assign(Art.deep(view.w, view.h, 3, Art.depthMargin(room.w, room.h)), { w: view.w, h: view.h }); vig = Art.vignette(view.w, view.h); seedMotes(view.w, view.h);
+        deep = Object.assign(Art.deep(view.w, view.h, 3, Art.depthMargin(room.w, room.h), theme), { w: view.w, h: view.h }); vig = Art.vignette(view.w, view.h); seedMotes(view.w, view.h);
       },
     };
     return scene;
