@@ -13,6 +13,8 @@
     chapter: ['ck-ch1', '🎖️', 'Chapter 1: Boot Sequence'],
     kernel: ['ck-r3', '🧬', 'Process Tamer'],
     chapter2: ['ck-ch2', '🧬', 'Chapter 2: The Kernel Core'],
+    systemd: ['ck-r4', '🚦', 'Station Master'],
+    chapter3: ['ck-ch3', '🚦', 'Chapter 3: systemd Station'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -327,22 +329,37 @@
       async function exit() {
         const next = state.region === 'firmware' ? 'grub' : state.region === 'grub' && state.story.liltuxTaken ? 'kernel' : null;
         if (next) { R.enterRegion(state, next); save(); enterRoom(state.node, null); await intro(); return; }
-        if (state.region === 'kernel') await chapterEnd(2);
+        const ch = reg().chapter;
+        if (ch >= 2) {
+          await chapterEnd(ch);
+          const after = W.REGIONS.find((r) => r.chapter === ch + 1); // the next chapter's region, if it's built yet
+          if (after) { R.enterRegion(state, after.id); save(); enterRoom(state.node, null); await intro(); }
+        }
       }
       // The end of a chapter: the badge and the cliffhanger the first time; after that the gate says what's next.
+      const CHAPTER_END = {
+        2: { badge: 'chapter2', banner: ['Chapter 2 Complete', 'The Kernel Core runs again'],
+          lines: ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
+            'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
+            'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.'] },
+        3: { badge: 'chapter3', banner: ['Chapter 3 Complete', 'The root filesystem is mounted'],
+          lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
+            'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
+            'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.',
+            'The Forest is still growing. Chapter 4 is coming. Until then, try `systemctl status` and `journalctl -xe` in the real Terminal.'],
+          later: 'Filesystem Forest is still growing past this gate. Chapter 4 is coming, Colonel.' },
+      };
       async function chapterEnd(n) {
         const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
-        if (!first) { await say('pip', ['systemd Station is still booting up on the other side. Chapter 3 is coming, Colonel. Go explore while we wait.']); return; }
-        h.giveBadge(...BADGES.chapter2); sound('win');
-        await ui.banner('Chapter 2 Complete', 'The Kernel Core runs again', 3200);
-        await say('pip', ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
-          'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
-          'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.',
-          'systemd Station is still booting. Chapter 3 is coming. Until then, try `ps -ef` and `cat /proc/interrupts` in the real Terminal.']);
+        const e = CHAPTER_END[n]; if (!e) return;
+        if (!first) { if (e.later) await say('pip', [e.later]); return; }
+        h.giveBadge(...BADGES[e.badge]); sound('win');
+        await ui.banner(e.banner[0], e.banner[1], 3200);
+        await say('pip', e.lines);
       }
       async function intro() {
         const region = reg();
-        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : 'Region 2');
+        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter === 3 ? 'Chapter 3 · systemd Station' : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
         state.seenIntro = true; save();
