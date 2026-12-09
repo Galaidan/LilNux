@@ -259,7 +259,7 @@
         } else if (ref.junk) {
           files = FP().makeJunk(ref);
           if (cleared) files.items.forEach((j) => { if (j.keep) j.moved = true; else j.gone = true; });
-          junkProps();
+          junkProps(); room.props.filter((p) => p.kind === 'junk' && (p.item.gone || p.item.moved)).forEach((p) => room.clearTile(p.tx, p.ty)); // nothing drawn = nothing solid
         } else if (ref.gates) {
           files = { gates: FP().makeGates(ref) };
           if (cleared) files.gates.forEach((g) => { g.open = true; });
@@ -304,8 +304,9 @@
         if (r.lost) { // the safety lesson: rm has no undo, so down here Pip puts the room back
           await say('pip', ['Colonel. That was Lil Tux’s postcard. `rm` has no undo: no Trash, no “are you sure?”. On a real machine it’s gone for good.',
             'Down here I can put this room back the way it was. Real Linux can’t. Look first with `ls`, and `rm -i` asks before each file.']);
-          files = FP().makeJunk(node.ref); junkProps(); return;
+          enterRoom(roomId, entrySide); return; // a fresh room: every block back, solid again
         }
+        if (r.ok && (j.gone || j.moved)) room.clearTile(p.tx, p.ty); // gone from the ground: walk where it stood
         if (r.ok && FP().junkSolved(files)) fsSolved('🪵 The dead wood is cleared, and the postcard is safe in ~/Pictures.');
       }
       async function scriptGate(g) {
