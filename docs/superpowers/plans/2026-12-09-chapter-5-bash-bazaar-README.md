@@ -86,6 +86,35 @@ Units: `node --test tests/ck/` (bash-pipes, bash-world, bash-rooms, bash-art, ba
 rules, story, state, pixel, wiring). E2e in `ck-adventure.e2e.js`: the Forest exit hand-off, a v26 save at d19,
 the three teachers, each belt, the notice board, the boss, the UPS, and a full b0 → b19 playthrough.
 
+## Final review
+
+One fresh reviewer read the whole branch: no Critical findings, three Important. I re-graded three of its
+Minors to Important, because this game exists to teach correct Linux. All six were fixed with a test that failed
+first (units 395 → 400, all green).
+
+1. **Redirect order.** `> F` ran after the stall in front of it, so `sudo tee /etc/motd` + `> /etc/motd` showed
+   the file written next to the shell's Permission denied. Now the command in front of a redirect never starts,
+   and the crates stop at it, like bash.
+2. **The sudo lesson** accepted `sudo rm -r -f /`, `--no-preserve-root`, and the fork bomb. It now refuses any
+   recursive `rm` of `/`, `/*` or `~` in any flag form, anything with `--no-preserve-root`, and anything containing
+   `:|:` (with a "never run that one" line that doesn't echo it).
+3. **Limit consoles** showed copyable commands that would cap a real Fedora desktop at 64 tasks, persistently.
+   They now use 4096, and the systemd one has `--runtime`.
+4. **`grep -n`** in the lesson numbered repeated lines wrong (`1:tux` three times). Fixed.
+5. **Bazaar wake lines** assumed the player had seen the Forest silhouette or an earlier visor flicker. They now
+   stand alone (moved into the region data as `wake`).
+6. **Facts**: Root's line now says the redirect fails "before the command in front of it even started" (cat does
+   run); the outro says `ps aux` shows STAT T, not plain `ps`.
+
+Rulings on the rest: chips may repeat across stalls (the spec said once per belt; answers stay unique and the
+repeat teaches nothing wrong). Declined-to-judge items, kept as they are: JS vs GNU `sort` collation on `#` lines
+(the belts never depend on it), fork bits forking up to their cap of 8 after the limits are set (the cap is the
+limit), 60 heat per console `sudo` (tuning, a playtest question).
+
+Deferred minor: leaving the Adventure mid belt run still scores and saves after exit. Harmless.
+
+Suites after the fixes: see HANDOFF. `ck-collisions` walks every Bazaar room cleared and uncleared.
+
 ## Known gaps
 
 - The Night Market (b16) is dark like the Forest Edge: the lanterns are drawn but don't light it.
