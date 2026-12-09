@@ -5,7 +5,7 @@
   const CK = (root.CK = root.CK || {});
 
   const TUNING = {
-    MOVE: 110, PLAYER_R: 7, WALL_R: 6, IFRAMES_HURT: 1.4, ATTACK_MOVE_MUL: 0.4, // after a hit the Colonel blinks, untouchable, for 1.4 s
+    MOVE: 110, PLAYER_R: 7, WALL_R: 6, IFRAMES_HURT: 1.4, UPS_REVIVE: 0.4, UPS_IFRAMES: 2, ATTACK_MOVE_MUL: 0.4, // after a hit the Colonel blinks, untouchable, for 1.4 s
     // PLAYER_R is how close a hit has to land; WALL_R is the half-width of the box that stops at walls (feet 8 px + 2 each side)
     // a dash recharges in about a second (kids 0.75 s); a press up to DASH_BUFFER before it's ready isn't dropped
     DASH_DIST: 70, DASH_TIME: 0.15, DASH_CD: 1, DASH_CD_KID: 0.75, DASH_BUFFER: 0.12, DASH_GRACE: 0.12, // after a dash, its energy shield lingers this long
@@ -102,9 +102,12 @@
       if (P.shieldT > 0) { ev('shield-block', x, y); return false; } // the dash shield takes it: no damage, not a hit
       P.stability = Math.max(0, P.stability - dmg); P.hitsTaken++; P.iframes = T.IFRAMES_HURT;
       ev('hurt', x, y);
-      if (P.stability <= 0) { s.outcome = 'lose'; ev('lose'); }
+      if (P.stability <= 0 && s.lives > 0) { s.lives--; P.stability = Math.round(P.maxStability * T.UPS_REVIVE); P.iframes = T.UPS_IFRAMES; ev('ups', x, y); } // the UPS Battery takes over
+      else if (P.stability <= 0) { s.outcome = 'lose'; ev('lose'); }
       return true;
     }
+    s.lives = (opts.mods && opts.mods.lives) || 0; // the UPS Battery, once per fight (a fight is one sim)
+    s.heat = (n) => addHeat(n); // Chapter 5: sudo at a limit console mid-fight warms the Colonel
     function addHeat(n) {
       P.heat = Math.min(100, P.heat + n * mods.heatMul);
       if (P.heat >= 100) { P.overheatUntil = s.time + T.OVERHEAT_LOCK; ev('overheat'); }
