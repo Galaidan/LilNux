@@ -19,6 +19,10 @@ A Stop hook (`.claude/settings.json`) runs the unit tests when you finish and se
 
 ## Rules
 
+- **Hard rule: everything is a simulation.** Every Linux command in the game is pretend. No game code may run what
+  the player types, reach the network (the service worker's same-origin cache is the one exception), or touch the
+  device, its files, or the browser outside the game window. Typed text is always escaped before it is shown.
+  Set at the start of the build (`docs/HANDOFF.md` "Hard rules"); `tests/ck/sandbox.test.js` guards it.
 - New shipped files go in `index.html`, in `tests/e2e/ck-harness.html` if tests need them, and in `FILES` in `sw.js`.
 - Bump `VERSION` in `sw.js` whenever a shipped file changes, and update the number in `tests/ck/wiring.test.js`.
 - Saves use the `localStorage` key `lilnux.save.v1`. Never rename it: players would lose their progress.
