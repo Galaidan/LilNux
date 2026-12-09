@@ -341,3 +341,16 @@ body.ck-open { overflow: hidden; }
 
 .ck-sign.off { display: none; }
 .ck-sign.blocked { visibility: hidden; transition: none; }
+
+/* ---- Chapter 6: Swap Space (playing as NullNux) and the finale's fourth-wall glitch ---- */
+#ck-root.ck-nn .ck-hud { --ck-acc: #ff2a3d; }
+#ck-root.ck-nn .ck-pipbtn .ck-orb { filter: grayscale(1) brightness(0.6); }
+#ck-root.ck-nn .ck-pipbtn span:last-child::after { content: ' (no signal)'; font-size: 0.75em; opacity: 0.7; }
+#ck-root.ck-nn .ck-pix { filter: saturate(0.75) hue-rotate(-12deg); }
+#ck-root.ck-glitch .ck-hud, #ck-root.ck-glitch .ck-act { animation: ck-glitch 0.35s steps(2) infinite; }
+#ck-root.ck-glitch .ck-act { opacity: 0.25; }
+#ck-root.ck-glitch .ck-pix { filter: contrast(1.25) saturate(1.4) hue-rotate(-25deg); }
+@keyframes ck-glitch { 0% { transform: translate(0, 0); clip-path: inset(0 0 0 0); } 50% { transform: translate(3px, -1px); clip-path: inset(10% 0 35% 0); } 100% { transform: translate(-2px, 1px); clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { #ck-root.ck-glitch .ck-hud, #ck-root.ck-glitch .ck-act { animation: none; } }
+.ck-lock .ck-back { margin-top: 8px; min-height: 44px; }
+.ck-scramble { letter-spacing: 1px; color: #ff8a9a; }

@@ -25,6 +25,11 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: Chapter 6, The NullNux Paradox, the final chapter** (branch `claude/project-thread-82qs3c`, cache
+  **`lilnux-v32`**, PR #2; merges after the Ch1-5 polish PR #7, v31). NullNux spawns from `}` (`+` is Chapter 5's Background Job). Region `core`, c0-c21: Swap Space (the player is NullNux, unaware), History Hall
+  (`history` reveal), Reclaim (code locks want each act's real inverse, newest first, fading tiles), NullNux boss with four
+  root terminals and Tile Thieves, `systemctl suspend` finale, Home Again ending. Story flags `nnActs`, `nnRevealed`,
+  `liltuxFreed`, `ended`. Notes: `docs/superpowers/plans/2026-12-09-chapter-6-nullnux-paradox-README.md`.
 - **2026-12-09: Bazaar code locks** (branch `claude/project-thread-2zlt7l`, cache **`lilnux-v30`**). Every Ch5 problem room
   (b3, b6, b10, b12, b17) has a code lock; b12's `yes` tile drops only when its writer dies of SIGPIPE (kill the reader).
   New creature: Background Job (`bgJob`, letter `+`), faded and untouchable while backgrounded. Ch5 exit/save fields
@@ -224,7 +229,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/tiles.js`, `drops.js` | command tiles (pure: split, decoys, trays, hints) and code drops/locks (lock table, matching way per creature, carriers, the Stray Pointer) |
 | `js/ck/ui.js` | HUD, action bar, boss bar, use prompt, rotate screen, Pip panel (Quests/Items/Map/Tasks; remembers tab, scroll and map view per player; the map is a CSS 3D schematic), dialogue, learning terminal, log |
 | `js/ck/main.js` | room-based chapter flow, pause menu, sounds, rest/wake, bridge to `game.js` (`CK.open` / `CK.close`) |
-| `js/ck/<chapter>-world.js`, `-rooms.js`, `-art.js`, `-foes.js` | one set per chapter after Chapter 1: `kernel-` (Ch2, plus `kernel-proc.js`), `station-` (Ch3, plus `station-units.js`), `fs-` (Ch4, plus `fs-files.js`: the cp/mv/rm/chmod puzzle rules), `bash-` (Ch5, plus `bash-pipes.js`: the simulated pipeline commands). Each adds its region, skills, creatures and characters to `CK.World`, its room shapes to `RoomGen`, its look to `RoomArt` by `region.theme`, its foes to `CK.Foes` |
+| `js/ck/<chapter>-world.js`, `-rooms.js`, `-art.js`, `-foes.js` | one set per chapter after Chapter 1: `kernel-` (Ch2, plus `kernel-proc.js`), `station-` (Ch3, plus `station-units.js`), `fs-` (Ch4, plus `fs-files.js`: the cp/mv/rm/chmod puzzle rules), `bash-` (Ch5, plus `bash-pipes.js`: the simulated pipeline commands), `core-` (Ch6, plus `core-history.js`: NullNux's acts, their inverses, `history` lines, root terminal steps). Each adds its region, skills, creatures and characters to `CK.World`, its room shapes to `RoomGen`, its look to `RoomArt` by `region.theme`, its foes to `CK.Foes` |
 
 Entry screens (outside `js/ck/`):
 
@@ -235,7 +240,7 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (`lilnux-v26` on `main`, `lilnux-v27` on the Chapter 5 branch; the wiring test asserts the number, so update it there too).
+change** (`lilnux-v32` with Chapter 6; the wiring test asserts the number, so update it there too).
 
 ## How we work (this PC)
 
@@ -315,6 +320,8 @@ Gotchas when writing e2e tests:
 - New audit test: `node tests/e2e/ck-collisions.e2e.js` (7 tests). Run it for every new room. Its layer-jump test is flaky
   headless (also on `main`); re-run once before chasing it.
 - Chapter 5 playtest questions: is building a pipeline stall by stall clear on a phone; is the Serpent's tail easy to find.
+- Chapter 6 playtest questions: in the build notes. Polish pass (after the game is finished): Chapter 5's rest log shows
+  history lines 1337-1339 together, which bash wouldn't after `history -d`; the fourth-wall scene replays after a reload mid-boss.
 
 ## Working with this user
 
