@@ -52,9 +52,12 @@
     h.cores.push({ x: f.wx + cx, y: f.wy + top + 4, r: 14, color: C.green, a: 0.5 });
     return h.done(f, l);
   }
-  function signboard(l, h) { // a unit signboard on two legs: a dark panel, cyan name bar, small status rows
+  function signboard(l, h) { // a unit signboard on a ticket-machine cabinet: a dark panel, cyan name bar, small status rows
     const f = h.frame(l, 18, 2); const { c, ox, top, fw, fh } = f;
-    h.box(c, ox + 3, top + 10, 2, fh + 8, C.bodyHi); h.box(c, ox + fw - 5, top + 10, 2, fh + 8, C.bodyHi);
+    const cabT = top + 12; const cabH = 18 + fh - 14; // the cabinet fills the footprint: what you bump into is what you see
+    h.box(c, ox + 1, cabT, fw - 2, cabH, C.body); h.box(c, ox + 1, cabT, fw - 2, 1, C.bodyHi); h.box(c, ox + 1, cabT, 1, cabH, C.bodyHi);
+    for (let y = cabT + 4; y < cabT + cabH - 6; y += 3) h.box(c, ox + 5, y, fw - 10, 1, C.bodyLo); // vents
+    for (let x = ox + 1; x < ox + fw - 1; x += 4) h.box(c, x, cabT + cabH - 3, 2, 2, C.safety); // safety stripe
     h.box(c, ox, top - 4, fw, 16, C.bodyLo); h.box(c, ox, top - 4, fw, 1, C.cyan); h.box(c, ox, top + 11, fw, 1, C.cyanLo);
     h.box(c, ox + 3, top - 1, fw - 10, 3, C.cyan);
     for (let r = 0; r < 2; r++) { h.box(c, ox + 3, top + 4 + r * 3, 10 + Math.floor(h.R() * (fw - 20)), 1, C.rivet); h.dot(c, ox + fw - 5, top + 4 + r * 3, r ? C.red : C.green); }

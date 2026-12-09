@@ -694,7 +694,7 @@
         const d = g.getImageData(0, 0, room.w, room.h).data; const out = [];
         for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
           const ch = room.tiles[ty][tx];
-          if (!room.solid(tx, ty) || '~_#D'.includes(ch)) continue;
+          if (!room.solid(tx, ty) || '~_#DI'.includes(ch)) continue;
           let drawn = 0; const cols = new Set();
           for (let y = ty * TILE; y < (ty + 1) * TILE; y++) for (let x = tx * TILE; x < (tx + 1) * TILE; x++) if (d[(y * room.w + x) * 4 + 3] >= 160) { drawn++; cols.add(x); }
           out.push({ tx, ty, c: ch, drawn, span: cols.size });

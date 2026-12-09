@@ -117,9 +117,10 @@
     if (node.kind === 'item') put(14, 4, 'p');
     if (node.kind === 'memory') put(node.friend ? 9 : 14, 4, '*');
     // unit lamps on one row, top of the chain on the left (props are read left to right); the fault box by the root
-    if (node.kind === 'circuit') { for (const x of [7, 14, 21]) { fill(x - 1, 2, x + 1, 4, '.'); set(x, 3, 'u'); } fill(23, 2, 25, 4, '.'); set(24, 3, 'q'); }
-    if (node.kind === 'boss') { for (const x of [7, 14, 21]) set(x, 2, 'u'); set(14, 6, LETTER[node.ref.creature]); }
-    if (node.kind === 'problem' && node.ref.turret) put(14, 2, 'u');
+    // lamps stand low enough that their hoods clear the HUD chips over the top of the screen
+    if (node.kind === 'circuit') { for (const x of [7, 14, 21]) { fill(x - 1, 4, x + 1, 6, '.'); set(x, 5, 'u'); } fill(23, 4, 25, 6, '.'); set(24, 5, 'q'); }
+    if (node.kind === 'boss') { for (const x of [7, 14, 21]) set(x, 4, 'u'); set(14, 8, LETTER[node.ref.creature]); }
+    if (node.kind === 'problem' && node.ref.turret) put(14, 4, 'u');
 
     if (node.kind === 'problem') {
       const placed = [];
