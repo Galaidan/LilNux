@@ -182,7 +182,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -358,6 +358,21 @@
         case 'switch': Pix.draw(g, room.tiles.some((r) => r.includes('_')) ? spr.switch_off : spr.switch_on, fx, fy, { glow: 0.5 }); break;
         case 'block': Pix.draw(g, spr.block, fx, fy, { glow: 0.3 }); break;
         case 'gate': Pix.draw(g, spr.gate, fx, fy, { glow: 0.6 }); break;
+        case 'unit': { // a status lamp: post, hood, and the lamp in its unit's colour (green active, red failed, grey inactive)
+          const st = p.unit ? p.unit.state : 'inactive'; const col = st === 'active' ? '#6dffb0' : st === 'failed' ? '#ff5d73' : '#8a93a6';
+          const blink = st === 'failed' && !reduced() ? 0.55 + 0.45 * Math.sin(t * 6) : 1;
+          shadow(g, fx, fy - 1, 6); g.fillStyle = '#56627e'; g.fillRect(fx - 1, fy - 22, 3, 22); g.fillStyle = '#161b26'; g.fillRect(fx - 4, fy - 3, 9, 3);
+          g.fillStyle = '#36405a'; g.fillRect(fx - 5, fy - 30, 11, 4); g.globalAlpha = blink; g.fillStyle = col; g.fillRect(fx - 3, fy - 26, 7, 5);
+          g.fillStyle = '#ffffff'; g.fillRect(fx - 2, fy - 25, 3, 1); g.globalAlpha = 0.18 * blink; g.fillStyle = col; g.fillRect(fx - 8, fy - 31, 17, 13); g.globalAlpha = 1;
+          break;
+        }
+        case 'fault': { // a junction box: sparking while its unit is broken, a calm cyan LED once fixed
+          const broken = p.unit && p.unit.broken; shadow(g, fx, fy - 1, 6);
+          g.fillStyle = '#2a3242'; g.fillRect(fx - 6, fy - 14, 12, 14); g.fillStyle = '#56627e'; g.fillRect(fx - 6, fy - 14, 12, 1); g.fillStyle = '#ffd23f'; g.fillRect(fx - 4, fy - 4, 8, 2);
+          if (broken) { if (!reduced() && Math.sin(t * 17 + p.tx) > 0.3) { g.fillStyle = '#ffe9a0'; g.fillRect(fx + 3 + Math.round(Math.sin(t * 31) * 2), fy - 16, 2, 2); g.fillRect(fx - 5, fy - 17, 1, 3); } g.fillStyle = '#ff5d73'; g.fillRect(fx - 2, fy - 10, 3, 3); }
+          else { g.fillStyle = '#38f2ff'; g.fillRect(fx - 2, fy - 10, 3, 3); }
+          break;
+        }
         default: break;
       }
     }

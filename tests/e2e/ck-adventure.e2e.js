@@ -1040,6 +1040,30 @@ const tests = {
     assert.match(await end.textContent('.ck-pip-body'), /Chapter 4 is coming/);
     assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
   },
+  async 'Systemd teaches systemctl; Platform 3 opens once the chain is green'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's0', checkpoint: { region: 'systemd', node: 's0' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: ['s0', 's3', 's10'] }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    await walk(pg, 'e', 's1'); await settle(pg);
+    const st = await pg.evaluate(() => ({ learned: CK._test.main.state.learned, equipped: CK._test.main.state.equipped }));
+    assert.ok(st.learned.includes('systemctl'), 'learned systemctl'); assert.ok(!st.equipped.includes('systemctl'), 'not a tool');
+    // straight to Platform 3 (s6)
+    await pg.evaluate(() => CK._test.main.enter('systemd', 's6')); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.room.doorKind('e')), 'sealed', 'sealed while the lamps are red');
+    const lamp = (i) => pg.evaluate((k) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === 'unit')[k]; m.place(p.x, (p.ty + p.h) * 16 + 9); }, i);
+    const use = async (pick) => { await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click(`.ck-choice button >> text=${pick}`); await wait(200); await settle(pg); };
+    await lamp(0); await use('restart');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-3).map((e) => e.html).join(' ')), /A dependency job for nginx\.service failed/);
+    await lamp(2); await use('status');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-3).map((e) => e.html).join(' ')), /cable unplugged/);
+    await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'fault'); m.place(p.x, (p.ty + p.h) * 16 + 9); });
+    await use('Plug the cable back in');
+    await lamp(0); await use('restart'); await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((x) => x.kind === 'unit').map((p) => p.unit.state)), ['active', 'active', 'active']);
+    assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 's6')), 'cleared');
+    assert.equal(await pg.evaluate(() => CK._test.main.room.doorKind('e')), 'open');
+    assert.deepEqual(pg.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region

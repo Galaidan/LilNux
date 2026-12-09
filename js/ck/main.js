@@ -77,7 +77,7 @@
       let remindPending = false; let reminderOpen = false; let hiddenAt = 0;
       let room = null; let sim = null; let scene = null; let roomId = null; let near = null;
       let puzzle = null; let bossFight = false; let away = false; let entrySide = null;
-      const firsts = {}; const brokenDoors = new Set(); const events = [];
+      const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
 
       const inFight = () => !!sim && sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead);
       const ui = cur.ui = CK.UI.create(host.querySelector('.ck-ui-host'), {
@@ -158,6 +158,14 @@
         room = CK.Rooms.parse(CK.RoomGen.build(region, id));
         applyDoors();
         if (state.switches.includes(id)) room.openBridge();
+        units = null; // Chapter 3: this room's unit chain (service rooms, the boss arena) or its turret service
+        const chain = node.ref && (node.ref.units || (node.ref.turret ? [{ id: 'turret', name: node.ref.turret, desc: 'A service that guards this platform', requires: [] }] : null));
+        if (chain) {
+          units = CK.Units.make(chain);
+          if (node.kind === 'circuit' && R.isCleared(state, id)) units.forEach((u) => { u.state = 'active'; u.broken = false; });
+          room.props.filter((p) => p.kind === 'unit').forEach((p, i) => { p.unit = units[i]; });
+          room.props.filter((p) => p.kind === 'fault').forEach((p) => { p.unit = units.find((u) => u.fault); });
+        }
         for (const p of room.props) {
           if (p.kind === 'terminal' && node.kind === 'circuit') p.broken = !R.isCleared(state, id);
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
@@ -208,6 +216,8 @@
         if (p && p.kind === 'npc') { const who = (scene && sceneNpc(p)) || reg().nodes[roomId].ref; label = W.CHARACTERS[who] ? `Talk to ${W.CHARACTERS[who].name}` : null; }
         else if (p && p.kind === 'terminal') label = p.broken ? 'Repair the circuit' : 'Use the terminal (cd)';
         else if (p && p.kind === 'sign') label = 'Read the path sign (cd)';
+        else if (p && p.kind === 'unit' && p.unit) label = `Check ${p.unit.name} (systemctl)`;
+        else if (p && p.kind === 'fault' && p.unit) label = p.unit.broken ? p.unit.fault.fix : 'Fixed';
         ui.prompt(label); input.showUse(label);
       }
       const sceneNpc = () => { const n = reg().nodes[roomId]; return n.friend || (n.kind === 'character' ? n.ref : null); };
@@ -216,6 +226,37 @@
         if (p.kind === 'npc') { const who = sceneNpc(); if (who) busy(() => meet(who)); }
         else if (p.kind === 'terminal') { if (p.broken) startPuzzle(); else cdTerminal(); }
         else if (p.kind === 'sign') pathSign();
+        else if (p.kind === 'unit' && p.unit) busy(() => unitLamp(p.unit));
+        else if (p.kind === 'fault' && p.unit) busy(() => faultBox(p.unit));
+      }
+      // Chapter 3: a unit lamp answers to systemctl. Status explains, restart starts the chain from the bottom up.
+      async function unitLamp(u) {
+        if (!state.learned.includes('systemctl')) { ui.toast('🚦 Lamps like this answer to <code>systemctl</code>. Systemd teaches it at the <b>Conductor’s Booth</b>.'); return; }
+        const pick = await ui.choice('🚦 ' + u.name, [{ label: 'status', html: `🔎 <code>systemctl status ${u.name}</code>`, value: 'status' },
+          { label: 'restart', html: `🔁 <code>sudo systemctl restart ${u.name}</code>`, value: 'restart', primary: true }, { label: 'Cancel', value: null }],
+          `${u.desc}. Lamp: ${u.state === 'active' ? '🟢 active' : u.state === 'failed' ? '🔴 failed' : '⚪ inactive'}.`);
+        if (pick === 'status') { ui.toast(CK.Units.status(units, u.id).map((l) => `<code>${l.replace(/</g, '&lt;')}</code>`).join('<br>')); sound('pop'); return; }
+        if (pick !== 'restart') return;
+        const r = CK.Units.restart(units, u.id);
+        if (!r.ok) {
+          sound('bad'); ui.toast(`🔴 <code>${r.msg.replace(/</g, '&lt;')}</code>`);
+          if (!firsts.depHint) { firsts.depHint = true; await say('pip', ['Something it Requires= is broken. Follow the chain down: `systemctl status` on the next lamp along tells you what it needs.']); }
+          return;
+        }
+        sound('good'); ui.toast(`🟢 ${r.started.map((id) => `<code>${units.find((x) => x.id === id).name}</code>`).join(' → ')} active (running)`);
+        if (u.id === 'turret' && sim && sim.addAlly) { const p = room.props.find((x) => x.kind === 'unit'); sim.addAlly(p.x, (p.ty + p.h) * CK.Rooms.TILE); }
+        const node = reg().nodes[roomId];
+        if (node.kind === 'circuit' && CK.Units.allActive(units) && !R.isCleared(state, roomId)) {
+          R.clear(state, roomId); const rw = R.reward(state, 'puzzle'); xp(rw.xp);
+          reapplyDoors(); ui.toast(`🚦 Every lamp green! The platform is open. +${rw.bits} bits`); sound('win'); claim(); save(); refresh();
+        }
+      }
+      async function faultBox(u) {
+        if (!u.broken) { ui.toast('🔧 Already fixed. Restart the chain from its top lamp.'); return; }
+        const pick = await ui.choice('🔧 ' + u.name, [{ label: u.fault.fix, html: '🔧 ' + u.fault.fix, value: 'fix', primary: true }, { label: 'Cancel', value: null }], u.fault.text);
+        if (pick !== 'fix') return;
+        CK.Units.fix(units, u.id); sound('good');
+        ui.toast(`🔧 Fixed. Now <code>systemctl restart</code> the top of the chain: it starts everything it needs.`);
       }
       // the cd key / 🌀 button: works the terminal or path sign you're standing at
       function onCd(p) {
