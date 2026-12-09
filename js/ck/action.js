@@ -58,7 +58,10 @@
     const P = s.player;
     const ev = (type, x, y, extra) => s.events.push(Object.assign({ type, x: x === undefined ? P.x : x, y: y === undefined ? P.y : y }, extra || {}));
     const Proc = CK.Proc || null; // Chapter 2's process tree (PIDs, orphans, zombies)
-    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies));
+    const tagged = (e) => s.time < (e.taggedUntil || 0);
+    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e));
+    // the Hydra's body shrugs hits off until `ps` shows which one is the parent
+    const guarded = (e) => !!e.needsTag && !e.dead && !tagged(e);
     const alive = () => s.enemies.filter((e) => !e.dead && !e.orphan);
     // a zombie whose parent lives: the hit lands on something already dead
     const defunct = (e) => !!Proc && e.kind === 'zombie' && !e.dead && !Proc.hittable(e, s.enemies);
@@ -134,6 +137,7 @@
         if (!inArc) continue;
         near = true;
         if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); continue; }
+        if (guarded(e)) { ev('guarded', e.x, e.y, { id: e.id }); continue; }
         if (!hittable(e)) continue;
         hit = true;
         damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));

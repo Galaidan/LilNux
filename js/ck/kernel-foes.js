@@ -93,5 +93,53 @@
     },
   });
 
+  // ---- the Runaway Process Hydra: a parent body guarded until `ps` tags it; its heads are children that grow back ----
+  const HY = { r: 18, contactDmg: 10, orbit: 40, spin: 0.8, swapEvery: 3, heads: [3, 4, 5], refork: [2.5, 2.5, 1.5],
+    S: { sigEvery: 6, sigTell: 0.8, sigN: 18, sigSpeed: 95, sigDmg: 18 } };
+  TUNING.HYDRA = HY;
+  const liveHeads = (e, ctx) => CK.Proc.childrenOf(e, ctx.enemies).filter((c) => c.kind === 'hydraHead' && !c.orphan);
+  function growHead(e, ctx) {
+    const used = new Set(liveHeads(e, ctx).map((h) => h.slot)); let slot = 0; while (used.has(slot)) slot++;
+    const a = e.turn + (slot / HY.heads[2]) * Math.PI * 2;
+    const h = ctx.spawn('hydraHead', e.x + Math.cos(a) * HY.orbit, e.y + Math.sin(a) * HY.orbit, e); h.slot = slot;
+    return h;
+  }
+  CK.Foes.register('hydra', {
+    make(e, sp, ctx, d) {
+      return Object.assign(e, { r: HY.r, speed: d.speed, heading: ctx.rng() * Math.PI * 2, contactDmg: HY.contactDmg, needsTag: true,
+        turn: 0, swapT: HY.swapEvery, forkT: HY.refork[0], grown: false, sigT: HY.S.sigEvery * 0.8, sigTellT: 0 });
+    },
+    update(e, dt, ctx) {
+      if (!e.grown) { e.grown = true; for (let i = 0; i < HY.heads[0]; i++) growHead(e, ctx); }
+      CK.Foes.phaseCheck(e, ctx);
+      e.turn += HY.spin * dt;
+      e.swapT -= dt;
+      if (e.swapT <= 0) { // the heads trade places: which one is which?
+        e.swapT = HY.swapEvery; const hs = liveHeads(e, ctx);
+        if (hs.length > 1) { const first = hs[0].slot; for (let i = 0; i < hs.length - 1; i++) hs[i].slot = hs[i + 1].slot; hs[hs.length - 1].slot = first; ctx.ev('swap', e.x, e.y, { id: e.id }); }
+      }
+      const want = HY.heads[Math.min(e.phase, 2)];
+      if (liveHeads(e, ctx).length < want) {
+        e.forkT = Math.min(e.forkT, HY.refork[Math.min(e.phase, 2)]) - dt; // a new phase forks at its own pace at once
+        if (e.forkT <= 0) { growHead(e, ctx); e.forkT = HY.refork[Math.min(e.phase, 2)]; }
+      } else e.forkT = HY.refork[Math.min(e.phase, 2)];
+      if (CK.Foes.sigkill(e, dt, ctx, HY.S)) return;
+      wander(e, dt * 0.6, ctx);
+    },
+  });
+  CK.Foes.register('hydraHead', {
+    make(e, sp, ctx, d) {
+      return Object.assign(e, { r: 8, contactDmg: 8, slot: 0, shootEvery: d.shoots.every, shootT: d.shoots.every * (0.5 + 0.5 * ctx.rng()), orbSpeed: d.shoots.speed, orbDmg: d.shoots.dmg });
+    },
+    update(e, dt, ctx) {
+      if (e.orphan) { e.contactDmg = 0; orphanDrift(e, dt, ctx); return; }
+      const body = CK.Proc.parentOf(e, ctx.enemies); if (!body) return;
+      const a = body.turn + (e.slot / HY.heads[2]) * Math.PI * 2; const tx = body.x + Math.cos(a) * HY.orbit; const ty = body.y + Math.sin(a) * HY.orbit;
+      const k = Math.min(1, dt * 6); e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; // glide to its place round the body
+      e.shootT -= dt;
+      if (e.shootT <= 0) { e.shootT = e.shootEvery; CK.Foes.aimedOrb(e, ctx, e.orbSpeed, e.orbDmg, 0); }
+    },
+  });
+
   CK.KernelFoes = { TUNING, orphanDrift, wander };
 })(typeof window !== 'undefined' ? window : globalThis);

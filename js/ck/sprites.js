@@ -518,7 +518,30 @@
     return y < 9 ? 'y' : 'r';
   });
 
+  // Runaway Process Hydra body (44x40): a swollen violet process with a glowing core and stumps where heads fork from.
+  const hydraBody = (f) => grid(44, 40, (x, y) => {
+    const ry = 15 + (f ? 1 : 0);
+    if (y >= 35) return (x >= 12 && x <= 15) || (x >= 28 && x <= 31) ? (y === 39 ? 'k' : 'V') : null;
+    for (const [sx, sy] of [[6, 10], [37, 10], [21.5, 3]]) if (inEll(x, y, sx, sy, 3, 3)) return inEll(x, y, sx, sy, 2, 2) ? 'M' : 'k';
+    if (!inEll(x, y, 21.5, 20, 19, ry)) return null;
+    if (!inEll(x, y, 21.5, 20, 18, ry - 1)) return 'k';
+    if (inEll(x, y, 21.5, 21, 6, 5)) return inEll(x, y, 21.5, 21, 3, 2.5) ? 'W' : 'm';
+    if (y === 13 && (x === 15 || x === 28)) return 'a';
+    if ((x * 3 + y * 5 + f) % 11 === 0) return 'M';
+    return y < 14 ? 'v' : 'V';
+  });
+  // A Hydra head (18x18): a fanged process head on a short neck, amber eyes.
+  const hydraHead = (f) => grid(18, 18, (x, y) => {
+    if (y >= 14) return x >= 7 && x <= 10 ? (y === 17 ? 'k' : 'V') : null;
+    if (!inEll(x, y, 8.5, 8, 8, 6.5)) return null;
+    if (!inEll(x, y, 8.5, 8, 7, 5.5)) return 'k';
+    if (y === 6 && (x === 5 || x === 12)) return 'a';
+    if (y === 11 && x >= 4 && x <= 13) return (x + f) % 3 === 0 ? 'W' : 'k';
+    return y < 5 ? 'm' : 'v';
+  });
+
   const SET = {
+    hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
     forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },
     zombie_0: { rows: zombie(0) }, zombie_1: { rows: zombie(1) }, spinlock_0: { rows: spinlock(0) }, spinlock_1: { rows: spinlock(1) },
     sched: { rows: schedSpr }, nice: { rows: niceSpr }, irq: { rows: irqSpr },

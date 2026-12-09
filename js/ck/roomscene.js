@@ -92,6 +92,8 @@
         case 'orphan': rings.push({ x: ev.x, y: ev.y - 6, r0: 12, r1: 4, life: 0.3, max: 0.3, color: COL.mint }); break;
         case 'adopt': burst(ev.x, ev.y, COL.mint, 8, 50, true); break;
         case 'reap': burst(ev.x, ev.y - 8, '#9fb3d9', 10, 40, true); break;
+        case 'guarded': hexes.push({ x: ev.x, y: ev.y - 16, r0: 22, r1: 28, life: 0.22, max: 0.22, color: COL.violet }); break;
+        case 'swap': rings.push({ x: ev.x, y: ev.y - 16, r0: 30, r1: 44, life: 0.3, max: 0.3, color: COL.magenta }); break;
         case 'defunct': rings.push({ x: ev.x, y: ev.y - 8, r0: 6, r1: 12, life: 0.2, max: 0.2, color: '#9fb3d9' }); break;
         case 'dash': hexes.push({ x: P.x, y: P.y - 12, r0: 9, r1: 22, life: 0.22, max: 0.22, color: COL.cyan }); break;
         case 'shield-block': hexes.push({ x: ev.x, y: ev.y, r0: 3, r1: 12, life: 0.2, max: 0.2, color: COL.cyan }); burst(ev.x, ev.y, COL.cyan, 6, 60, true); break;
@@ -359,7 +361,7 @@
         default: break;
       }
     }
-    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock' };
+    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
@@ -473,7 +475,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];

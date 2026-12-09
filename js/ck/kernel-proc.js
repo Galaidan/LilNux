@@ -5,7 +5,7 @@
   'use strict';
   const CK = (root.CK = root.CK || {});
   const FORK_EVERY = 4.5; const MAX_CHILDREN = 4;
-  const CHILD = { forkImp: 1, zombie: 1 };
+  const CHILD = { forkImp: 1, zombie: 1, hydraHead: 1 };
   const PARENT = { forker: 1, hydra: 1 };
 
   // Give every enemy a PID (seeded, unique, 2+ digits); imps and zombies belong to the nearest forker, the rest to PID 1.
