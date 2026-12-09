@@ -15,14 +15,16 @@
   // spawns i Fork Imp · f Forker · z Zombie · y Spinlock · X Runaway Process Hydra (walkable)
   // systemd Station (Chapter 3): I track bed · O lamp post · B unit signboard · W signal gantry (solid) · u unit lamp ·
   // q fault box (props, solid) · spawns h Fault Spark · r Timer · l Crash Loop · k Socket · S Failed Unit Golem (walkable)
+  // Filesystem Forest (Chapter 4): A folder tree · E inode stump · F fallen log (landmarks, solid) · v folder stump · j junk block ·
+  // x permission gate / burrow (props, solid) · spawns a Broken Link · e Tmp Mite · g Disk Hog · d Gremlin · n Gremlin King (walkable)
   // D doors are solid unless setDoor(side, 'open' | 'loop'); a door's side is the room edge it sits on.
-  const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, I: true, O: true, B: true, W: true, u: true, q: true, C: true, Y: true, J: true, N: true };
+  const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, I: true, O: true, B: true, W: true, u: true, q: true, C: true, Y: true, J: true, N: true, A: true, E: true, F: true, v: true, j: true, x: true };
   const KNOWN = { '#': 1, '.': 1, ',': 1, D: 1, P: 1, m: 1, o: 1, '~': 1, '&': 1, '%': 1, H: 1, T: 1, R: 1, M: 1, V: 1, Q: 1, U: 1, Z: 1, L: 1,
     '=': 1, _: 1, '!': 1, t: 1, c: 1, p: 1, '*': 1, s: 1, b: 1, '>': 1, w: 1, G: 1, K: 1, C: 1, Y: 1, J: 1, N: 1, i: 1, f: 1, z: 1, y: 1, X: 1,
-    I: 1, O: 1, B: 1, W: 1, u: 1, q: 1, h: 1, r: 1, l: 1, k: 1, S: 1 };
-  const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra', h: 'faultSpark', r: 'timerUnit', l: 'crashLoop', k: 'socketUnit', S: 'golem' };
-  const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon', O: 'lamppost', B: 'signboard', W: 'gantry' };
-  const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate', u: 'unit', q: 'fault' };
+    I: 1, O: 1, B: 1, W: 1, u: 1, q: 1, h: 1, r: 1, l: 1, k: 1, S: 1, A: 1, E: 1, F: 1, v: 1, j: 1, x: 1, a: 1, e: 1, g: 1, d: 1, n: 1 };
+  const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra', h: 'faultSpark', r: 'timerUnit', l: 'crashLoop', k: 'socketUnit', S: 'golem', a: 'brokenLink', e: 'tmpMite', g: 'diskHog', d: 'gremlin', n: 'gremlinKing' };
+  const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon', O: 'lamppost', B: 'signboard', W: 'gantry', A: 'foldertree', E: 'stump', F: 'log' };
+  const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate', u: 'unit', q: 'fault', v: 'dir', j: 'junk', x: 'perm' };
   const OPEN_DOOR = { open: 1, loop: 1 };
 
   // Group touching landmark letters into one bounding rectangle each, in reading order.

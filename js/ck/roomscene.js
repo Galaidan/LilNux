@@ -25,7 +25,7 @@
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
     let dark = !!o.dark; let glitched = !!o.glitched; let npcs = o.npcs || [];
-    let litT = 0; let flickerT = 0; let visorT = 0; let slideT = 0; let slideDir = null;
+    let litT = 0; let flickerT = 0; let visorT = 0; let sil = null; let slideT = 0; let slideDir = null; // sil: clue 5, the figure at the edge of the light
     let latch = null; let near = null; let touched = new Set();
     const tells = []; // SIGKILL telegraphs
     let darkLayer = null;
@@ -129,6 +129,10 @@
       // frozen behind the rotate screen, while unfocused, or while a dialogue / terminal / panel is open;
       // keys pressed meanwhile (Enter on a dialogue, letters typed into the terminal) are dropped, not replayed
       const sliding = slideT > 0; if (sliding) slideT = Math.max(0, slideT - dt); // a room slide finishes even under a dialogue
+      if (sil) { // clue 5 keeps time under Pip's dialogue (he's pointing at it); it fades after 12 s or when the Colonel walks up
+        sil.t += dt; if (!sil.going && (sil.t >= SIL.life || (!(o.paused && o.paused()) && Math.hypot(sim.player.x - sil.x, sim.player.y - sil.y) <= SIL.near))) sil.going = 0.6;
+        if (sil.going) { sil.going -= dt; if (sil.going <= 0) sil = null; }
+      }
       if (o.paused && o.paused()) { if (input) input.clear(); return; }
       t += dt;
       litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt); visorT = Math.max(0, visorT - dt);
@@ -182,7 +186,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -251,6 +255,7 @@
       // y-sorted: the Colonel, mites, landmarks, capacitors, blooms, Pip
       const list = [];
       list.push({ y: P.y, draw: () => drawColonel(g, P) });
+      if (sil && !sil.lit) list.push({ y: sil.y, draw: () => drawSilhouette(g) });
       if (P.guard) list.push({ y: P.y + P.face.y * 8 + 0.01, draw: () => drawBarrier(g, P) }); // behind the Colonel when he faces away
       for (const e of sim.enemies) if (!e.dead) list.push({ y: e.y + e.r, draw: () => (e.kind === 'glitchMite' ? drawMite(g, e) : drawFoe(g, e)) });
       art.props.forEach((p, i) => list.push({ y: p.sortY, draw: () => drawLayered(g, p.img, art.off.props[i].img, p.x, p.y) }));
@@ -278,6 +283,7 @@
       // screen space: darkness, glitches, drifting motes, then the vignette
       g.setTransform(1, 0, 0, 1, 0, 0);
       if (dark) drawDark(g, view, P);
+      if (sil && sil.lit) { g.setTransform(1, 0, 0, 1, -cam.x + sx, -cam.y + sy); drawSilhouette(g); g.setTransform(1, 0, 0, 1, 0, 0); } // in the dark it catches the light: drawn over the darkness
       if (glitched) drawGlitch(g, view);
       if (flickerT > 0 && !reduced() && Math.floor(flickerT * 12) % 3 === 0) { g.fillStyle = 'rgba(6,10,28,0.55)'; g.fillRect(0, 0, view.w, view.h); }
       for (const m of motes) {
@@ -289,6 +295,18 @@
       drawBars(g, sx, sy); // last, so they stay readable over the vignette
     }
 
+    // clue 5: a dark figure in the Colonel's own cap, red visor slit, standing at the edge of the light
+    const SIL = { life: 12, near: 85, from: 130, to: 170 };
+    function drawSilhouette(g) {
+      const a = (sil.going ? Math.max(0, sil.going / 0.6) : Math.min(1, sil.t / 0.8)) * 0.85; if (a <= 0) return;
+      const x = Math.round(sil.x); const y = Math.round(sil.y);
+      if (sil.lit) { g.fillStyle = '#6dffb0'; for (const [rx, ry, k] of [[22, 28, 0.06], [14, 20, 0.08]]) { g.globalAlpha = a * k; g.beginPath(); g.ellipse(x, y - 14, rx, ry, 0, 0, TAU); g.fill(); } } // a patch of light it stands in
+      g.globalAlpha = a; g.fillStyle = '#05060d';
+      g.fillRect(x - 9, y - 27, 18, 3); g.fillRect(x - 6, y - 31, 12, 4); // the cap: brim and crown
+      g.fillRect(x - 5, y - 24, 10, 8); g.fillRect(x - 7, y - 16, 14, 10); g.fillRect(x - 6, y - 6, 4, 6); g.fillRect(x + 2, y - 6, 4, 6);
+      if (reduced() || Math.floor(t * 3) % 4 !== 0) { g.fillStyle = '#ff2a3d'; g.fillRect(x - 4, y - 21, 8, 2); }
+      g.globalAlpha = 1;
+    }
     function drawColonel(g, P) {
       for (const gh of ghosts) Pix.draw(g, spr.colonel_dash, gh.x, gh.y, { alpha: Math.max(0, gh.life / 0.15) * 0.35, flip: gh.flip });
       const s = colonelSprite(P);
@@ -380,11 +398,50 @@
           else { g.fillStyle = '#38f2ff'; g.fillRect(fx - 2, fy - 10, 3, 3); }
           break;
         }
+        case 'dir': { // a folder stump: a cut trunk with a folder tab, its files stacked on top as little pages
+          const files = p.dir ? p.dir.files : []; shadow(g, fx, fy - 1, 7);
+          g.fillStyle = '#5a3e2b'; g.fillRect(fx - 7, fy - 12, 14, 12); g.fillStyle = '#7a5638'; g.fillRect(fx - 7, fy - 12, 2, 12); g.fillStyle = '#3b281b'; g.fillRect(fx - 7, fy - 2, 14, 2);
+          g.fillStyle = '#c8a27a'; g.fillRect(fx - 7, fy - 15, 14, 4); g.fillStyle = '#ffb347'; g.fillRect(fx - 6, fy - 9, 12, 5); g.fillRect(fx - 6, fy - 10, 5, 1);
+          files.forEach((f, i) => {
+            const px = fx - 9 + (i % 3) * 7; const py = fy - 24 - Math.floor(i / 3) * 8 + (reduced() ? 0 : Math.round(Math.sin(t * 2 + i) * 1));
+            g.fillStyle = /\.png$/.test(f) ? '#8bd3ff' : '#dfe9d8'; g.fillRect(px, py, 5, 7); g.fillStyle = '#9fb39a'; g.fillRect(px + 3, py, 2, 2); g.fillStyle = '#060a1c'; g.fillRect(px, py + 7, 5, 1);
+          });
+          break;
+        }
+        case 'junk': { // dead wood: a rotten block (a bundle with a folder tab for a folder); the kept file is a bright card
+          const it = p.item; if (it && (it.gone || it.moved)) break; shadow(g, fx, fy - 1, 7);
+          if (it && it.keep) {
+            g.fillStyle = '#dfe9d8'; g.fillRect(fx - 6, fy - 13, 12, 12); g.fillStyle = '#38f2ff'; g.fillRect(fx - 4, fy - 11, 8, 5);
+            g.fillStyle = '#060a1c'; g.fillRect(fx - 1, fy - 10, 2, 3); g.fillStyle = '#ffb347'; g.fillRect(fx - 1, fy - 7, 2, 1); g.fillStyle = '#9fb39a'; g.fillRect(fx - 6, fy - 2, 12, 1);
+            break;
+          }
+          g.fillStyle = '#3b2a24'; g.fillRect(fx - 7, fy - 13, 14, 13); g.fillStyle = '#5a4034'; g.fillRect(fx - 7, fy - 13, 14, 2);
+          g.globalAlpha = reduced() ? 0.6 : 0.4 + 0.3 * Math.sin(t * 3 + p.tx); g.fillStyle = '#ff4fd8'; g.fillRect(fx - 5, fy - 9, 3, 2); g.fillRect(fx + 2, fy - 6, 3, 2); g.globalAlpha = 1;
+          if (it && it.dir) { g.fillStyle = '#b87a24'; g.fillRect(fx - 7, fy - 15, 6, 2); }
+          break;
+        }
+        case 'perm': { // a permission gate (two stone posts and a lintel, a rune light) or a burrow (a mound with a hole)
+          shadow(g, fx, fy - 1, 7);
+          if (p.burrow) {
+            const open = CK.FsPuzzle.writable(p.burrow); const pulse = reduced() ? 1 : 0.6 + 0.4 * Math.sin(t * 5 + p.tx);
+            g.fillStyle = '#4a3526'; g.fillRect(fx - 8, fy - 10, 16, 10); g.fillStyle = '#5f8f3e'; g.fillRect(fx - 7, fy - 12, 14, 3);
+            g.fillStyle = '#130d09'; g.fillRect(fx - 4, fy - 8, 8, 7);
+            g.globalAlpha = open ? pulse : 0.7; g.fillStyle = open ? '#ff4fd8' : '#6dffb0'; g.fillRect(fx - 2, fy - 6, 4, 3); g.globalAlpha = 1;
+            break;
+          }
+          const opened = p.gate && p.gate.open; const run = p.gate && CK.FsPuzzle.canRun(p.gate.mode);
+          g.fillStyle = '#6b6f78'; g.fillRect(fx - 8, fy - 20, 4, 20); g.fillRect(fx + 4, fy - 20, 4, 20); g.fillRect(fx - 8, fy - 22, 16, 4);
+          g.fillStyle = '#8b919c'; g.fillRect(fx - 8, fy - 22, 16, 1);
+          if (!opened) { g.fillStyle = '#2a2f38'; g.fillRect(fx - 4, fy - 18, 8, 18); }
+          g.fillStyle = opened ? '#6dffb0' : run ? '#ffd166' : '#ff5d73'; g.fillRect(fx - 1, fy - 21, 2, 2);
+          break;
+        }
         default: break;
       }
     }
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
-      faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem' };
+      faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
+      brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
@@ -504,7 +561,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
@@ -652,6 +709,7 @@
       setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = 0; hitstop = 0; pending = null; pip.x = s.player.x - 14; pip.y = s.player.y - 22; },
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
+        sil = null; // clue 5 belongs to the room it was seen in
         room = v.room; accent = v.accent || accent; dark = !!v.dark; glitched = !!v.glitched; npcs = v.npcs || [];
         if ((v.theme || null) !== theme) { theme = v.theme || null; if (deep) { const sz = { w: deep.w, h: deep.h }; deep = null; scene.resize(sz); } }
         zone = v.zone; glow = !!v.glow; powerTarget = v.powered === false ? 0 : 1; powerK = powerTarget; regionPower = !!v.regionPower; goalSide = v.goalSide || null;
@@ -669,6 +727,18 @@
       light(seconds) { litT = Math.max(litT, seconds); },
       flicker() { flickerT = 1.6; },
       visor(sec) { visorT = sec || 8; },
+      // clue 5: stand the figure on walkable floor 130-170 px from the Colonel, in view; false if there's no room for it
+      silhouette() {
+        const P = sim.player; const TL = CK.Rooms.TILE;
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2 + 0.7; const r = SIL.from + (i % 3) * ((SIL.to - SIL.from) / 2);
+          const x = P.x + Math.cos(a) * r; const y = P.y + Math.sin(a) * r * 0.7;
+          if (x < TL || y < TL * 2 || x > room.w - TL || y > room.h - TL || CK.Rooms.collides(room, x, y, 6)) continue;
+          sil = { x, y, t: 0, going: false, lit: dark }; return true;
+        }
+        return false;
+      },
+      get silhouetteState() { return sil ? { x: sil.x, y: sil.y, t: sil.t, going: sil.going, lit: sil.lit } : null; },
       // A pickup: a burst of palette particles and a ring on the spot, plus the amount when there is one.
       celebrate(x, y, color, n) {
         burst(x, y - 8, color, 20, 90, true); burst(x, y - 8, COL.white, 6, 50, true);

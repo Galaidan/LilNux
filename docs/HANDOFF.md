@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-06.
+Read this first, then the design docs it points to. Last updated 2026-12-09.
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -26,6 +26,15 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-09)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
+- **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, not merged or pushed yet: waiting on
+  the user's "push it"). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
+  ending on the Chapter 5 (Bash Bazaar) hook. 22 forest rooms past the Station exit, `cp`/`mv` (Files), `rm` (Prune) and `chmod`
+  (Octal) as context actions on folder stumps, junk and script gates, four creatures (broken link, tmp mite, disk hog, gremlin),
+  the Permission Gremlin King (shielded while a burrow is `drwxrwxrwx`; NVMe SSD), clue 5 (a capped silhouette after a Forest
+  rest), `ls -l` odd logs, the `ck-ch4` chapter end. Fixed on the way: Chapter 3's end now hands off into the Forest, the
+  boss drop no longer overwrites Chapter 1's SSD, PSU and M.2 slots on the motherboard panel, the HUD memory total counts reached
+  regions only. Notes and every ruling: `docs/superpowers/plans/2026-12-09-chapter-4-filesystem-forest-README.md`.
+  The 2026-12-08 design is now fully built. Chapters 5–8 have no design yet.
 - **2026-12-09: Pip lost his "1" badge** (branch `pip-no-badge`, cache **`lilnux-v25`**). The PID 1 joke drew a
   magenta "1" bubble on his sprite and on the HUD Pip button (`.ck-orb::after`); on a phone it read as an unread alert that never
   cleared. Both removed at the user's request. Only the 💬 log button shows an unread count now. "PID 1" stays in his title text.
@@ -193,6 +202,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/roomscene.js`, `puzzlescene.js` | drawing: rooms, effects, health bars, reticle, darkness, slides; the pixel puzzle |
 | `js/ck/ui.js` | HUD, action bar, boss bar, use prompt, rotate screen, Pip panel (Quests/Items/Map/Tasks; remembers tab, scroll and map view per player; the map is a CSS 3D schematic), dialogue, learning terminal, log |
 | `js/ck/main.js` | room-based chapter flow, pause menu, sounds, rest/wake, bridge to `game.js` (`CK.open` / `CK.close`) |
+| `js/ck/<chapter>-world.js`, `-rooms.js`, `-art.js`, `-foes.js` | one set per chapter after Chapter 1: `kernel-` (Ch2, plus `kernel-proc.js`), `station-` (Ch3, plus `station-units.js`), `fs-` (Ch4, plus `fs-files.js`: the cp/mv/rm/chmod puzzle rules). Each adds its region, skills, creatures and characters to `CK.World`, its room shapes to `RoomGen`, its look to `RoomArt` by `region.theme`, its foes to `CK.Foes` |
 
 Entry screens (outside `js/ck/`):
 
@@ -203,7 +213,7 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (currently `lilnux-v20` on `main`; the wiring test asserts the number, so update it there too).
+change** (`lilnux-v25` on `main`, `lilnux-v26` on `ck-chapter4`; the wiring test asserts the number, so update it there too).
 
 ## How we work (this PC)
 

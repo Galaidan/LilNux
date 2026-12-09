@@ -4,7 +4,7 @@
   const CK = (root.CK = root.CK || {});
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const code = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
-  const SLOTS = [['ram', 'RAM'], ['cpu', 'CPU'], ['fan', 'FAN'], ['ssd', 'SSD'], ['gpu', 'GPU'], ['nic', 'NIC']];
+  const SLOTS = [['ram', 'RAM'], ['cpu', 'CPU'], ['fan', 'FAN'], ['ssd', 'SSD'], ['gpu', 'GPU'], ['nic', 'NIC'], ['psu', 'PSU'], ['nvme', 'M.2']];
   // Menu memory: where each player left Pip's panel (tab, each tab's scroll, the map's angle). Kept outside create() so
   // it survives leaving the Adventure and coming back; not saved, so a reload starts fresh.
   const MEMO = {};
@@ -120,7 +120,8 @@
     ui.hud = function (state, opts) {
       opts = opts || {};
       const reg = R.region(state.region);
-      const mems = W.REGIONS.reduce((n, r) => n + Object.values(r.nodes).filter((x) => x.kind === 'memory').length, 0);
+      const mems = W.REGIONS.filter((r) => r.id === state.region || (state.explored[r.id] || []).length) // only the regions the Colonel has reached
+        .reduce((n, r) => n + Object.values(r.nodes).filter((x) => x.kind === 'memory').length, 0);
       $('.ck-hud').innerHTML = `
         <div class="ck-hud-left">
           <span class="ck-mode">🎮 Adventure</span>
@@ -378,8 +379,10 @@
       const done = W.REGIONS.filter((r) => (state.cleared[r.id] || []).includes(r.boss));
       const reached = W.REGIONS.filter((r) => (state.explored[r.id] || []).length); // only regions the Colonel has been to
       const unlearned = reached.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
-      return `<div class="ck-quest"><b>Main quest</b><p>${(state.chapter || 0) >= 3 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest. Chapter 4 is coming…'
-          : (state.chapter || 0) >= 2 && state.region !== 'systemd' ? 'The Kernel Core runs again. Lil Tux’s signal leads to systemd Station: take the exit past the <b>Runaway Core</b>.'
+      const ch = state.chapter || 0;
+      return `<div class="ck-quest"><b>Main quest</b><p>${ch >= 4 ? 'The Forest is restored. Lil Tux’s signal leads up into /bin/bash: the Bash Bazaar. Chapter 5 is coming…'
+          : ch >= 3 && reg.chapter !== 4 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest: take the exit past the <b>Failed Unit Golem</b>.'
+          : ch === 2 && state.region !== 'systemd' ? 'The Kernel Core runs again. Lil Tux’s signal leads to systemd Station: take the exit past the <b>Runaway Core</b>.'
           : (state.story && state.story.liltuxTaken && (reg.chapter || 1) < 2) ? 'Lil Tux is missing. His signal leads down into the Kernel Core: take the new door at <b>Home</b>.'
           : (state.story && state.story.liltuxMet && !state.story.liltuxTaken) ? 'Rest with 💤 (or take a real break). Lil Tux insists.'
           : (reg.home && (state.cleared[reg.id] || []).includes(reg.boss)) ? 'The machine booted! Go <b>Home</b> and meet whoever is waving.'
