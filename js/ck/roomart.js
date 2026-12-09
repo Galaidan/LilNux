@@ -31,14 +31,14 @@
   const isVoid = (room, tx, ty) => tileAt(room, tx, ty) === '~';
   const WALK = { '.': 1, ',': 1, P: 1, m: 1, '%': 1, w: 1, G: 1, K: 1, '>': 1 };
   // Every legend character paint() understands (rooms.js has the meanings).
-  const TILES = '#.,DPmo~&%HT=_!tcp*sb>wGKRMVQUZLCYJNifzyXIOBWuqhrlkSAEFvjxaegdn';
+  const TILES = '#.,DPmo~&%HT=_!tcp*sb>wGKRMVQUZLCYJNifzyXIOBWuqhrlkSAEFvjxaegdn123456789$^@';
   // What paint() draws for each room tile: side doors are bridge ends, a retracted bridge is void,
   // props (terminal, NPC spot, pedestal, crystal, sign, switch, block, gate) stand on plain plaza.
   function artView(room) {
     const tiles = room.tiles.map((row, ty) => row.map((c) => {
       if (c === 'D' && ty > 0) return '=';
       if (c === '_') return '~';
-      if ('tcp*s!b>ifzyXuqhrlkSvjxaegdn'.includes(c)) return '.'; // props and Chapter 2-4 spawns stand on plain floor
+      if ('tcp*s!b>ifzyXuqhrlkSvjxaegdn56789$^@'.includes(c)) return '.'; // props and Chapter 2-5 spawns stand on plain floor
       if (c === 'I') return '~'; // Chapter 3 track beds sit below the platforms; the station painter lays rails in them
       return c;
     }));
@@ -69,7 +69,7 @@
   };
 
   // A chapter theme ('kernel', 'systemd') repaints some palette slots for one paint, then puts them back.
-  const THEME_ART = { kernel: 'KernelArt', systemd: 'StationArt', fs: 'ForestArt' };
+  const THEME_ART = { kernel: 'KernelArt', systemd: 'StationArt', fs: 'ForestArt', bash: 'BazaarArt' };
   const themeArt = (theme) => (theme && THEME_ART[theme] && CK[THEME_ART[theme]]) || null;
   function paint(room, opts) {
     const K = opts ? themeArt(opts.theme) : null;

@@ -6,10 +6,10 @@ const CK = globalThis.CK;
 const FRESH = {
   v: 2, region: 'firmware', node: 'f0', prev: null, explored: { firmware: ['f0'] }, cleared: {},
   learned: [], equipped: [], upgrades: [], modules: [], bits: 0, memories: [], tasksDone: [], codex: [],
-  switches: [], signs: [], friends: [],
+  switches: [], signs: [], friends: [], tiles: [], typeMode: '',
   checkpoint: { region: 'firmware', node: 'f0' }, stats: { clean: 0, fights: 0, wins: 0 },
   chapter: 0, chapterDone: false, seenIntro: false, log: [],
-  story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false, clue4: false, visor: false, clue5: false, silhouette: false },
+  story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false, clue4: false, visor: false, clue5: false, silhouette: false, hist5: false, clue6: false, lockSeen: false },
 };
 
 test('fresh has expected shape', () => {
@@ -107,4 +107,10 @@ test('a v1 save that never met Pip learns nothing new', () => {
 });
 test('switches and signs survive a round trip and junk is dropped', () => {
   const s = globalThis.CK.State.load({ v: 2, switches: ['f1', 7], signs: ['g7'] }); assert.deepEqual([s.switches, s.signs], [['f1'], ['g7']]);
+});
+test('load keeps earned tiles and the input mode, and drops junk', () => {
+  const s = CK.State.load({ tiles: ['-a', 3, '/boot'], typeMode: 'tiles' });
+  assert.deepEqual(s.tiles, ['-a', '/boot']); assert.equal(s.typeMode, 'tiles');
+  assert.equal(CK.State.load({ typeMode: 'rm -rf' }).typeMode, '');
+  assert.deepEqual(CK.State.load({ v: 2 }).tiles, []);
 });
