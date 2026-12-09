@@ -57,8 +57,8 @@
     upgrade: { id: 'chmod-num', cmd: 'chmod 755', cost: 40, blurb: 'numeric modes: set all nine bits at once (r=4 w=2 x=1, so 755 is rwxr-xr-x)' },
   };
 
-  W.MODULES.ssd = { id: 'ssd', name: 'NVMe SSD', icon: '💾', dashCdMul: 0.75,
-    real: 'An SSD keeps files on flash chips instead of a spinning disk, so it reads and writes many times faster. Here: your dash recovers 25% sooner.' };
+  W.MODULES.nvme = { id: 'nvme', name: 'NVMe SSD', icon: '⚡', cdMul: 0.85,
+    real: 'An NVMe SSD plugs straight into a fast lane to the CPU (PCIe) instead of the old SATA cable, so it reads and writes several times faster than a plain SSD. Here: your tools recharge 15% sooner.' };
 
   Object.assign(W.CREATURES, {
     brokenLink: {
@@ -182,7 +182,7 @@
       d15: n(820, 120, '/lost+found', 'memory', '[    2.401876] systemd[1]: Mounted home.mount - /home.', { friend: 'lost' }),
       d16: n(1000, 120, 'Deep Roots', 'memory', '[    2.512003] systemd[1]: Reached target local-fs.target - Local File Systems.'),
       d17: n(1180, 700, 'Gremlin Warren', 'problem', problem('Everything at once', 'gremlin', { gremlin: 2, diskHog: 1, tmpMite: 2 }, 'Most file trouble is a missing file, a full disk or a permission. `ls -l` and `df -h` find all three.')),
-      d18: n(1360, 500, 'The Root Burrow', 'boss', { creature: 'gremlinKing', drop: 'ssd', burrows: [{ name: 'den' }, { name: 'nest' }, { name: 'warren' }] }),
+      d18: n(1360, 500, 'The Root Burrow', 'boss', { creature: 'gremlinKing', drop: 'nvme', burrows: [{ name: 'den' }, { name: 'nest' }, { name: 'warren' }] }),
       d19: n(1540, 500, 'To the Shell', 'exit'),
       d20: n(460, 300, 'Hidden Cache', 'item', { bits: 40 }, { hidden: true }),
       d21: n(1360, 700, 'Hidden Cache', 'item', { bits: 45 }, { hidden: true }),
