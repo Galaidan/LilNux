@@ -6,9 +6,9 @@ const ROOT = path.resolve(__dirname, '../..');
 test('every CK script in index.html exists and is cached by the service worker', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const srcs = [...html.matchAll(/src="(js\/ck\/[^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(srcs.map((s) => s.split('/').pop().replace('.js', '')), ['state', 'tiles', 'world', 'kernel-world', 'station-world', 'station-units', 'fs-world', 'fs-files', 'rules', 'story', 'puzzle', 'pixel', 'sprites', 'rooms', 'roomgen', 'kernel-rooms', 'station-rooms', 'fs-rooms', 'roomart', 'kernel-art', 'station-art', 'fs-art', 'kernel-proc', 'foes', 'kernel-foes', 'station-foes', 'fs-foes', 'drops', 'action', 'input', 'pixengine', 'roomscene', 'puzzlescene', 'ui', 'main']);
+  assert.deepEqual(srcs.map((s) => s.split('/').pop().replace('.js', '')), ['state', 'tiles', 'world', 'kernel-world', 'station-world', 'station-units', 'fs-world', 'fs-files', 'bash-world', 'bash-pipes', 'rules', 'story', 'puzzle', 'pixel', 'sprites', 'rooms', 'roomgen', 'kernel-rooms', 'station-rooms', 'fs-rooms', 'bash-rooms', 'roomart', 'kernel-art', 'station-art', 'fs-art', 'bash-art', 'kernel-proc', 'foes', 'kernel-foes', 'station-foes', 'fs-foes', 'bash-foes', 'drops', 'action', 'input', 'pixengine', 'roomscene', 'puzzlescene', 'ui', 'main']);
   for (const s of srcs) { assert.ok(fs.existsSync(path.join(ROOT, s)), s); assert.ok(sw.includes(`'${s}'`) || sw.includes(`"${s}"`), `sw caches ${s}`); }
-  assert.match(sw, /lilnux-v28/);
+  assert.match(sw, /lilnux-v29/);
   for (const gone of ['engine', 'scenes', 'combat', 'art', 'slice']) assert.ok(!sw.includes(`js/ck/${gone}.js`), gone);
 });
 

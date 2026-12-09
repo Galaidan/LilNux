@@ -74,6 +74,24 @@ const learnedFs = { learned: learnedAll.learned.concat(['cp', 'mv', 'rm', 'chmod
 // a save standing in a Forest room (the checkpoint is that room, so loading doesn't send the Colonel back)
 const FOREST = (node) => ({ region: 'fs', node, checkpoint: { region: 'fs', node }, chapter: 3, chapterDone: true, explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0', 'd1', 'd5', 'd8', 'd11'] },
   story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) });
+const learnedBash = { learned: learnedFs.learned.concat(['grep', 'pipe', 'redirect']), codex: learnedFs.codex.concat(['grep', 'pipe', 'redirect']), equipped: ['ls', 'cd'] };
+// a save standing in a Bazaar room, Chapter 4 done
+const BAZAAR = (node) => ({ region: 'bash', node, checkpoint: { region: 'bash', node }, chapter: 4, chapterDone: true, explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0', node] },
+  story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) });
+// Chapter 5: add the command a stall sells (its first offer), or press the order crate and pick its nth button
+async function stallAdd(pg, cmd) {
+  await pg.evaluate((c) => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'stall' && CK.Pipes.fmt(x.stage) === c); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; }, cmd);
+  await wait(150); await pg.keyboard.press('e');
+  for (let t = 0; t < 5 && !(await pg.$('.ck-choice')); t++) { await wait(300); await pg.keyboard.press('e'); } // a press during a hit-stop is dropped
+  await pg.waitForSelector('.ck-choice', { timeout: 3000 }).catch(async () => { throw new Error(`no stall menu for ${cmd}: ${await lastToast(pg)} ${JSON.stringify(await M(pg))}`); });
+  await pg.locator('.ck-choice button').nth(0).click(); await wait(150); await settle(pg);
+}
+async function crate(pg, n) {
+  await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'crate'); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; });
+  await wait(150); await pg.keyboard.press('e');
+  for (let t = 0; t < 5 && !(await pg.$('.ck-choice')); t++) { await wait(300); await pg.keyboard.press('e'); }
+  await pg.locator('.ck-choice button').nth(n).click(); await wait(200); await settle(pg);
+}
 async function usePropN(pg, kind, n) {
   await pg.evaluate(([k, i]) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === k)[i]; m.place(p.x, (p.ty + p.h) * 16 + 9); }, [kind, n]);
   await wait(150); await pg.keyboard.press('e'); await wait(150);
@@ -1066,7 +1084,7 @@ const tests = {
     assert.match(await end.textContent('.ck-pip-body'), /Permission Gremlin King/);
     assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
   },
-  async 'the Forest banner says Chapter 4; its exit ends Chapter 4 with the Bash Bazaar hook, and only once'(b) {
+  async 'the Forest exit ends Chapter 4 and opens the Bash Bazaar, and the badge comes only once'(b) {
     const FN = Object.keys(CK_REGIONS.fs);
     const base = { chapter: 3, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) };
     const pg = await openWith(b, Object.assign({ region: 'fs', node: 'd19', checkpoint: { region: 'fs', node: 'd19' }, explored: { kernel: ['k0'], systemd: ['s0'], fs: FN }, cleared: { fs: FN } }, base, learnedAll));
@@ -1076,13 +1094,124 @@ const tests = {
     await pg.waitForSelector('.ck-banner'); assert.match(await pg.textContent('.ck-banner'), /Chapter 4 Complete/);
     await settle(pg);
     assert.ok((await badges(pg)).includes('ck-ch4'));
-    assert.equal(await pg.evaluate(() => CK._test.main.state.region), 'fs', 'no Chapter 5 region yet: the Colonel stays put');
-    assert.match(await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /Bash Bazaar/);
+    await pg.waitForFunction(() => CK._test.main.state.region === 'bash', null, { timeout: 8000 }); await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => [CK._test.main.state.region, CK._test.main.roomId, CK._test.main.state.chapter]), ['bash', 'b0', 4]);
+    const said = await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' '));
+    assert.doesNotMatch(said, /Chapter 5 is coming/); assert.match(said, /Bash Bazaar/);
+    assert.match(await pg.textContent('.ck-hud'), /Bash Bazaar/);
     await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
-    assert.match(await pg.textContent('.ck-pip-body'), /Chapter 5 is coming/); await pg.click('.ck-pip [data-ck=closepip]');
-    await pg.evaluate(() => CK._test.main.enter('fs', 'd19')); await settle(pg); await place(pg, g.x, g.y); await wait(600); await settle(pg); // through the gate again: the short line, no second badge
+    assert.match(await pg.textContent('.ck-pip-body'), /Pipe Serpent/); await pg.click('.ck-pip [data-ck=closepip]');
+    await pg.evaluate(() => CK._test.main.enter('fs', 'd19')); await settle(pg); await place(pg, g.x, g.y); await wait(600); await settle(pg); // through the gate again: no second badge
+    await pg.waitForFunction(() => CK._test.main.state.region === 'bash', null, { timeout: 8000 }); await settle(pg);
     assert.equal((await badges(pg)).filter((x) => x === 'ck-ch4').length, 1);
-    assert.match(await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /still being built past this gate/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a v26 save at d19, chapter 4 done, walks into the Bash Bazaar on its next exit'(b) {
+    const FN = Object.keys(CK_REGIONS.fs);
+    const pg = await openWith(b, Object.assign({ region: 'fs', node: 'd19', checkpoint: { region: 'fs', node: 'd19' }, chapter: 4, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: ['s0'], fs: FN }, cleared: { fs: FN }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedFs));
+    await settle(pg);
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    await wait(600); await settle(pg); await pg.waitForFunction(() => CK._test.main.state.region === 'bash', null, { timeout: 8000 }); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.roomId), 'b0');
+    assert.doesNotMatch(await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /Chapter 5 is coming/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Bazaar: Shelly teaches grep, Tee teaches | and >; none takes a tool slot'(b) {
+    const pg = await openWith(b, Object.assign(BAZAAR('b0'), learnedFs)); await settle(pg);
+    await walk(pg, 'e', 'b1'); await settle(pg);
+    await pg.evaluate(() => { const st = CK._test.main.state; st.cleared.bash = ['b6']; st.explored.bash.push('b6', 'b7'); CK._test.main.enter('bash', 'b6'); }); await settle(pg);
+    await walk(pg, 'e', 'b7'); await settle(pg);
+    const st = await pg.evaluate(() => ({ learned: CK._test.main.state.learned, equipped: CK._test.main.state.equipped }));
+    for (const c of ['grep', 'pipe', 'redirect']) assert.ok(st.learned.includes(c), `learned ${c}: ` + st.learned);
+    assert.deepEqual(st.equipped, ['ls', 'cd']);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Bazaar: a stall without grep points the Colonel to Shelly'(b) {
+    const pg = await openWith(b, Object.assign(BAZAAR('b5'), learnedFs)); await settle(pg);
+    await usePropN(pg, 'stall', 0); await wait(200);
+    assert.match(await lastToast(pg), /Shelly/); assert.equal(await pg.$('.ck-choice'), null);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Bazaar pipe jobs: spices, orders (uniq alone fails, needs > stock.txt), and the signal log sets clue 6'(b) {
+    const pg = await openWith(b, Object.assign(BAZAAR('b5'), learnedBash)); await settle(pg);
+    const solved = (id) => pg.evaluate((x) => CK.Rules.isCleared(CK._test.main.state, x), id);
+    await stallAdd(pg, 'grep saffron'); await crate(pg, 0);
+    assert.ok(await solved('b5'), 'b5 solved');
+    await pg.evaluate(() => CK._test.main.enter('bash', 'b8')); await settle(pg);
+    await stallAdd(pg, 'uniq'); await crate(pg, 1); assert.ok(!(await solved('b8')), 'uniq alone only drops neighbours');
+    await crate(pg, 2); // start over
+    await stallAdd(pg, 'sort'); await stallAdd(pg, 'uniq'); await crate(pg, 0);
+    assert.ok(!(await solved('b8')), 'right lines on the screen are not in the order yet'); assert.match(await lastToast(pg), /stock\.txt/);
+    await crate(pg, 1); assert.ok(await solved('b8'), 'b8 solved with > stock.txt');
+    await pg.evaluate(() => CK._test.main.enter('bash', 'b11')); await settle(pg);
+    await stallAdd(pg, 'grep liltux'); await stallAdd(pg, 'tail -n 1'); await crate(pg, 0);
+    assert.ok(await solved('b11'), 'b11 solved');
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.clue6), true);
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-4).map((e) => e.html).join(' ')), /host: colonel|That’s… you/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Pipe Serpent: shielded until its tail dies, then the head; drops the Network Card and ck-r6'(b) {
+    const seen = Object.keys(CK_REGIONS.bash).filter((x) => !['b18', 'b19', 'b20', 'b21'].includes(x));
+    const pg = await openWith(b, Object.assign(BAZAAR('b12'), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: seen }, cleared: { bash: seen } }, learnedBash)); await settle(pg);
+    await toDoor(pg, 'e'); for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== 'b18'; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+    await settle(pg, { pick: 'Fight!' });
+    await pg.evaluate(() => { CK._test.main.sim.player.iframes = 1e9; });
+    await pg.waitForFunction(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'serpentSeg' && !e.dead).length === 4, null, { timeout: 4000 });
+    await pg.evaluate(() => { const m = CK._test.main; m.place(40, 40); }); await wait(2000); // the head chases, the body uncoils behind it
+    const hit = (sel) => pg.evaluate((s) => { const m = CK._test.main; const e = m.sim.enemies.find((x) => !x.dead && (s === 'head' ? x.kind === 'serpent' : x.kind === 'serpentSeg' && (s === 'tail' ? x.tail : !x.tail))); m.sim.bolts.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); }, sel);
+    await hit('head'); await wait(200);
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.enemies.find((e) => e.kind === 'serpent').dead), false, 'the head is shielded at first');
+    await hit('body'); await wait(200);
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'serpentSeg' && !e.dead).length), 4, 'a middle segment is shielded');
+    await hit('tail');
+    await pg.waitForFunction(() => { const h = CK._test.main.sim.enemies.find((e) => e.kind === 'serpent'); return h && !h.shielded; }, null, { timeout: 3000 });
+    await hit('head');
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 'b18'), null, { timeout: 5000 }); await settle(pg);
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('nic')), 'the Network Card');
+    assert.ok((await badges(pg)).includes('ck-r6'));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a Bazaar rest: history shows a command from 03:14'(b) {
+    const pg = await openWith(b, Object.assign(BAZAAR('b2'), { story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true, clue3: true, clue4: true, visor: true, clue5: true, silhouette: true }) }, learnedBash)); await settle(pg);
+    await pg.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      CK._test.main.state.story.lastSeen = Date.now() - 6 * 60 * 1000;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await wait(300); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.hist5), true);
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-6).map((e) => e.html).join(' ')), /history|dev\/shm/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'the Bazaar exit: echo $$ prints 0, Chapter 5 ends on nullnux@colonel'(b) {
+    const BN = Object.keys(CK_REGIONS.bash);
+    const pg = await openWith(b, Object.assign(BAZAAR('b19'), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: BN }, cleared: { bash: BN } }, learnedBash));
+    await settle(pg);
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    const banners = [];
+    for (let i = 0; i < 120; i++) { // settle by hand, remembering every banner
+      const s = await pg.evaluate(() => ({ banner: document.querySelector('.ck-banner') ? document.querySelector('.ck-banner').textContent : null, say: !!document.querySelector('.ck-say'),
+        learn: !!document.querySelector('.ck-learn'), ch: CK._test.main.state.chapter, busy: CK._test.main.busy() }));
+      if (s.banner !== null) { banners.push(s.banner); await pg.click('.ck-banner').catch(() => {}); continue; }
+      if (s.say) { await pg.click('.ck-say [data-ck=next]').catch(() => {}); continue; }
+      if (s.learn) {
+        assert.equal(await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).players[0].ck.chapter, KEY), 4, 'mid-scene the save still says chapter 4, so a closed tab plays the ending again');
+        assert.match(await pg.textContent('.ck-learn .ck-kicker'), /Pip asks/);
+        await pg.fill('.ck-learn input', 'echo $$'); await pg.press('.ck-learn input', 'Enter'); await wait(400);
+        assert.equal((await pg.textContent('.ck-learn .ck-term-out pre')).trim(), '0', 'echo $$ printed 0'); await wait(1000); continue; }
+      if (s.ch === 5 && !s.busy) break;
+      await wait(100);
+    }
+    const sawPrompt = banners.some((t) => /nullnux@colonel/.test(t));
+    assert.ok(banners.some((t) => /Chapter 5 Complete/.test(t)), 'chapter banner: ' + banners.join(' / '));
+    assert.ok(sawPrompt, 'the prompt turned into nullnux@colonel');
+    assert.equal(await pg.evaluate(() => CK._test.main.state.chapter), 5);
+    assert.ok((await badges(pg)).includes('ck-ch5'));
+    assert.equal(await pg.evaluate(() => CK._test.main.state.region), 'bash', 'no Chapter 6 region yet');
+    assert.ok(!(await pg.evaluate(() => CK._test.main.state.learned.includes('echo-pid'))), 'echo $$ is a story step, not a skill');
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    assert.match(await pg.textContent('.ck-pip-body'), /Chapter 6/); await pg.click('.ck-pip [data-ck=closepip]');
     assert.deepEqual(pg.errs, []);
   },
   async 'a v25 save in the Station at s19, chapter 3 done, walks into the Forest on its next exit'(b) {
@@ -1409,6 +1538,49 @@ const tests = {
     assert.ok((await badges(pg)).includes('ck-ch4')); assert.ok((await badges(pg)).includes('ck-r5'));
     assert.deepEqual(pg.errs, []);
   },
+  async 'chapter 5 playthrough: Bazaar Gate to the cliffhanger, learning grep, | and > on the way'(b) {
+    const pg = await openWith(b, Object.assign(BAZAAR('b0'), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'] } }, learnedFs));
+    await settle(pg);
+    const route = await pg.evaluate(() => {
+      const K = CK.Rules.region('bash'); const adj = {}; K.edges.forEach(([a, c]) => { (adj[a] = adj[a] || []).push(c); (adj[c] = adj[c] || []).push(a); });
+      const prev = { b0: null }; const q = ['b0'];
+      while (q.length) { const x = q.shift(); for (const y of adj[x] || []) if (!(y in prev) && !K.nodes[y].hidden && y !== 'b19') { prev[y] = x; q.push(y); } }
+      const order = ['b1', 'b5', 'b7', 'b8', 'b11', 'b18']; const path = ['b0']; // every pipe job before the boss, then the exit
+      const hop = (from, to) => { const back = {}; back[from] = null; const qq = [from]; while (qq.length) { const x = qq.shift(); for (const y of adj[x] || []) if (!(y in back) && !K.nodes[y].hidden && y !== 'b19') { back[y] = x; qq.push(y); } } const seg = []; for (let x = to; x !== from; x = back[x]) seg.unshift(x); return seg; };
+      let at = 'b0'; for (const t of order) { path.push(...hop(at, t)); at = t; } return path.concat(['b19']);
+    });
+    const side = (a, c) => pg.evaluate(([x, y]) => { const C = CK.Rules.region('bash').cells; const dx = C[y][0] - C[x][0]; const dy = C[y][1] - C[x][1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; }, [a, c]);
+    const kind = () => pg.evaluate(() => CK.Rules.region('bash').nodes[CK._test.main.roomId].kind);
+    const JOBS = { b5: [['grep saffron'], 0], b8: [['sort', 'uniq'], 1], b11: [['grep liltux', 'tail -n 1'], 0] };
+    for (let i = 0; i < route.length - 1; i++) {
+      const here = route[i]; const next = route[i + 1];
+      const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
+      if (k === 'problem' && !(await cleared())) {
+        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      if (k === 'circuit' && !(await cleared())) { for (const c of JOBS[here][0]) await stallAdd(pg, c); await crate(pg, JOBS[here][1]); assert.ok(await cleared(), `${here} solved`); }
+      if (k === 'boss' && !(await cleared())) {
+        await pg.evaluate(() => { CK._test.main.sim.player.iframes = 1e9; CK._test.main.place(40, 40); }); await wait(2000);
+        const hit = (sel) => pg.evaluate((s) => { const m = CK._test.main; const e = m.sim.enemies.find((x) => !x.dead && (s === 'head' ? x.kind === 'serpent' : x.kind === 'serpentSeg' && x.tail)); if (e) m.sim.bolts.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); }, sel);
+        await hit('tail'); await pg.waitForFunction(() => { const h = CK._test.main.sim.enemies.find((e) => e.kind === 'serpent'); return h && !h.shielded; }, null, { timeout: 3000 });
+        await hit('head'); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 5000 }); await settle(pg);
+      }
+      await toDoor(pg, await side(here, next));
+      for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== next; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+      assert.equal(await pg.evaluate(() => CK._test.main.roomId), next, `reached ${next} from ${here}`);
+      await settle(pg, { pick: 'Fight!' });
+    }
+    const learned = await pg.evaluate(() => CK._test.main.state.learned);
+    for (const c of ['grep', 'pipe', 'redirect']) assert.ok(learned.includes(c), `learned ${c} on the way`);
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('nic')), 'the Serpent dropped the Network Card');
+    assert.ok(await pg.evaluate(() => CK._test.main.state.story.clue6), 'clue 6 on the way');
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
+    for (let t = 0; t < 100 && (await pg.evaluate(() => CK._test.main.state.chapter)) !== 5; t++) { await settle(pg).catch(() => {}); await wait(100); }
+    await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.chapter), 5);
+    assert.ok((await badges(pg)).includes('ck-ch5')); assert.ok((await badges(pg)).includes('ck-r6'));
+    assert.deepEqual(pg.errs, []);
+  },
   async 'review fixes: one turret per restart; won rooms keep green lamps'(b) {
     const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17', 's18'];
     const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's4', checkpoint: { region: 'systemd', node: 's4' }, chapter: 2, chapterDone: true,
@@ -1489,7 +1661,7 @@ const tests = {
 const CK_SPLIT = (c) => c.match(/"[^"]*"|'[^']*'|\S+/g);
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region
-const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); require('../../js/ck/fs-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
+const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); require('../../js/ck/fs-world.js'); require('../../js/ck/bash-pipes.js'); require('../../js/ck/bash-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
 
 (async () => {
   const b = await chromium.launch();

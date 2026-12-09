@@ -59,7 +59,7 @@
     const ev = (type, x, y, extra) => s.events.push(Object.assign({ type, x: x === undefined ? P.x : x, y: y === undefined ? P.y : y }, extra || {}));
     const Proc = CK.Proc || null; // Chapter 2's process tree (PIDs, orphans, zombies)
     const tagged = (e) => s.time < (e.taggedUntil || 0);
-    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded;
+    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded && !e.disguised; // Chapter 5: a disguised Alias Mimic is just a barrel
     // the Hydra's body shrugs hits off until `ps` shows which one is the parent
     const guarded = (e) => !!e.needsTag && !e.dead && !tagged(e);
     const alive = () => s.enemies.filter((e) => !e.dead && !e.orphan);
@@ -69,7 +69,7 @@
     // What foes.js may see and do.
     const foeCtx = {
       room, rng, player: P, slow, get time() { return s.time; }, units: opts.units || null, lamps: opts.lamps || [], // Chapter 3: the arena's unit chain and lamp spots
-      orb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null }); },
+      orb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null, turnT: o.turnT }); },
       ev(type, x, y, extra) { ev(type, x, y, extra); },
       get enemies() { return s.enemies; },
       pip() { return { x: P.x - 14, y: P.y - 22 }; }, // where Pip floats, beside the Colonel
@@ -274,6 +274,7 @@
     }
     function updateOrbs(dt) {
       s.orbs = s.orbs.filter((o) => {
+        if (o.turnT > 0 && o.from === 'enemy') { o.turnT -= dt; if (o.turnT <= 0) { o.vx = -o.vx; o.vy = -o.vy; } } // Chapter 5: an unclosed quote comes back
         o.x += o.vx * dt; o.y += o.vy * dt;
         if (inWall(o)) return false;
         if (o.from === 'player') {
