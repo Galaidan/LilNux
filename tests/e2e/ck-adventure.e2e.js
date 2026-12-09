@@ -1211,6 +1211,31 @@ const tests = {
     assert.ok((await badges(pg)).includes('ck-r5'));
     assert.deepEqual(pg.errs, []);
   },
+  async 'a Forest rest: a figure in a cap at the edge of the light (clue 5), gone when the Colonel walks up; a re-broken folder room starts over'(b) {
+    const pg = await openWith(b, Object.assign(FOREST('d9'), { cleared: { fs: ['d0', 'd1', 'd2', 'd3', 'd5', 'd9'] } }, learnedFs));
+    await settle(pg);
+    await pg.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      CK._test.main.state.story.lastSeen = Date.now() - 6 * 60 * 1000;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await pg.waitForFunction(() => CK._test.main.scene.silhouetteState, null, { timeout: 4000 });
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.clue5), true, 'clue 5 seen');
+    const sil = await pg.evaluate(() => CK._test.main.scene.silhouetteState);
+    const d = await pg.evaluate(([x, y]) => Math.hypot(CK._test.main.sim.player.x - x, CK._test.main.sim.player.y - y), [sil.x, sil.y]);
+    assert.ok(d > 85, `appears out of reach (${d.toFixed(0)} px)`);
+    await settle(pg);
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-6).map((e) => e.html).join(' ')), /cap/);
+    if (await pg.evaluate(() => CK._test.main.scene.silhouetteState)) {
+      await pg.evaluate(([x, y]) => CK._test.main.place(x, y + 30), [sil.x, sil.y]);
+      await pg.waitForFunction(() => !CK._test.main.scene.silhouetteState, null, { timeout: 3000 });
+    }
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.silhouette), false, 'shown once');
+    await pg.evaluate(() => { const st = CK._test.main.state; st.cleared.fs = st.cleared.fs.filter((x) => x !== 'd5'); });
+    await pg.evaluate(() => CK._test.main.enter('fs', 'd5')); await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'dir').map((p) => p.dir.files.length)), [3, 0, 0], 'the folders are back to their mess');
+    assert.deepEqual(pg.errs, []);
+  },
   async 'a Station rest: the visor flickers red (clue 4); a re-broken service room goes red and can be fixed again'(b) {
     const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's9', 's10'];
     const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's10', checkpoint: { region: 'systemd', node: 's10' }, chapter: 2, chapterDone: true,
