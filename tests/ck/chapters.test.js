@@ -10,7 +10,7 @@ const ch1Done = () => ({
   learned: ['kill', 'trap', 'echo', 'ls', 'cd'], equipped: ['echo', 'ls'], upgrades: ['ls-a'], modules: ['ram', 'fan', 'cpu', 'ssd'],
   bits: 140, memories: ['f2', 'g2'], tasksDone: ['bios-check'], codex: ['kill', 'ls'], switches: ['f1'], signs: ['g7'], friends: ['cmos'],
   checkpoint: { region: 'grub', node: 'g13' }, stats: { clean: 3, fights: 9, wins: 9 }, chapterDone: true, seenIntro: true, log: [],
-  story: { liltuxMet: true, liltuxTaken: true, restUnlocked: true, rests: 2, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false, clue4: false, visor: false, clue5: false, silhouette: false },
+  story: { liltuxMet: true, liltuxTaken: true, restUnlocked: true, rests: 2, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false, clue4: false, visor: false, clue5: false, silhouette: false, hist5: false, clue6: false },
 });
 
 test('a chapter 1 complete save gets chapter 1 and keeps everything', () => {
@@ -18,7 +18,7 @@ test('a chapter 1 complete save gets chapter 1 and keeps everything', () => {
   assert.equal(s.chapter, 1);
   for (const k of ['region', 'node', 'learned', 'equipped', 'upgrades', 'modules', 'bits', 'memories', 'tasksDone', 'codex', 'switches', 'signs', 'friends', 'checkpoint', 'stats', 'chapterDone'])
     assert.deepEqual(s[k], raw[k], k);
-  assert.deepEqual(s.cleared, raw.cleared); assert.deepEqual(s.story, raw.story);
+  assert.deepEqual(s.cleared, raw.cleared); assert.deepEqual(s.story, Object.assign({}, raw.story, { lockSeen: false }), 'old flags kept; the code-lock intro flag defaults off');
   for (const r of ['firmware', 'grub']) for (const id of raw.explored[r]) assert.ok(s.explored[r].includes(id), `${r} ${id}`);
 });
 

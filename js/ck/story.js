@@ -28,6 +28,12 @@
     'drwx------ 2 colonel colonel 4096 Dec  9 03:14 /tmp/.liltux-cage',
     '-rwx------ 1 colonel colonel 1337 Dec  9 03:14 /usr/bin/.nullnux',
   ];
+  // Chapter 5: `history` in the shell. Commands typed as the Colonel at 03:14, that he never typed.
+  const ODD_LOGS_CH5 = [
+    ' 1337  sudo mv /home/liltux /dev/shm/.cage',
+    ' 1338  echo "nobody look in /dev/shm" > /dev/null',
+    ' 1339  history -d 1337',
+  ];
   // Clue 3: `ps -ef` in /proc shows a kernel worker owned by... the Colonel.
   const CLUE3_LINE = 'colonel   31337       2  0 03:14 ?        00:00:00 [kworker/nullnux]';
   const TAKEN_LOG = '[14420.000000] swapper/0: moved process liltux to [unknown]';
@@ -51,11 +57,14 @@
     const ch2 = st.liltuxTaken && (reg.chapter || 1) >= 2; // Chapter 1 stays quiet once Lil Tux is gone
     if (st.liltuxTaken && !ch2) { st.flicker = true; return { type: 'flicker' }; }
     const ch3 = ch2 && reg.chapter >= 3; const ch4 = ch3 && reg.chapter >= 4;
+    // Chapter 5: the first Bazaar rest, always: `history` shows a command typed as the Colonel while he slept
+    const ch5 = ch4 && reg.chapter >= 5;
+    if (ch5 && !st.hist5) { st.hist5 = true; if (!st.oddLogs.includes(ODD_LOGS_CH5[0])) st.oddLogs.push(ODD_LOGS_CH5[0]); return { type: 'oddlog', line: ODD_LOGS_CH5[0] }; }
     // Clue 5: the first rest in the Forest, a figure in a cap stands at the edge of the light, then is gone
     if (ch4 && !st.clue5) { st.clue5 = true; st.silhouette = true; return { type: 'silhouette' }; }
     // Clue 4: the first rest in the Station, the Colonel's visor flickers red while he stands still
     if (ch3 && !st.clue4) { st.clue4 = true; st.visor = true; return { type: 'visor' }; }
-    const logs = ch4 ? ODD_LOGS_CH4 : ch3 ? ODD_LOGS_CH3 : ch2 ? ODD_LOGS_CH2 : ODD_LOGS;
+    const logs = ch5 ? ODD_LOGS_CH5 : ch4 ? ODD_LOGS_CH4 : ch3 ? ODD_LOGS_CH3 : ch2 ? ODD_LOGS_CH2 : ODD_LOGS;
     const options = ch4 ? ['silhouette', 'visor'] : [ch3 ? 'visor' : 'flicker'];
     const circuits = (state.cleared[state.region] || []).filter((id) => reg.nodes[id] && reg.nodes[id].kind === 'circuit' && id !== state.node && id !== state.checkpoint.node);
     if (circuits.length) options.push('rebreak');
@@ -86,5 +95,5 @@
     return false;
   }
 
-  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, ODD_LOGS_CH4, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
+  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, ODD_LOGS_CH4, ODD_LOGS_CH5, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
 })(typeof window !== 'undefined' ? window : globalThis);

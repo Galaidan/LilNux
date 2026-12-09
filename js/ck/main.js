@@ -17,9 +17,12 @@
     chapter3: ['ck-ch3', '🚦', 'Chapter 3: systemd Station'],
     fs: ['ck-r5', '🌳', 'Forest Ranger'],
     chapter4: ['ck-ch4', '🌳', 'Chapter 4: Filesystem Forest'],
+    bash: ['ck-r6', '🚰', 'Pipe Fitter'],
+    chapter5: ['ck-ch5', '🚰', 'Chapter 5: Bash Bazaar'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LINES = {
     dashTip: 'Tip: <b>Space</b> (or <b>»</b>) to dash. Nothing can hit you mid-dash.',
     echoGap: ['See that switch across the gap? Lesson two: echo. In a terminal it repeats what you tell it. Down here it flies. Type it.'],
@@ -78,9 +81,11 @@
       let lock = 0; const m = { learning: null, learnExample: null };
       let remindPending = false; let reminderOpen = false; let hiddenAt = 0;
       let room = null; let sim = null; let scene = null; let roomId = null; let near = null;
+      let roomLock = null; let roomDrops = []; // this room's code lock and the tiles dropped in it (not saved: a reload refights the room)
       let puzzle = null; let bossFight = false; let away = false; let entrySide = null;
       const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
       let files = null; let burrows = null; // Chapter 4: this room's folders / junk / script gates, and the Gremlin King's burrows
+      let pipeline = null; // Chapter 5: the pipeline the Colonel is building in this room (resets on re-entry until the order is filled)
 
       const inFight = () => !!sim && sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead);
       const ui = cur.ui = CK.UI.create(host.querySelector('.ck-ui-host'), {
@@ -97,7 +102,8 @@
           save();
         },
         onSkill: () => {},
-        onLearned: (id) => { if (id === 'rest') state.story.restUnlocked = true; else R.learn(state, id); toolsChanged(); save(); },
+        onTypeMode: (m) => { state.typeMode = m; save(); },
+        onLearned: (id) => { if (id === 'rest') state.story.restUnlocked = true; else if (W.SKILLS[id]) R.learn(state, id); toolsChanged(); save(); }, // story steps (echo $$) are not skills
         onRest: () => { if (canRest()) busy(async () => { await ui.banner('💤 Resting…', 'systemctl suspend', 1800); await wake(S.rest(state, Math.random)); }); },
         speak: (t) => { if (h.speak) h.speak(t); },
         inFight,
@@ -186,7 +192,8 @@
         // nothing drawn = nothing solid: a collected crystal and an empty character spot are plain floor
         const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
         for (const p of room.props.slice()) if ((p.kind === 'crystal' && p.taken) || (p.kind === 'npc' && !whoHere)) room.clearTile(p.tx, p.ty);
-        sim = makeSim();
+        sim = makeSim(); roomDrops = []; roomLock = sim.enemies.length && node.kind === 'problem' ? CK.Drops.lock(id) : null;
+        if (roomLock) CK.Drops.plan(roomLock, sim.enemies);
         const at = fromSide ? CK.Rooms.entryPoint(room, fromSide) : { x: room.player.x, y: room.player.y };
         sim.player.x = at.x; sim.player.y = at.y;
         if (fromSide) sim.player.face = { n: { x: 0, y: 1 }, s: { x: 0, y: -1 }, w: { x: 1, y: 0 }, e: { x: -1, y: 0 } }[fromSide];
@@ -232,6 +239,8 @@
         else if (p && p.kind === 'junk' && p.item && !p.item.gone && !p.item.moved) label = `Deal with ${p.item.name} (rm)`;
         else if (p && p.kind === 'perm' && p.gate) label = p.gate.open ? `${p.gate.name}: open` : `${p.gate.name} (chmod)`;
         else if (p && p.kind === 'perm' && p.burrow) label = `chmod the ${p.burrow.name} burrow`;
+        else if (p && p.kind === 'stall' && p.stage) label = `Stall: ${CK.Pipes.fmt(p.stage)}`;
+        else if (p && p.kind === 'crate') label = p.done ? 'Order filled' : 'Order crate (run the pipeline)';
         ui.prompt(label); input.showUse(label);
       }
       const sceneNpc = () => { const n = reg().nodes[roomId]; return n.friend || (n.kind === 'character' ? n.ref : null); };
@@ -246,13 +255,19 @@
         else if (p.kind === 'junk' && p.item) busy(() => deadWood(p));
         else if (p.kind === 'perm' && p.gate) busy(() => scriptGate(p.gate));
         else if (p.kind === 'perm' && p.burrow) busy(() => burrowHole(p.burrow));
+        else if (p.kind === 'stall' && p.stage) busy(() => commandStall(p));
+        else if (p.kind === 'crate') busy(() => orderCrate(p));
       }
       // ---- Chapter 4: files in rooms. Puzzle state lives in the room: leaving and coming back starts it fresh. ----
       const FP = () => CK.FsPuzzle;
       const shell = (msg) => `<code>${String(msg).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
       function fsRoom(node, cleared) {
-        files = null; burrows = null; const ref = node.ref || {};
-        if (ref.dirs) {
+        files = null; burrows = null; pipeline = null; const ref = node.ref || {};
+        if (ref.stalls) { // Chapter 5: command stalls and the order crate
+          pipeline = CK.Pipes.make(ref);
+          room.props.filter((p) => p.kind === 'stall').forEach((p, i) => { p.stage = CK.Pipes.parse(ref.stalls[i]); p.inPipe = false; });
+          room.props.filter((p) => p.kind === 'crate').forEach((p) => { p.done = cleared; });
+        } else if (ref.dirs) {
           files = FP().makeDirs(ref);
           if (cleared) files.dirs.forEach((d) => { d.files = (ref.goal[d.path] || []).slice(); });
           room.props.filter((p) => p.kind === 'dir').forEach((p, i) => { p.dir = files.dirs[i]; });
@@ -331,6 +346,49 @@
         const r = FP().applyBurrow(b, op); sound(r.ok ? 'good' : 'bad');
         ui.toast((r.ok ? (was ? '🔒 Closed! ' : '') : '🔴 Still world-writable: ') + shell(r.msg));
       }
+      // ---- Chapter 5: pipelines. A stall adds its command, the crate runs the pipeline on the room's file. Simulation only:
+      // CK.Pipes rearranges the game's own lines of text, nothing else. ----
+      const pre = (lines) => '<pre class="ck-out">' + lines.map((l) => String(l).replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('\n') + '</pre>';
+      function markStalls() { room.props.filter((p) => p.kind === 'stall').forEach((p) => { p.inPipe = pipeline.stages.some((st) => st.cmd === p.stage.cmd && st.args.filter((a) => a !== '-v').join(' ') === p.stage.args.join(' ')); }); }
+      const pipeNow = (ref) => (pipeline.stages.length ? shell('$ ' + CK.Pipes.render(ref.file, pipeline.stages)) : 'Your pipeline is empty: the first command you pick reads <code>' + ref.file + '</code>.');
+      async function commandStall(p) {
+        const node = reg().nodes[roomId]; const ref = node.ref;
+        if (R.isCleared(state, roomId)) { ui.toast(`🟢 This order is filled. <code>${CK.Pipes.fmt(p.stage)}</code> is on its lunch break.`); return; }
+        if (needs(['grep'], 'Shelly', 'Shelly’s Stall')) return;
+        const o = { pipe: state.learned.includes('pipe'), grepV: state.upgrades.includes('grep-v') };
+        const acts = CK.Pipes.stallActions(pipeline, p.stage, o);
+        if (pipeline.stages.length && !o.pipe && !firsts.needPipe) { firsts.needPipe = true; ui.toast('🚰 Joining two commands takes a pipe, <code>|</code>. <b>Tee</b> teaches it at the <b>Pipefitter’s Workshop</b>.'); }
+        const op = await ui.choice('🏮 Stall: ' + CK.Pipes.fmt(p.stage), acts.map((a) => ({ label: a.label, html: a.html, value: a.op, primary: a.op.type === 'add' })).concat([{ label: 'Cancel', value: null }]),
+          `${ref.job} Now: ${pipeline.stages.length ? '$ ' + CK.Pipes.render(ref.file, pipeline.stages) : 'nothing yet. The first command reads ' + ref.file + '.'}`);
+        if (!op) return;
+        CK.Pipes.apply(pipeline, op); markStalls(); sound(op.type === 'reset' ? 'pop' : 'good');
+        ui.toast(op.type === 'reset' ? '↺ Pipeline emptied.' : `🚰 ${pipeNow(ref)}<br><span class="ck-dim">Take it to the order crate to run it.</span>`);
+      }
+      async function orderCrate(p) {
+        const node = reg().nodes[roomId]; const ref = node.ref;
+        if (R.isCleared(state, roomId)) { ui.toast(`🟢 Order filled: ${ref.job}`); return; }
+        if (needs(['grep'], 'Shelly', 'Shelly’s Stall')) return;
+        const peek = `$ head -n 3 ${ref.file}: ${ref.lines.slice(0, 3).join(' / ')}`;
+        if (!pipeline.stages.length) { ui.toast(`📦 <b>${ref.job}</b><br>${shell(peek)}<br><span class="ck-dim">Walk up to a stall to start a pipeline.</span>`); sound('pop'); return; }
+        const cmd = CK.Pipes.render(ref.file, pipeline.stages);
+        const opts = [{ label: `Run: ${cmd}`, html: '▶ ' + shell(cmd), value: 'run', primary: !ref.out }];
+        if (ref.out && state.learned.includes('redirect')) opts.push({ label: `Run: ${cmd} > ${ref.out}`, html: '📥 ' + shell(`${cmd} > ${ref.out}`), value: 'file', primary: true });
+        opts.push({ label: 'Start over', html: '↺ Start over', value: 'reset' }, { label: 'Cancel', value: null });
+        const pick = await ui.choice('📦 Order crate', opts, `${ref.job} ${peek}`);
+        if (!pick) return;
+        if (pick === 'reset') { CK.Pipes.apply(pipeline, { type: 'reset' }); markStalls(); ui.toast('↺ Pipeline emptied.'); sound('pop'); return; }
+        const r = CK.Pipes.deliver(pipeline, ref, pick === 'file');
+        const shown = r.out.length ? r.out.slice(0, 8).concat(r.out.length > 8 ? [`… (${r.out.length - 8} more lines)`] : []) : ['(nothing came out of the pipe)'];
+        ui.toast(`${shell('$ ' + r.cmd)}${pick === 'file' ? `<br><span class="ck-dim">&gt; printed nothing: it went into ${ref.out}. $ cat ${ref.out}:</span>` : ''}${pre(shown)}`);
+        if (r.solved) {
+          p.done = true; fsSolved(`📦 Order filled: ${ref.job}`);
+          if (ref.clue === 6 && !state.story.clue6) { state.story.clue6 = true; save(); await say('pip', ['pid 0? That’s the idle task, swapper. Nothing lives there. It only runs when the kernel has nothing to do.', 'And host: colonel. That’s… you. The log must be corrupt. It has to be. Probably.']); }
+          return;
+        }
+        sound('bad');
+        if (r.right && ref.out) { ui.toast(`🟡 Right lines! Now save them into the order: run it again with <code>&gt; ${ref.out}</code>.`); return; }
+        if (!firsts['pipeHint' + roomId]) { firsts['pipeHint' + roomId] = true; await say(roomId === 'b5' ? 'shelly' : 'tee', ['Not quite. ' + ref.hint]); }
+      }
       // Chapter 3: a unit lamp answers to systemctl. Status explains, restart starts the chain from the bottom up.
       async function unitLamp(u) {
         if (!state.learned.includes('systemctl')) { ui.toast('🚦 Lamps like this answer to <code>systemctl</code>. Systemd teaches it at the <b>Conductor’s Booth</b>.'); return; }
@@ -390,12 +448,18 @@
         if (ev.type === 'lock-none' && Date.now() - (firsts.lockNone || 0) > 4000) { firsts.lockNone = Date.now(); ui.toast('◎ Nothing in view to lock onto. Face a creature first (cloaked ones need <code>ls</code>).'); }
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
         if (ev.type === 'ps') { sound('pop'); procClue(); }
+        if (ev.type === 'drop') onDrop(ev);
+        if ((ev.type === 'hop' || ev.type === 'stray') && roomLock && ev.why !== 'kill' && ev.why !== 'kill9' && ev.why !== 'echo' && ev.why !== 'reflect' && ev.why !== 'ally') {
+          sound('bad'); ui.toast(ev.type === 'hop' ? `🔀 That ${W.CREATURES[ev.from].name} is gone, and its code tile jumped to the ${W.CREATURES[ev.to].name}.` : `🏃 That ${W.CREATURES[ev.from].name} is gone: a <b>Stray Pointer</b> grabbed its code tile and ran. Catch it!`);
+        } else if (ev.type === 'hop' && roomLock) { sound('bad'); ui.toast(`🔀 Wrong way for a ${W.CREATURES[ev.from].name}: its code tile jumped to the ${W.CREATURES[ev.to].name}. Beat a ${W.CREATURES[ev.from].name} with ${CK.Drops.how(ev.from, state.upgrades)} to make it drop.`); }
+        else if (ev.type === 'stray' && roomLock) { sound('bad'); ui.toast(`🏃 Wrong way for a ${W.CREATURES[ev.from].name}: a <b>Stray Pointer</b> grabbed its code tile and ran. Catch it! (Next time: ${CK.Drops.how(ev.from, state.upgrades)}.)`); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
         if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) {
           firsts.shielded = Date.now();
           const foe = sim && sim.enemies.find((e) => e.id === ev.id);
           ui.toast(foe && foe.kind === 'gremlin' ? '🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'
+            : foe && (foe.kind === 'serpent' || foe.kind === 'serpentSeg') ? '🐍 That joint is busy writing into the next. Only the <b>tail</b>, the last reader, can be hurt. Kill it and SIGPIPE does the rest.'
             : foe && foe.kind === 'gremlinKing' ? '🛡️ <code>Permission denied</code>. He’s safe while any burrow is world-writable. Walk up to the open one and <code>chmod o-w</code> it.'
             : '🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.');
         }
@@ -403,6 +467,14 @@
         if (ev.type === 'perm-down') { sound('win'); ui.toast('🔒 No burrow is world-writable now. His shield is down: hit him!'); }
         if (ev.type === 'lock-self' && !firsts.lockSelf) { firsts.lockSelf = true; ui.toast('🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'); }
         if (ev.type === 'tmp-clean' && !firsts.tmpClean) { firsts.tmpClean = true; ui.toast('🧹 <code>/tmp</code> gets emptied now and then. That mite just got cleaned up.'); }
+        if (ev.type === 'glob-split' && !firsts.globSplit) { firsts.globSplit = true; ui.toast('✳️ It expanded! The shell turns <code>*</code> into every name it matches. Two small ones now.'); }
+        if (ev.type === 'mimic-reveal') { sound('bad'); if (!firsts.mimic) { firsts.mimic = true; ui.toast('🎭 That barrel was an alias! <code>type</code> or <code>alias</code> shows what a name really runs.'); } }
+        if (ev.type === 'sigpipe' || ev.type === 'eof') sound('good');
+        if (ev.type === 'sigpipe' && !firsts.sigpipe && sim && !sim.enemies.some((e) => e.kind === 'serpent')) { firsts.sigpipe = true; ui.toast('🚰 SIGPIPE! Nobody was reading that pipe any more, so its writer stopped.'); }
+        if (ev.type === 'eof' && !firsts.eof) { firsts.eof = true; ui.toast('🔚 Its writer is gone, so the reader hit the end of the pipe (EOF) and quit.'); }
+        if (ev.type === 'serpent-open') { sound('win'); ui.toast('🐍 SIGPIPE ran up its body! The head is open: hit it now!'); }
+        if (ev.type === 'serpent-grow' && ev.n && sim && sim.enemies.some((e) => e.kind === 'serpent' && e.phase > 0 && !e.dead)) sound('bad');
+        if (ev.type === 'quote-throw') sound('pop');
         if (ev.type === 'link-blink' || ev.type === 'gremlin-in' || ev.type === 'gremlin-open') sound('pop'); // Forest-only names: blink and unlock belong to Chapters 1-3
         if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
         if (ev.type === 'shield-down') { sound('win'); ui.toast('🟢 Every lamp green: its armour is down. Hit it!'); }
@@ -513,17 +585,38 @@
           lines: ['The burrows are shut, the gremlins are locked out, and every file is back where it belongs.',
             'Lil Tux’s signal climbed out of the roots into /bin/bash. That’s the shell: the program that reads every command you type. Down here they call it the Bash Bazaar.',
             { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do.' },
-            'The Bazaar is still being built. Chapter 5 is coming. Until then, try `cp`, `mv` and `ls -l` in the real Terminal. Go easy on `rm`.'],
-          later: 'The Bash Bazaar is still being built past this gate. Chapter 5 is coming, Colonel.' },
+            'Try `cp`, `mv` and `ls -l` in the real Terminal some time. Go easy on `rm`. Now: the Bazaar.'],
+          later: 'The Bash Bazaar is through this gate, Colonel. Lil Tux’s signal runs right through it.' },
+        5: { badge: 'chapter5', banner: ['Chapter 5 Complete', 'Chapter 6 · The NullNux Paradox · coming'], cliffhanger: true,
+          later: 'The NullNux Paradox is past this gate. Chapter 6 is coming, Colonel.' },
       };
       async function chapterEnd(n) {
-        const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
-        const e = CHAPTER_END[n]; if (!e) return;
+        const first = (state.chapter || 0) < n; const e = CHAPTER_END[n];
+        const mark = () => { state.chapter = Math.max(state.chapter || 0, n); save(); };
+        if (e && e.cliffhanger && first) { // the chapter counts only once the scene is over: a tab closed mid-scene plays it again
+          await cliffhanger(); h.giveBadge(...BADGES[e.badge]); mark(); sound('win'); await ui.banner(e.banner[0], e.banner[1], 4200); return;
+        }
+        mark(); if (!e) return;
         if (!first) { if (e.later) await say('pip', [e.later]); return; }
         h.giveBadge(...BADGES[e.badge]); sound('win');
         await ui.banner(e.banner[0], e.banner[1], 3200);
         const clue = (l) => Object.keys(l).find((k) => state.story[k]); // a clue line plays only if the Colonel saw that clue
         await say('pip', e.lines.filter((l) => typeof l === 'string' || clue(l)).map((l) => (typeof l === 'string' ? l : l[clue(l)])));
+      }
+      // The end of Chapter 5: every shell knows its own PID. The Colonel types `echo $$`, and it prints 0. Shown, never explained.
+      const ECHO_PID = { id: 'echo-pid', cmd: 'echo $$', name: 'Whose shell is this?', icon: '🐚', teacher: 'pip', kicker: 'Pip asks', learnTest: /^echo\s+\$\$\s*$/,
+        real: 'Every shell knows its own process ID: `$$`. `echo $$` prints it. Lil Tux’s signal comes from this shell, so whose PID is it?',
+        example: 'echo $$', done: '0',
+        term: (v) => (/^echo\s+\$\$\s*$/.test(v) ? { ok: true, html: '<pre>0</pre>' } : { ok: false, html: '<pre># Type exactly: echo $$</pre>' }) };
+      async function cliffhanger() {
+        await say('pip', ['The Serpent’s gone and the signal’s right here. In this shell. Every shell knows its own process ID, Colonel. It’s called `$$`.', 'Ask it. Type `echo $$`.']);
+        m.learning = 'echo-pid'; m.learnExample = 'echo $$'; await ui.learn('echo-pid', ECHO_PID); m.learning = null; m.learnExample = null;
+        await say('pip', ['0.', 'PID 0 is the idle task. swapper. It only runs when the kernel has nothing to do. When the kernel… rests.', 'And the kernel is you, Colonel. You’re the kernel. So this shell is…', '…', 'Colonel?']);
+        await say('colonel', ['I need to rest, Pip. Just for a moment.']);
+        await ui.banner('💤', 'systemctl suspend', 1800);
+        if (scene) scene.visor(10);
+        await ui.banner('nullnux@colonel:~$', '', 3200);
+        state.story.lastSeen = Date.now(); save();
       }
       async function intro() {
         const region = reg();
@@ -544,9 +637,30 @@
         }
       }
       function reapplyDoors() { if (room) applyDoors(); }
+      // ---- code drops and code locks (docs/superpowers/specs/2026-12-09-command-tiles-and-drops-design.md) ----
+      function onDrop(ev) {
+        if (!roomLock || roomDrops.includes(ev.token)) return;
+        roomDrops.push(ev.token); if (!state.tiles.includes(ev.token)) state.tiles.push(ev.token);
+        sound('win'); if (scene && scene.celebrate) scene.celebrate(ev.x, ev.y, '#f9f06b');
+        ui.toast(`🧩 Code tile <code>${esc(ev.token)}</code> dropped! ${esc(roomLock.mean[ev.token] || '')}`);
+      }
+      async function codeLock(L) {
+        const first = !state.story.lockSeen;
+        if (first) {
+          state.story.lockSeen = true;
+          await say('pip', ['The door’s still shut. See the lock? It wants a real command, and those creatures were carrying the pieces.',
+            'Beat a creature the right way and it drops a code tile. Build the command from the tiles and run it. Wrong tiles? Try again: I’ll put the first one in if you’re stuck.']);
+        }
+        await ui.tiles({ kicker: L.recall ? '🔒 Code lock · from memory' : '🔒 Code lock', title: L.title, text: L.text, acc: reg().accent,
+          tray: CK.Drops.trayFor(L, { drops: roomDrops, codex: state.tiles, seed: CK.RoomGen.hash(roomId), chapter: reg().chapter || 1 }),
+          note: L.recall ? '🧠 No tiles dropped here: you’ve seen this one before.' : roomDrops.map((t) => `🧩 <code>${esc(t)}</code> ${esc(L.mean[t] || '')}`).join('<br>'),
+          answer: CK.Tiles.split(L.cmd), test: L.test, done: '🔓 The lock clicks open.' });
+        xp(L.recall ? 8 : 5);
+      }
       function onClear() {
         const node = reg().nodes[roomId]; const clean = sim.clean;
         busy(async () => {
+          if (node.kind === 'problem' && roomLock) await codeLock(roomLock); // the door stays shut until the command runs
           state.stats.wins++; state.stats.fights++;
           if (node.kind === 'problem') {
             const rw = R.clearRoom(state, roomId, { clean }); xp(rw.xp); sound('win');
@@ -699,19 +813,21 @@
           return;
         }
         ui.toast('😴 The Colonel wakes up feeling rested.');
-        if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
+        if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'bash' ? 'scrambled' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
+        else if (ev.type === 'oddlog' && region.theme === 'bash') { ui.toast(`✦ <code>history</code> shows a command from 03:14:<br><code>${ev.line}</code>`); await say('pip', ['I didn’t type that. You didn’t type that. …Did you?']); }
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
         if (state.story.silhouette) {
           state.story.silhouette = false; save();
           if (scene && scene.silhouette() && !firsts.silSaid) {
             firsts.silSaid = true; await new Promise((r) => setTimeout(r, 2200));
-            await say('pip', ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
+            await say('pip', reg().theme === 'bash' ? ['Colonel. By that stall, under the awning. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. A shopper. Bazaars are full of shoppers. Probably.']
+              : ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
           }
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
@@ -823,6 +939,7 @@
           sceneKind: () => (puzzle ? 'puzzle' : scene ? 'room' : 'none'), sounds,
           busy: () => lock > 0 || ui.busy(),
           get learning() { return m.learning; }, get learnExample() { return m.learnExample; },
+          get lock() { return roomLock; }, get roomDrops() { return roomDrops; },
           place: (x, y) => scene.place(x, y),
           // jump straight into a room with the current save state (audits walk every room this way)
           enter(regionId, id) { state.region = regionId; state.node = id; enterRoom(id, null); },
@@ -835,7 +952,7 @@
             const at = { n: [x, 4], s: [x, room.h - 4], w: [4, y], e: [room.w - 4, y] }[side];
             scene.place(at[0], at[1]); return true;
           },
-          clearFoes(o) { if (o && o.clean === false) sim.player.hitsTaken = Math.max(1, sim.player.hitsTaken); sim.enemies.forEach((e) => { e.hp = 0; e.dead = true; }); },
+          clearFoes(o) { if (o && o.clean === false) sim.player.hitsTaken = Math.max(1, sim.player.hitsTaken); sim.enemies.forEach((e) => { e.hp = 0; e.dead = true; e.carry = []; }); }, // tiles vanish too: no Stray Pointer
         };
       }
       busy(async () => {

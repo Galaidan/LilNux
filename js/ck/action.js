@@ -59,7 +59,7 @@
     const ev = (type, x, y, extra) => s.events.push(Object.assign({ type, x: x === undefined ? P.x : x, y: y === undefined ? P.y : y }, extra || {}));
     const Proc = CK.Proc || null; // Chapter 2's process tree (PIDs, orphans, zombies)
     const tagged = (e) => s.time < (e.taggedUntil || 0);
-    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded;
+    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded && !e.disguised; // Chapter 5: a disguised Alias Mimic is just a barrel
     // the Hydra's body shrugs hits off until `ps` shows which one is the parent
     const guarded = (e) => !!e.needsTag && !e.dead && !tagged(e);
     const alive = () => s.enemies.filter((e) => !e.dead && !e.orphan);
@@ -69,7 +69,7 @@
     // What foes.js may see and do.
     const foeCtx = {
       room, rng, player: P, slow, get time() { return s.time; }, units: opts.units || null, lamps: opts.lamps || [], // Chapter 3: the arena's unit chain and lamp spots
-      orb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null }); },
+      orb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null, turnT: o.turnT }); },
       ev(type, x, y, extra) { ev(type, x, y, extra); },
       get enemies() { return s.enemies; },
       pip() { return { x: P.x - 14, y: P.y - 22 }; }, // where Pip floats, beside the Colonel
@@ -109,19 +109,31 @@
       P.heat = Math.min(100, P.heat + n * mods.heatMul);
       if (P.heat >= 100) { P.overheatUntil = s.time + T.OVERHEAT_LOCK; ev('overheat'); }
     }
-    function damage(e, n) {
+    function damage(e, n, how) {
       if (e.dead) return;
       e.hp -= n; e.flash = 0.08; ev('hit', e.x, e.y); s.events[s.events.length - 1].n = Math.round(n);
       if (e.hp <= 0 && e.restarts > 0) { // Restart=on-failure: back once, at half HP, after a moment down
-        e.restarts--; e.hp = Math.round(e.maxHp / 2); e.down = true; e.downT = e.restartTime || 1.5; ev('restart', e.x, e.y, { id: e.id }); return;
+        e.restarts--; e.restarted = true; e.hp = Math.round(e.maxHp / 2); e.down = true; e.downT = e.restartTime || 1.5; ev('restart', e.x, e.y, { id: e.id }); return;
       }
       if (e.hp <= 0) {
         e.hp = 0; e.dead = true; ev('kill', e.x, e.y); if (e.onDeath) ev(e.onDeath, e.x, e.y, { id: e.id });
+        settle(e, how || 'kill');
         if (Proc) {
           const r = Proc.onDeath(e, s.enemies);
-          r.orphans.forEach((o) => ev('orphan', o.x, o.y, { id: o.id })); r.reaped.forEach((z) => ev('reap', z.x, z.y, { id: z.id }));
+          r.orphans.forEach((o) => { ev('orphan', o.x, o.y, { id: o.id }); settle(o, 'orphan'); }); r.reaped.forEach((z) => { ev('reap', z.x, z.y, { id: z.id }); settle(z, 'reap'); });
         }
       }
+    }
+
+    // Code drops: a carrier beaten the matching way drops its tiles; beaten another way, the tiles pass to the nearest
+    // creature, or to a new Stray Pointer if none is left. A tile is never lost.
+    function settle(e, how) {
+      const D = CK.Drops; if (!D || !e.carry || !e.carry.length) return;
+      const toks = e.carry; e.carry = [];
+      if (how !== 'orphan' && how !== 'expire' && D.matched(e, how, s.time, upgrades)) { toks.forEach((token) => ev('drop', e.x, e.y, { token, kind: e.kind })); return; }
+      const h = D.heir(e, s.enemies);
+      if (h) { (h.carry = h.carry || []).push(...toks); ev('hop', h.x, h.y, { from: e.kind, to: h.kind, id: h.id, tokens: toks.slice(), why: how }); return; }
+      const st = foeCtx.spawn('strayPointer', e.x, e.y, null); st.carry = toks.slice(); ev('stray', st.x, st.y, { id: st.id, from: e.kind, tokens: toks.slice(), why: how });
     }
 
     // ---- player actions ---------------------------------------------------------------------
@@ -144,7 +156,7 @@
         if (e.shielded) { ev('shielded', e.x, e.y, { id: e.id }); continue; }
         if (!hittable(e)) continue;
         hit = true;
-        damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));
+        damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1), 'kill');
         P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT);
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
@@ -160,7 +172,7 @@
       for (const e of alive()) {
         const dx = e.x - P.x; const dy = e.y - P.y; const d = len(dx, dy);
         if (d > T.KILL9_RANGE + e.r || (d > 1e-6 && angleBetween(dir, norm(dx, dy)) > arc) || !hittable(e)) continue;
-        damage(e, T.KILL9_DMG);
+        damage(e, T.KILL9_DMG, 'kill9');
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * T.KNOCK * 2, k.y * T.KNOCK * 2); e.x = m.x; e.y = m.y; }
       }
       strikeScenery(dir, T.KILL9_ARC_DEG);
@@ -262,10 +274,11 @@
     }
     function updateOrbs(dt) {
       s.orbs = s.orbs.filter((o) => {
+        if (o.turnT > 0 && o.from === 'enemy') { o.turnT -= dt; if (o.turnT <= 0) { o.vx = -o.vx; o.vy = -o.vy; } } // Chapter 5: an unclosed quote comes back
         o.x += o.vx * dt; o.y += o.vy * dt;
         if (inWall(o)) return false;
         if (o.from === 'player') {
-          for (const e of alive()) { if (len(e.x - o.x, e.y - o.y) >= e.r + o.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, o.dmg); return false; } }
+          for (const e of alive()) { if (len(e.x - o.x, e.y - o.y) >= e.r + o.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, o.dmg, 'reflect'); return false; } }
           return true;
         }
         if (len(P.x - o.x, P.y - o.y) < T.PLAYER_R + o.r) {
@@ -283,7 +296,7 @@
       s.bolts = s.bolts.filter((b) => {
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (inWall(b)) { hitScenery(b); return false; }
-        for (const e of alive()) { if (len(e.x - b.x, e.y - b.y) >= e.r + b.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, b.dmg); return false; } }
+        for (const e of alive()) { if (len(e.x - b.x, e.y - b.y) >= e.r + b.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, b.dmg, b.ally ? 'ally' : 'echo'); return false; } }
         return true;
       });
     }
@@ -380,6 +393,7 @@
       updateParry(dt);
 
       for (const e of s.enemies) updateEnemy(e, dt);
+      for (const e of s.enemies) if (e.dead && e.carry && e.carry.length) settle(e, 'expire'); // gone without a hit (/tmp emptied, a fizzle): its tile moves on
       updateAllies(dt);
       updateOrbs(dt);
       for (const e of s.enemies) contact(e);
