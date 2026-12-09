@@ -55,7 +55,7 @@ async function settle(pg, opts) {
     if (s.banner) { await pg.click('.ck-banner'); continue; }
     if (s.say) { await pg.click('.ck-say [data-ck=next]'); continue; }
     if (s.learn) {
-      const ex = await pg.evaluate(() => CK._test.main.learnExample);
+      const ex = await pg.evaluate(() => CK._test.main.learnExample || (CK._test.main.lock && CK._test.main.lock.cmd));
       await pg.fill('.ck-learn input', ex); await pg.press('.ck-learn input', 'Enter'); await wait(1300); continue;
     }
     if (s.choice) { if (opts.pick) { await pg.click(`.ck-choice button >> text=${opts.pick}`); opts = Object.assign({}, opts, { pick: null }); continue; } return 'choice'; }
@@ -791,7 +791,7 @@ const tests = {
   async 'full Chapter 1 playthrough'(b) {
     const pg = await openWith(b);
     const step = async (side, id) => { await walk(pg, side, id); await settle(pg); };
-    const fight = async () => { await clearFoes(pg, true); await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, CK._test.main.roomId), null, { timeout: 4000 }); await settle(pg); };
+    const fight = async () => { await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, CK._test.main.roomId), null, { timeout: 4000 }); await settle(pg); };
     const circuit = async () => {
       await useProp(pg, 'terminal'); await pg.waitForFunction(() => CK._test.main.sceneKind() === 'puzzle', null, { timeout: 3000 });
       await pg.evaluate(() => CK._test.puzzle.solve()); await pg.waitForFunction(() => CK._test.main.sceneKind() === 'room', null, { timeout: 4000 }); await settle(pg);
@@ -986,7 +986,7 @@ const tests = {
       const here = route[i]; const next = route[i + 1];
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
       if ((k === 'problem' || k === 'boss') && !(await cleared())) {
-        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+        await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
       }
       if (k === 'circuit' && !(await cleared())) {
         await useProp(pg, 'terminal'); // a press in the first moments after arriving can be swallowed: press again until it opens
@@ -1321,7 +1321,7 @@ const tests = {
       const here = route[i]; const next = route[i + 1];
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
       if (k === 'problem' && !(await cleared())) {
-        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+        await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
       }
       if (k === 'boss' && !(await cleared())) {
         await pg.waitForFunction(() => CK._test.main.sim.enemies.some((e) => e.kind === 'faultSpark' && !e.dead), null, { timeout: 3000 }); // the Golem fails its chain on its first step
@@ -1367,7 +1367,7 @@ const tests = {
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
       const ref = await pg.evaluate((id) => CK.Rules.region('fs').nodes[id].ref, here);
       if (k === 'problem' && !(await cleared())) {
-        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+        await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
       }
       if (k === 'circuit' && ref.dirs) {
         await use('dir', 0, 'notes.txt', 'cp ~/notes.txt ~/backup/'); await use('dir', 0, 'photo.png', 'mv ~/photo.png ~/Pictures/'); await use('dir', 0, 'draft.txt', 'mv ~/draft.txt ~/report.txt');
@@ -1422,7 +1422,61 @@ const tests = {
     }
     assert.deepEqual(pg.errs, []);
   },
+  async 'code lock: a mite beaten drops -a, tiles build ls -a on a phone, the door opens'(b) {
+    const phone = Object.assign({}, devices['iPhone 13 landscape']);
+    const pg = await openWith(b, Object.assign({ node: 'f7', prev: 'f3', checkpoint: { region: 'firmware', node: 'f7' }, switches: ['f1'], explored: { firmware: FW_SEEN }, cleared: { firmware: ['f1', 'f3', 'f5', 'f6'] } }, learnedFw), null, phone);
+    await settle(pg);
+    const carrier = await pg.evaluate(() => { const m = CK._test.main; const e = m.sim.enemies.find((x) => x.carry && x.carry.length); return e && e.carry.slice(); });
+    assert.deepEqual(carrier, ['-a'], 'a mite carries -a');
+    await pg.evaluate(() => { const s = CK._test.main.sim; const e = s.enemies.find((x) => x.carry && x.carry.length); e.revealedUntil = 1e9; s.bolts.push({ x: e.x - 12, y: e.y, vx: 300, vy: 0, r: 3, dmg: 999 }); });
+    await pg.waitForFunction(() => CK._test.main.roomDrops.includes('-a'), null, { timeout: 3000 });
+    assert.ok(await pg.evaluate(() => CK._test.main.state.tiles.includes('-a')), 'the tile is in the codex');
+    await clearFoes(pg, true);
+    for (let i = 0; i < 40 && !(await pg.$('.ck-lock')); i++) { if (await pg.$('.ck-say')) await pg.click('.ck-say [data-ck=next]'); else await wait(100); }
+    assert.ok(await pg.$('.ck-lock.ck-tilemode'), 'the lock opens in tile mode on a phone');
+    assert.equal(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 'f7')), false, 'not cleared until the lock runs');
+    const tray = await pg.$$eval('.ck-lock .ck-tray .ck-tile', (bs) => bs.map((x) => x.textContent));
+    assert.ok(tray.includes('ls') && tray.includes('-a') && tray.length >= 3, `tray ${tray}`);
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-phone.png') });
+    await pg.click('.ck-lock .ck-tray .ck-tile >> text="ls"'); await pg.click('.ck-lock .ck-tray .ck-tile >> text="-a"');
+    assert.equal(await pg.$eval('.ck-lock .ck-built', (x) => x.textContent), 'ls-a');
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-phone-built.png') });
+    await pg.click('.ck-lock [data-t=run]');
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 'f7'), null, { timeout: 4000 });
+    await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.typeMode), '', 'no mode saved unless the player switches');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'code lock: two wrong runs and Pip puts in the right start; typing works on desktop'(b) {
+    const pg = await openWith(b, Object.assign({ node: 'f7', prev: 'f3', checkpoint: { region: 'firmware', node: 'f7' }, switches: ['f1'], explored: { firmware: FW_SEEN }, cleared: { firmware: ['f1', 'f3', 'f5', 'f6'] }, story: Object.assign(CK_STORY(), { lockSeen: true }) }, learnedFw));
+    await settle(pg); await clearFoes(pg, true);
+    await pg.waitForSelector('.ck-lock input'); assert.equal(await pg.$('.ck-lock.ck-tilemode'), null, 'keyboard on desktop');
+    for (let i = 0; i < 2; i++) { await pg.fill('.ck-lock input', 'ls -l'); await pg.press('.ck-lock input', 'Enter'); }
+    assert.match(await pg.inputValue('.ck-lock input'), /^ls -a/);
+    await pg.press('.ck-lock input', 'Enter');
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 'f7'), null, { timeout: 4000 });
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a lesson on a phone builds its example from tiles; switching to the keyboard is remembered'(b) {
+    const phone = Object.assign({}, devices['iPhone 13 landscape']);
+    const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', checkpoint: { region: 'firmware', node: 'f3' }, switches: ['f1'], explored: { firmware: FW_SEEN }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw), null, phone);
+    await settle(pg);
+    await pg.evaluate(() => { CK._test.main.ui.learn('cd'); });
+    await pg.waitForSelector('.ck-learn');
+    assert.ok(await pg.$('.ck-learn.ck-tilemode'), 'tiles on a phone');
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-learn-phone.png') });
+    await pg.click('.ck-learn [data-t=mode]');
+    assert.equal(await pg.evaluate(() => CK._test.main.state.typeMode), 'keys');
+    assert.equal(await pg.$('.ck-learn.ck-tilemode'), null);
+    await pg.click('.ck-learn [data-t=mode]');
+    const ex = await pg.evaluate(() => CK.World.SKILLS.cd.example);
+    for (const t of CK_SPLIT(ex)) await pg.click(`.ck-learn .ck-tray .ck-tile >> text="${t}"`);
+    await pg.click('.ck-learn [data-t=run]');
+    await pg.waitForFunction(() => !document.querySelector('.ck-learn') && CK._test.main.state.learned.includes('cd'), null, { timeout: 4000 });
+    assert.deepEqual(pg.errs, []);
+  },
 };
+const CK_SPLIT = (c) => c.match(/"[^"]*"|'[^']*'|\S+/g);
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region
 const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); require('../../js/ck/fs-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();

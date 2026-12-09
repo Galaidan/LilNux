@@ -19,10 +19,10 @@
     return {
       v: 2, region: 'firmware', node: 'f0', prev: null, explored: { firmware: ['f0'] }, cleared: {},
       learned: [], equipped: [], upgrades: [], modules: [], bits: 0, memories: [], tasksDone: [], codex: [],
-      switches: [], signs: [], friends: [],
+      switches: [], signs: [], friends: [], tiles: [], typeMode: '',
       checkpoint: { region: 'firmware', node: 'f0' }, stats: { clean: 0, fights: 0, wins: 0 },
       chapter: 0, chapterDone: false, seenIntro: false, log: [],
-      story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false, clue4: false, visor: false, clue5: false, silhouette: false },
+      story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false, clue4: false, visor: false, clue5: false, silhouette: false, lockSeen: false },
     };
   }
 
@@ -47,9 +47,10 @@
     s.prev = nodeOk && typeof raw.prev === 'string' ? raw.prev : null;
     s.explored = mapOfLists(raw.explored, s.explored);
     s.cleared = mapOfLists(raw.cleared, {});
-    ['learned', 'equipped', 'upgrades', 'modules', 'memories', 'tasksDone', 'codex', 'switches', 'signs', 'friends'].forEach((k) => { s[k] = strList(raw[k], []); });
+    ['learned', 'equipped', 'upgrades', 'modules', 'memories', 'tasksDone', 'codex', 'switches', 'signs', 'friends', 'tiles'].forEach((k) => { s[k] = strList(raw[k], []); });
     s.bits = Number.isFinite(raw.bits) && raw.bits >= 0 ? Math.floor(raw.bits) : 0;
     if (isObj(raw.stats)) for (const k of Object.keys(s.stats)) if (Number.isFinite(raw.stats[k])) s.stats[k] = raw.stats[k];
+    s.typeMode = raw.typeMode === 'tiles' || raw.typeMode === 'keys' ? raw.typeMode : '';
     s.chapterDone = raw.chapterDone === true;
     s.seenIntro = raw.seenIntro === true;
     if (Array.isArray(raw.log)) {
@@ -58,7 +59,7 @@
     }
     if (isObj(raw.story)) {
       const r = raw.story; const st = s.story;
-      for (const k of ['liltuxMet', 'liltuxTaken', 'restUnlocked', 'flicker', 'newMoves', 'clue3', 'clue4', 'visor', 'clue5', 'silhouette']) st[k] = r[k] === true;
+      for (const k of ['liltuxMet', 'liltuxTaken', 'restUnlocked', 'flicker', 'newMoves', 'clue3', 'clue4', 'visor', 'clue5', 'silhouette', 'lockSeen']) st[k] = r[k] === true;
       for (const k of ['rests', 'lastSeen', 'playMs', 'lastReminderMs']) st[k] = Number.isFinite(r[k]) && r[k] >= 0 ? r[k] : 0;
       st.glitched = strList(r.glitched, []); st.oddLogs = strList(r.oddLogs, []);
     }

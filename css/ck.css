@@ -115,6 +115,26 @@ body.ck-open { overflow: hidden; }
 .ck-term-line input { flex: 1; min-width: 30px; background: transparent; border: 0; color: #fff; font: inherit; padding: 4px 0; caret-color: #8ff0a4; }
 .ck-term-line input:focus { outline: none; }
 @media (pointer: coarse) { .ck-term-line input { font-size: 16px; } }
+/* command tiles: tap tokens to build the line (default on touch); the same terminal takes typing */
+.ck-built { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ck-tilemode .ck-term-line input { flex: 0 0 0; width: 0; min-width: 0; padding: 0; }
+.ck-caret { display: inline-block; width: 8px; height: 1.1em; background: #8ff0a4; animation: ck-blink 1s steps(1) infinite; vertical-align: middle; }
+@keyframes ck-blink { 50% { opacity: 0; } }
+.ck-tilebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 8px; }
+.ck-tray { flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 6px; }
+.ck-tilectl { display: flex; gap: 6px; flex-wrap: wrap; }
+.ck-tilectl .ck-btn { min-height: 44px; padding: 6px 12px; }
+.ck-tile { min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--acc, #38f2ff) 60%, #000);
+  background: #0b1020; color: #fff; font: 700 15px/1 var(--mono); cursor: pointer; touch-action: manipulation; }
+.ck-tile:active:not(:disabled) { transform: translateY(1px); }
+.ck-tile:disabled { opacity: .25; cursor: default; }
+.ck-tile:focus-visible { outline: 2px solid var(--c-cyan); outline-offset: 2px; }
+.ck-built .ck-tile { min-height: 30px; padding: 4px 8px; font-size: 14px; background: color-mix(in srgb, var(--acc, #38f2ff) 22%, #05070f); }
+/* a lesson or a lock has the player's full attention: toasts and room banners wait (they're in the 💬 log) */
+.ck-ui:has(.ck-learn) .ck-toasts, .ck-ui:has(.ck-learn) .ck-signs { visibility: hidden; }
+.ck-note { font-size: 14px; color: #f9e2af; margin: 4px 0; }
+.ck-learn:not(.ck-tilemode) .ck-tray, .ck-learn:not(.ck-tilemode) [data-t="back"] { display: none; }
+@media (max-height: 460px) { .ck-learn .ck-card { padding: 12px 14px; } .ck-learn .ck-card h2 { font-size: 18px; margin: 2px 0 4px; } .ck-learn .ck-card p { margin: 4px 0; font-size: 14px; } .ck-term-out { max-height: 90px; } }
 
 /* Toasts and banners */
 .ck-toasts { position: absolute; top: calc(var(--hud-h, 54px) + 52px); left: 50%; transform: translateX(-50%); display: grid; gap: 6px; width: min(380px, calc(100vw - 24px)); z-index: 6; justify-items: center; }

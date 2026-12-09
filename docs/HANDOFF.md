@@ -26,6 +26,11 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-09)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
+- **2026-12-09: command tiles and code drops** (branch `claude/project-thread-qnjix2`, cache **`lilnux-v28`**, PR, not merged yet).
+  Phone players tap command tiles instead of typing (default on touch; ⌨ switches, saved as `typeMode`). 18 code locks in
+  problem rooms (Ch1 f7/g8, all of Ch2–4): creatures beaten the matching way drop the command's key tiles; the door opens
+  once the command is built. New creature: Stray Pointer. API for Ch5/Ch6: `CK.Tiles`, `ui.tiles(spec)`, `CK.Drops`.
+  Notes: `docs/superpowers/plans/2026-12-09-command-tiles-and-drops-README.md`.
 - **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, merged and pushed on the user's
   "push it"; live `sw.js` confirmed serving v26 the same day). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
   ending on the Chapter 5 (Bash Bazaar) hook. 22 forest rooms past the Station exit, `cp`/`mv` (Files), `rm` (Prune) and `chmod`
@@ -200,6 +205,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/input.js` | keyboard, mouse, touch stick and buttons (tool slots, use, lock toggle, hold J to charge) |
 | `js/ck/pixengine.js` | low-res buffer (~480×270), integer scale, fixed 60 Hz step |
 | `js/ck/roomscene.js`, `puzzlescene.js` | drawing: rooms, effects, health bars, reticle, darkness, slides; the pixel puzzle |
+| `js/ck/tiles.js`, `drops.js` | command tiles (pure: split, decoys, trays, hints) and code drops/locks (lock table, matching way per creature, carriers, the Stray Pointer) |
 | `js/ck/ui.js` | HUD, action bar, boss bar, use prompt, rotate screen, Pip panel (Quests/Items/Map/Tasks; remembers tab, scroll and map view per player; the map is a CSS 3D schematic), dialogue, learning terminal, log |
 | `js/ck/main.js` | room-based chapter flow, pause menu, sounds, rest/wake, bridge to `game.js` (`CK.open` / `CK.close`) |
 | `js/ck/<chapter>-world.js`, `-rooms.js`, `-art.js`, `-foes.js` | one set per chapter after Chapter 1: `kernel-` (Ch2, plus `kernel-proc.js`), `station-` (Ch3, plus `station-units.js`), `fs-` (Ch4, plus `fs-files.js`: the cp/mv/rm/chmod puzzle rules). Each adds its region, skills, creatures and characters to `CK.World`, its room shapes to `RoomGen`, its look to `RoomArt` by `region.theme`, its foes to `CK.Foes` |
@@ -258,6 +264,7 @@ Gotchas when writing e2e tests:
 - The hub stays rendered under the Adventure, so wait for `#ck-root` to disappear, not for `.hub`.
 - Input is dropped during the 0.25 s room slide: use `waitRoom()` (it waits for the slide to finish).
 - Never `assert.equal` a Playwright handle (it prints a huge object and can hang); compare booleans.
+- A locked problem room asks for its command after `clearFoes()`: call `settle()` (it types `lock.cmd`) before waiting for `isCleared`.
 
 ## Plugins (reviewed 2026-11-26)
 
