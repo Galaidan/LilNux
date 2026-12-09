@@ -26,6 +26,9 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-09)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
+- **2026-12-09: Pip lost his "1" badge** (branch `pip-no-badge`, cache **`lilnux-v25`**). The PID 1 joke drew a
+  magenta "1" bubble on his sprite and on the HUD Pip button (`.ck-orb::after`); on a phone it read as an unread alert that never
+  cleared. Both removed at the user's request. Only the 💬 log button shows an unread count now. "PID 1" stays in his title text.
 - **2026-12-09: Chapter 3, systemd Station** (branch `ck-chapter3`, cache **`lilnux-v24`**, merged and pushed on the user's
   "push it" so they can test before Chapter 4). 22 station rooms past the Kernel exit, `systemctl` from Systemd the Conductor as a context action
   on unit lamps (`status` / `restart` down a `Requires=` chain, fault boxes), service rooms that open when green, turret

@@ -26,6 +26,11 @@ const tests = {
     await pg.click('[data-ck=exit]');
     assert.equal(await pg.evaluate(() => H.exited), true);
   },
+  async 'the Pip button has no notification bubble, only the log button counts unread'(b) {
+    const pg = await page(b);
+    const after = await pg.evaluate(() => getComputedStyle(document.querySelector('.ck-pipbtn .ck-orb'), '::after').content);
+    assert.ok(after === 'none' || after === 'normal', `Pip orb ::after content is ${after}`);
+  },
   async 'dialogue advances and resolves'(b) {
     const pg = await page(b);
     await pg.evaluate(() => { H.done = false; H.ui.say('bios', ['one', 'two', 'three']).then(() => (H.done = true)); });
