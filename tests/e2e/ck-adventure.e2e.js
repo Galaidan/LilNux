@@ -1242,6 +1242,38 @@ const tests = {
     assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'dir').map((p) => p.dir.files.length)), [3, 0, 0], 'the folders are back to their mess');
     assert.deepEqual(pg.errs, []);
   },
+  async 'review fixes: the silhouette shows while Pip talks about it, stays in its room, and shows in the dark Forest Edge'(b) {
+    const restNow = (pg) => pg.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      CK._test.main.state.story.lastSeen = Date.now() - 6 * 60 * 1000;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const pg = await openWith(b, Object.assign(FOREST('d9'), { cleared: { fs: ['d0', 'd1', 'd2', 'd3', 'd5', 'd9'] } }, learnedFs)); await settle(pg);
+    await restNow(pg); await pg.waitForSelector('.ck-say', { timeout: 6000 });
+    await wait(600);
+    const during = await pg.evaluate(() => CK._test.main.scene.silhouetteState);
+    assert.ok(during && during.t > 0.3, `visible while Pip points at it (t ${during && during.t})`);
+    await settle(pg);
+    await pg.evaluate(() => { CK._test.main.state.story.silhouette = true; CK._test.main.scene.silhouette(); });
+    assert.ok(await pg.evaluate(() => CK._test.main.scene.silhouetteState), 'placed');
+    await pg.evaluate(() => CK._test.main.enter('fs', 'd5')); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.scene.silhouetteState), null, 'it does not follow the Colonel into the next room');
+    const dark = await openWith(b, Object.assign(FOREST('d0'), {}, learnedFs)); await settle(dark);
+    await restNow(dark); await dark.waitForSelector('.ck-say', { timeout: 6000 }); await wait(900);
+    const sd = await dark.evaluate(() => CK._test.main.scene.silhouetteState);
+    assert.ok(sd && sd.lit, 'in a dark room it stands where the light reaches');
+    const d = await dark.evaluate(([x, y]) => Math.hypot(CK._test.main.sim.player.x - x, CK._test.main.sim.player.y - y), [sd.x, sd.y]);
+    assert.ok(d > 85, `still out of reach (${d.toFixed(0)} px)`);
+    assert.deepEqual(pg.errs, []); assert.deepEqual(dark.errs, []);
+  },
+  async 'review fixes: a locked gremlin in a normal room gets the gremlin hint, not the Golem lamp hint'(b) {
+    const pg = await openWith(b, Object.assign(FOREST('d13'), {}, learnedFs)); await settle(pg);
+    await pg.evaluate(() => { const m = CK._test.main; m.sim.player.iframes = 1e9; const g = m.sim.enemies.find((e) => e.kind === 'gremlin'); g.shielded = true; g.lockT = 5; g.speed = 0; m.place(g.x, g.y + 18); m.sim.player.face = { x: 0, y: -1 }; });
+    await wait(100); await pg.keyboard.press('j'); await wait(400);
+    const log = await pg.evaluate(() => CK._test.main.state.log.slice(-5).map((e) => e.html).join(' | '));
+    assert.doesNotMatch(log, /lamp|systemctl|burrow/); assert.match(log, /locked itself/);
+    assert.deepEqual(pg.errs, []);
+  },
   async 'a Station rest: the visor flickers red (clue 4); a re-broken service room goes red and can be fixed again'(b) {
     const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's9', 's10'];
     const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's10', checkpoint: { region: 'systemd', node: 's10' }, chapter: 2, chapterDone: true,

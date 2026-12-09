@@ -129,13 +129,13 @@
       // frozen behind the rotate screen, while unfocused, or while a dialogue / terminal / panel is open;
       // keys pressed meanwhile (Enter on a dialogue, letters typed into the terminal) are dropped, not replayed
       const sliding = slideT > 0; if (sliding) slideT = Math.max(0, slideT - dt); // a room slide finishes even under a dialogue
+      if (sil) { // clue 5 keeps time under Pip's dialogue (he's pointing at it); it fades after 12 s or when the Colonel walks up
+        sil.t += dt; if (!sil.going && (sil.t >= SIL.life || (!(o.paused && o.paused()) && Math.hypot(sim.player.x - sil.x, sim.player.y - sil.y) <= SIL.near))) sil.going = 0.6;
+        if (sil.going) { sil.going -= dt; if (sil.going <= 0) sil = null; }
+      }
       if (o.paused && o.paused()) { if (input) input.clear(); return; }
       t += dt;
       litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt); visorT = Math.max(0, visorT - dt);
-      if (sil) { // it lingers until the Colonel comes close or 12 s pass, then fades
-        sil.t += dt; if (!sil.going && (sil.t >= SIL.life || Math.hypot(sim.player.x - sil.x, sim.player.y - sil.y) <= SIL.near)) sil.going = 0.6;
-        if (sil.going !== undefined && sil.going !== false) { sil.going -= dt; if (sil.going <= 0) sil = null; }
-      }
       for (const k of tells) k.life -= dt; prune(tells);
       if (sliding) { if (input) input.read(); return; }
       const P = sim.player;
@@ -255,7 +255,7 @@
       // y-sorted: the Colonel, mites, landmarks, capacitors, blooms, Pip
       const list = [];
       list.push({ y: P.y, draw: () => drawColonel(g, P) });
-      if (sil) list.push({ y: sil.y, draw: () => drawSilhouette(g) });
+      if (sil && !sil.lit) list.push({ y: sil.y, draw: () => drawSilhouette(g) });
       if (P.guard) list.push({ y: P.y + P.face.y * 8 + 0.01, draw: () => drawBarrier(g, P) }); // behind the Colonel when he faces away
       for (const e of sim.enemies) if (!e.dead) list.push({ y: e.y + e.r, draw: () => (e.kind === 'glitchMite' ? drawMite(g, e) : drawFoe(g, e)) });
       art.props.forEach((p, i) => list.push({ y: p.sortY, draw: () => drawLayered(g, p.img, art.off.props[i].img, p.x, p.y) }));
@@ -283,6 +283,7 @@
       // screen space: darkness, glitches, drifting motes, then the vignette
       g.setTransform(1, 0, 0, 1, 0, 0);
       if (dark) drawDark(g, view, P);
+      if (sil && sil.lit) { g.setTransform(1, 0, 0, 1, -cam.x + sx, -cam.y + sy); drawSilhouette(g); g.setTransform(1, 0, 0, 1, 0, 0); } // in the dark it catches the light: drawn over the darkness
       if (glitched) drawGlitch(g, view);
       if (flickerT > 0 && !reduced() && Math.floor(flickerT * 12) % 3 === 0) { g.fillStyle = 'rgba(6,10,28,0.55)'; g.fillRect(0, 0, view.w, view.h); }
       for (const m of motes) {
@@ -299,6 +300,7 @@
     function drawSilhouette(g) {
       const a = (sil.going ? Math.max(0, sil.going / 0.6) : Math.min(1, sil.t / 0.8)) * 0.85; if (a <= 0) return;
       const x = Math.round(sil.x); const y = Math.round(sil.y);
+      if (sil.lit) { g.fillStyle = '#6dffb0'; for (const [rx, ry, k] of [[22, 28, 0.06], [14, 20, 0.08]]) { g.globalAlpha = a * k; g.beginPath(); g.ellipse(x, y - 14, rx, ry, 0, 0, TAU); g.fill(); } } // a patch of light it stands in
       g.globalAlpha = a; g.fillStyle = '#05060d';
       g.fillRect(x - 9, y - 27, 18, 3); g.fillRect(x - 6, y - 31, 12, 4); // the cap: brim and crown
       g.fillRect(x - 5, y - 24, 10, 8); g.fillRect(x - 7, y - 16, 14, 10); g.fillRect(x - 6, y - 6, 4, 6); g.fillRect(x + 2, y - 6, 4, 6);
@@ -707,6 +709,7 @@
       setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = 0; hitstop = 0; pending = null; pip.x = s.player.x - 14; pip.y = s.player.y - 22; },
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
+        sil = null; // clue 5 belongs to the room it was seen in
         room = v.room; accent = v.accent || accent; dark = !!v.dark; glitched = !!v.glitched; npcs = v.npcs || [];
         if ((v.theme || null) !== theme) { theme = v.theme || null; if (deep) { const sz = { w: deep.w, h: deep.h }; deep = null; scene.resize(sz); } }
         zone = v.zone; glow = !!v.glow; powerTarget = v.powered === false ? 0 : 1; powerK = powerTarget; regionPower = !!v.regionPower; goalSide = v.goalSide || null;
@@ -731,11 +734,11 @@
           const a = (i / 60) * Math.PI * 2 + 0.7; const r = SIL.from + (i % 3) * ((SIL.to - SIL.from) / 2);
           const x = P.x + Math.cos(a) * r; const y = P.y + Math.sin(a) * r * 0.7;
           if (x < TL || y < TL * 2 || x > room.w - TL || y > room.h - TL || CK.Rooms.collides(room, x, y, 6)) continue;
-          sil = { x, y, t: 0, going: false }; return true;
+          sil = { x, y, t: 0, going: false, lit: dark }; return true;
         }
         return false;
       },
-      get silhouetteState() { return sil ? { x: sil.x, y: sil.y, t: sil.t, going: sil.going } : null; },
+      get silhouetteState() { return sil ? { x: sil.x, y: sil.y, t: sil.t, going: sil.going, lit: sil.lit } : null; },
       // A pickup: a burst of palette particles and a ring on the spot, plus the amount when there is one.
       celebrate(x, y, color, n) {
         burst(x, y - 8, color, 20, 90, true); burst(x, y - 8, COL.white, 6, 50, true);

@@ -15,7 +15,7 @@ const bolt = (s, e, dmg) => s.bolts.push({ x: e.x - 20, y: e.y, vx: 400, vy: 0, 
 test('a broken link blinks to a spot near the Colonel after a tell, then fires', () => {
   const s = sim([{ kind: 'brokenLink', x: 60, y: 60 }]); god(s); const e = s.enemies[0];
   e.blinkT = 0.02; run(s, T().LINK.tell + 0.05);
-  assert.ok(types(s).includes('link-tell') && types(s).includes('blink'));
+  assert.ok(types(s).includes('link-tell') && types(s).includes('link-blink') && !types(s).includes('blink'), 'its own event name: Chapter 1 wisps own blink');
   const d = Math.hypot(e.x - s.player.x, e.y - s.player.y); assert.ok(d >= T().LINK.near - 1 && d <= T().LINK.far + 1, `landed ${d.toFixed(0)} px away`);
   const before = s.orbs.length; run(s, T().LINK.fireDelay + 0.05); assert.ok(s.orbs.length > before, 'fires after landing');
 });
@@ -37,6 +37,7 @@ test('a gremlin locks itself (Permission denied: untouchable), then opens and ca
   assert.ok(saw, 'locks'); bolt(s, e); run(s, 0.1); assert.equal(e.hp, e.maxHp, 'no damage while locked');
   for (let i = 0; i < 300 && e.shielded; i++) step(s);
   assert.equal(e.shielded, false); bolt(s, e); run(s, 0.1); assert.ok(e.hp < e.maxHp, 'hit while open');
+  assert.ok(types(s).includes('gremlin-open') && !types(s).includes('unlock'), 'its own event name: lock-on release owns unlock');
 });
 
 // ---- the Permission Gremlin King ----

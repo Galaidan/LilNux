@@ -1,5 +1,5 @@
 /* Colonel Kernel — world data for Chapter 4: Filesystem Forest. Loaded after station-world.js; adds a region, the
- * `cp`, `mv`, `rm` and `chmod` context actions, the SSD module, five creatures and five characters to CK.World.
+ * `cp`, `mv`, `rm` and `chmod` context actions, the NVMe SSD module, five creatures and five characters to CK.World.
  * Facts are real Linux behaviour: `cp` leaves the original, `mv` in the same folder is a rename, `rm` has no Trash and
  * a folder needs `rm -r`, a script needs read and execute to run, `chmod 755` is rwxr-xr-x. */
 (function (root) {
@@ -36,8 +36,14 @@
     example: 'rm old.log',
     term: (v) => {
       const t = last(v);
-      if (/^(\/|\/\*|~\/?|\*)$/.test(t)) return { ok: false, html: pre([`rm: it is dangerous to operate recursively on '${t}'`, 'rm: use --no-preserve-root to override this failsafe', '# Never. Ever. Try a single file, like: rm old.log']) };
-      const dir = /\/$/.test(t); const r = /\s-[a-z]*r/.test(v);
+      const r = /\s-[a-zA-Z]*[rR]/.test(v);
+      // GNU rm's failsafe guards only a literal / under -r. ~, * and /* are expanded by the shell before rm runs: no warning at all.
+      if (t === '/') return { ok: false, html: pre(r ? ["rm: it is dangerous to operate recursively on '/'", 'rm: use --no-preserve-root to override this failsafe', '# The one safety net rm has. Never override it.'] : ["rm: cannot remove '/': Is a directory", '# And with -r it would try to delete the whole system. Try a single file, like: rm old.log']) };
+      if (/^(\/\*|~\/?|\*)$/.test(t)) {
+        const what = t === '*' ? 'every file in this folder' : t === '/*' ? 'everything on the whole machine' : 'your whole home folder, /home/colonel';
+        return { ok: false, html: pre([`# Stop. The shell expands ${t} before rm even starts, so rm never sees it.`, `# It would delete ${what}. No warning, no Trash, no undo.`, '# Try a single file, like: rm old.log']) };
+      }
+      const dir = /\/$/.test(t);
       if (dir && !r) return { ok: false, html: pre([`rm: cannot remove '${t}': Is a directory`, '# A folder needs -r: rm -r ' + t]) };
       return { ok: W.SKILLS.rm.learnTest.test(v), html: pre(['# rm prints nothing when it works. With -v it would say:', dir ? `removed directory '${t}'` : `removed '${t}'`, '# No Trash. It is gone.']) };
     },
@@ -134,7 +140,8 @@
       toast: 'Found anything with no name? Bring it here. #131074 says hi.',
       lines: [
         'Oh! Hello. Sorry, I don’t get visitors. This is /lost+found. I keep the pieces nobody can name.',
-        'When a disk is damaged, `fsck` checks it. Any file it finds with no folder pointing at it comes here, named by its inode number, like #131074.',
+        'On an ext4 disk, when it’s damaged, `fsck` checks it. Any file it finds with no folder pointing at it comes here, named by its inode number, like #131074.',
+        'Fedora puts your files on Btrfs, which has no /lost+found: it gets checked with `btrfs check` instead. The little ext4 /boot partition still has one of me.',
         'Most of them are junk. Some of them are somebody’s homework. You never know until you look.',
       ],
     },
@@ -150,7 +157,7 @@
     intro: ['Filesystem Forest. Every folder on the machine, grown wild. Look up: the branches are directories.',
       'Lil Tux’s signal is in here somewhere. A file can be copied, moved, renamed… or deleted. Let’s hope he’s none of those.'],
     outro: ['The King’s burrows are shut. Nobody else can write in them now: that’s what o-w means.',
-      'And you’ve got an SSD out of it: fast storage, so your dash comes back sooner.',
+      'And you’ve got an NVMe SSD out of it: really fast storage, so your tools recharge sooner.',
       'Lil Tux’s signal… it isn’t coming from a file at all. It’s coming from a running program.'],
     nodes: {
       d0: n(100, 500, 'Forest Edge', 'start', undefined, { dark: true }),
