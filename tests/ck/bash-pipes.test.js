@@ -72,3 +72,11 @@ test('answer: the picks that solve each belt (a cleared belt shows them on its s
     const a = P.answer(n.ref.belt); assert.equal(a.length, n.ref.belt.slots); assert.ok(P.solved(n.ref.belt, P.run(n.ref.belt, a)), n.label);
   }
 });
+
+test('review: a redirect fails before the command in front of it runs: no tee error, nothing written, nothing out', () => {
+  for (const first of ['sudo tee /etc/motd', 'tee /etc/motd', 'grep open']) {
+    const r = P.run(belt('b11'), [first, '> /etc/motd']);
+    assert.equal(r.written, null, first); assert.deepEqual(r.out, [], first); assert.equal(r.err, 'bash: /etc/motd: Permission denied', first);
+    assert.ok(r.stages[0].skipped, `${first} never started`); assert.equal(r.stages[0].err, null); assert.deepEqual(r.stages[0].out, []);
+  }
+});

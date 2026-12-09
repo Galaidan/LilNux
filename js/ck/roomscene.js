@@ -809,7 +809,7 @@
         const segs = [res.input].concat(res.stages.map((s) => s.out)); const counts = [false].concat(res.stages.map((s) => s.count));
         const stop = res.stages.findIndex((s) => CK.Pipes.parse(s.cmd).op === 'redirect'); const errAt = res.stages.findIndex((s) => s.err);
         const seg = reduced() ? 0.12 : 0.8; const dur = seg * (xs.length - 1);
-        beltAnim = { prop, t: 0, seg, dur, xs, segs, counts, y: (prop.ty * TILE) + 8, stopAt: stop >= 0 ? stop + 1 : null, errAt };
+        beltAnim = { prop, t: 0, seg, dur, xs, segs, counts, y: (prop.ty * TILE) + 8, stopAt: stop >= 0 ? stop : null, errAt }; // a redirect: the command in front of it never started
         return dur;
       },
       get beltState() { return beltAnim ? { t: beltAnim.t, dur: beltAnim.dur } : null; },

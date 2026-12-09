@@ -63,3 +63,26 @@ test('characters: three teachers, two friends; History sets the parrot flag and 
   assert.equal(C.history.flag, 'parrot'); assert.ok(C.history.pip.length >= 1);
   assert.ok(C.history.lines.some((l) => l.includes('sudo kill -STOP')));
 });
+
+// ---- final review fixes ----
+test('review: the sudo lesson refuses every recursive delete of / or ~, --no-preserve-root, and the fork bomb (without echoing it)', () => {
+  const S = W.SKILLS.sudo; const bomb = ':(){ :|:& };:';
+  for (const v of ['sudo rm -r -f /', 'sudo rm -rf --no-preserve-root /', 'sudo rm --recursive /', 'sudo rm -fr ~', 'sudo rm -R /*', 'sudo rm --no-preserve-root -rf /', `sudo bash -c '${bomb}'`, `sudo ${bomb}`]) {
+    const r = S.term(v); assert.equal(r.ok, false, v); assert.ok(!r.html.includes(':|:'), `${v}: never echoed`);
+  }
+  assert.match(S.term(`sudo bash -c '${bomb}'`).html, /fork bomb/i);
+  assert.notEqual(S.term('sudo dnf upgrade').ok, false, 'the ordinary lesson still passes');
+});
+test('review: grep -n numbers each line where it sits in the file', () => {
+  const h = W.SKILLS.grep.term('grep -n tux visitors.log').html; assert.match(h, /1:tux/); assert.match(h, /4:tux/); assert.match(h, /7:tux/);
+});
+test('review: the limit consoles are safe to copy onto a real Fedora desktop (no 64-task cap; systemd change is --runtime)', () => {
+  const cs = B.nodes.b18.ref.consoles;
+  for (const c of cs) { const n = (c.cmd.match(/\d{2,}/g) || []).map(Number).filter((x) => x !== 1000); assert.ok(n.every((x) => x >= 1024), `${c.name}: ${c.cmd}`); }
+  assert.match(cs.find((c) => c.name === 'TasksMax').cmd, /--runtime/);
+});
+test('review: Bazaar wake lines stand alone (no Forest sighting or earlier visor assumed); the outro names a ps that shows STAT', () => {
+  assert.ok(B.wake && B.wake.silhouette && B.wake.visor);
+  assert.ok(!B.wake.silhouette.join(' ').match(/Forest|again/i)); assert.ok(!B.wake.visor.join(' ').match(/again/i));
+  assert.ok(!B.outro.join(' ').match(/`ps` says/)); assert.match(B.outro.join(' '), /ps aux|ps -o/);
+});
