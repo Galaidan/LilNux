@@ -24,7 +24,7 @@ test('art colours stay in the Neon Circuit family', () => {
 });
 
 test('room art knows every tile in the legend', () => {
-  for (const c of '#.,DPmo~&%HT=_!tcp*sb>wGK') assert.ok(RoomArt.TILES.includes(c), c);
+  for (const c of '#.,DPmo~&%HT=_!tcp*sb>wGKCYJNifzyX') assert.ok(RoomArt.TILES.includes(c), c);
 });
 test('parallax is zero at the room centre and grows outward by layer', () => {
   assert.deepEqual(RoomArt.PARALLAX, { far: 0.04, mid: 0.10, near: 0.18 });
