@@ -41,7 +41,6 @@ body.ck-open { overflow: hidden; }
 .ck-region i { width: 9px; height: 9px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); }
 .ck-stat b { color: var(--c-cyan); font-size: 14px; letter-spacing: 0; }
 .ck-orb { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--c-cyan) 45%, #1673d6); box-shadow: 0 0 12px var(--c-cyan); position: relative; }
-.ck-orb::after { content: "1"; position: absolute; right: -5px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--c-magenta); font: 800 8px/12px var(--font); text-align: center; color: #fff; }
 .ck-orb.big { width: 30px; height: 30px; }
 @keyframes ck-blink { to { border-color: var(--c-coral); box-shadow: 0 0 16px var(--c-coral); } }
 

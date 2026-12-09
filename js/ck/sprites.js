@@ -198,12 +198,9 @@
   const attackUp3 = patch(up0, 23, 1, hot(UP1));
   const dash = patch(side('dash'), 0, 13, ['........', 'ccc.....', '........', '.cccc...', '........', 'cc......']);
 
-  // ---- Pip (16x16): one big eye, a little magenta "1" badge ----------------------------------
+  // ---- Pip (16x16): a small orb with one big eye ----------------------------------------------
   const pip = grid(16, 16, (x, y) => {
     const cx = 7, cy = 8.5; const d = Math.hypot(x - cx, y - cy);
-    const bd = Math.hypot(x - 13, y - 2.5);
-    if (bd < 1.6) return x === 13 ? 'W' : 'm';
-    if (bd < 2.5) return 'k';
     if (d > 6.9) return null;
     if (d > 5.9) return 'k';
     const ed = Math.hypot(x - cx, y - (cy - 0.5));
