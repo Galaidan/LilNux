@@ -517,6 +517,7 @@
         const node = r.arrived; const id = state.node;
         busy(async () => {
           if (node.kind === 'character') await meet(node.ref, true);
+          else if (await coreCatchUp()) { /* a Chapter 6 scene that a reload cut short */ }
           else if (state.region === 'core' && node.kind === 'exit') await homeAgain();
           else if (node.kind === 'problem' && !R.isCleared(state, id)) await problemEntry();
         });
@@ -695,11 +696,13 @@
           if (node.kind === 'problem' && roomLock) await codeLock(roomLock); // the door stays shut until the command runs
           state.stats.wins++; state.stats.fights++;
           if (node.kind === 'problem') {
+            const act = node.ref.act && H6().act(node.ref.act); // Swap Space: the act is in history the moment the room is, so a reload can't lose it
+            const fresh = act && !state.story.nnActs.includes(act.id); if (fresh) state.story.nnActs.push(act.id);
             const rw = R.clearRoom(state, roomId, { clean }); xp(rw.xp); sound('win');
             ui.toast(rw.clean ? `🧼 <b>Clean fix — no hits!</b> +${rw.bits} bits` : `⚔️ Room cleared! +${rw.bits} bits`);
             reapplyDoors(); save();
             const c = W.CREATURES[node.ref.creature];
-            if (node.ref.act) await swapAct(node); // Swap Space: "Lil Tux" asks for a fix
+            if (fresh) await swapAct(node); // Swap Space: "Lil Tux" asks for a fix
             else if (roomLock && roomLock.sab) await say('pip', [`Undone: \`${roomLock.cmd}\` reverses \`${roomLock.sab}\`.`, roomLock.mean[Object.keys(roomLock.keys)[0]] || '']);
             else await say(teacherOf(c.weak), ['In real Linux: ' + (rw.clean ? node.ref.real : c.real)]);
             claim();
@@ -734,13 +737,13 @@
       };
       const scramble = (cmd) => cmd.replace(/[^\s]/g, () => '▓▒░'[Math.floor(Math.random() * 3)]);
       async function swapAct(node) {
-        const a = H6().act(node.ref.act); if (!a || state.story.nnActs.includes(a.id)) return;
+        const a = H6().act(node.ref.act); if (!a) return; // already in nnActs (pushed with the room clear)
         const v = VOICE[a.id] || ['Help me, Colonel.', 'Thank you.'];
         await say('voice', [v[0]]);
         const scr = scramble(a.sab);
         await ui.choice('🐧 ' + a.label, [{ label: a.label, html: `🔧 ${esc(a.label)}<br><code class="ck-scramble">${esc(scr)}</code>`, value: 'do', primary: true }],
           'The terminal here only prints static. It types for you.');
-        state.story.nnActs.push(a.id); save(); sound('pop');
+        save(); sound('pop');
         ui.toast(`🔧 <code class="ck-scramble">${esc(scramble(a.sab))}</code>`);
         await say('voice', [v[1]]);
       }
@@ -756,7 +759,7 @@
         await ui.learn('history', Object.assign({}, HISTORY, { term: () => ({ ok: true, html: '<pre class="ck-out">' + H6().historyLines(state).map((l) => esc(l)).join('\n') + '</pre>' }) }));
         m.learning = null; m.learnExample = null;
         await say('pip', ['`echo 0` into his switch. `kill -STOP` on PID 4242. `chmod 000` on the cage. Colonel, those aren’t fixes. That’s the cage. You built it.',
-          'And 1339: `history -d 1337`. Something deleted line 1337. Whatever it was, it didn’t want to be remembered.',
+          'And 1338: `history -d 1337`. That deleted the old line 1337, and bash renumbered everything after it, so there’s no gap. But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.',
           'That voice wasn’t Lil Tux. PID 0 only runs when the kernel rests. And you rested, and rested…']);
         await say('colonel', ['It was me.', 'All of it. Every time I slept, he typed.']);
         await say('pip', ['It was HIM. Not you. You weren’t you.', 'Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.']);
@@ -808,8 +811,18 @@
         await say('pip', reg().outro.concat(['And Colonel? Lil Tux is out. He’s walking home. Last door.']));
       }
       // Home Again (c21): the ending. Lil Tux, the credits, the last badges. Then the whole machine to wander.
+      // A reload mid-scene must not skip the reveal or the finale: past Swap Space without the reveal, Pip breaks through
+      // wherever the Colonel is; with NullNux beaten but Lil Tux not freed, the finale plays again.
+      async function coreCatchUp() {
+        if (state.region !== 'core') return false;
+        const node = reg().nodes[state.node];
+        if (inSwap() && state.node !== reg().start && !(node.ref && node.ref.act)) { await historyHall(); return true; }
+        if (!state.story.liltuxFreed && R.isCleared(state, reg().boss)) await finale(); // then Home Again can still play on arrival
+        return false;
+      }
       async function homeAgain() {
         if (state.story.ended) return;
+        if (!state.story.liltuxFreed) { state.story.liltuxFreed = true; state.story.glitched = state.story.glitched.filter((x) => x !== R.region('grub').home); save(); }
         await say('liltux', ['Colonel! You came! I knew you would.', 'It was dark in there. But I could hear you, every time you fixed something. Even the times you didn’t know it was you.',
           'Rest whenever you like now. I’ll keep watch. Properly, this time. 🐧']);
         for (const [a, b] of [['Colonel Kernel', 'The NullNux Paradox'], ['Made for the family', 'Thanks for playing'], ['Every command in this game is real', 'Try them in Fedora’s Terminal']]) await ui.banner(a, b, 2600);
@@ -953,6 +966,7 @@
         ui.toast('😴 The Colonel wakes up feeling rested.');
         if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'bash' ? 'scrambled' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog' && region.theme === 'bash') { ui.toast(`✦ <code>history</code> shows a command from 03:14:<br><code>${ev.line}</code>`); await say('pip', ['I didn’t type that. You didn’t type that. …Did you?']); }
+        else if (ev.type === 'oddlog' && region.theme === 'core') { ui.toast(`✦ NullNux, in the log:<br><code>${esc(ev.line)}</code>`); await say('pip', ['Ignore him, Colonel. He only types when you’re not looking. We’re looking now.']); }
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
         if (state.story.silhouette) {
@@ -965,7 +979,7 @@
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'core' ? 'That’s him, isn’t it. He’s still in there. That’s fine. We know now. Keep undoing.' : reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
@@ -1097,6 +1111,7 @@
       busy(async () => {
         if (!state.seenIntro) await intro();
         else ui.toast(inSwap() ? '<b>Lil Tux:</b> You came back. Good. I need you.' : `Pip: Welcome back, Colonel. ${reg().name}. I kept the lights on. Mostly.`);
+        await coreCatchUp();
         if (state.story.newMoves) {
           ui.toast('New moves: <code>kill</code>, <code>trap</code>, dash');
           await say('pip', LINES.newMoves);
