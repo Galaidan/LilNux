@@ -352,7 +352,7 @@ const tests = {
     await settle(pg);
     await useProp(pg, 'terminal'); await pg.waitForSelector('.ck-choice');
     const opts = await pg.$$eval('.ck-choice button', (bs) => bs.map((x) => x.textContent.trim()));
-    assert.deepEqual(opts, ['cd Boot_Menu', 'Cancel']);
+    assert.deepEqual(opts, ['cd Cold_Boot', 'cd Boot_Menu', 'Cancel'], 'every region reached: Firmware first');
     await pg.click('.ck-choice button >> text=cd Boot_Menu');
     await waitRoom(pg, 'g0');
   },
@@ -918,7 +918,109 @@ const tests = {
     await settle(pg2);
     assert.equal(await pg2.evaluate(() => CK._test.main.scene.power.goal), null, 'standing in Pip\'s room before kill: you are at the goal');
   },
+
+  // ---- Chapter 2: getting there and back ----
+  async 'Home shows the Kernel door after Lil Tux is taken, and it leads to k0 with the Chapter 2 banner'(b) {
+    const before = await openWith(b, Object.assign({ region: 'grub', node: 'g13', checkpoint: { region: 'grub', node: 'g13' }, explored: { grub: ['g12', 'g13'] }, cleared: { grub: ['g12', 'g13'] },
+      story: Object.assign(CK_STORY(), { liltuxMet: true }) }, learnedAll));
+    await settle(before);
+    assert.equal(await before.evaluate(() => CK._test.main.room.props.some((p) => p.kind === 'gate')), false, 'no door while Lil Tux is home');
+    const pg = await openWith(b, Object.assign({ region: 'grub', node: 'g13', checkpoint: { region: 'grub', node: 'g13' }, explored: { grub: ['g12', 'g13'] }, cleared: { grub: ['g12', 'g13'] },
+      chapter: 1, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate'));
+    assert.ok(g, 'the Kernel door is there'); await place(pg, g.x, g.y);
+    await pg.waitForSelector('.ck-banner'); assert.match(await pg.textContent('.ck-banner'), /Kernel Core/); assert.match(await pg.textContent('.ck-banner'), /Chapter 2/);
+    await settle(pg);
+    const s = await M(pg); assert.deepEqual([s.region, s.room], ['kernel', 'k0']);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.state.checkpoint), { region: 'kernel', node: 'k0' });
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'fast travel lists terminals in all reached regions'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'kernel', node: 'k0', checkpoint: { region: 'kernel', node: 'k0' }, chapter: 1, chapterDone: true,
+      explored: { firmware: ['f0', 'f1'], grub: ['g0', 'g1', 'g13'], kernel: ['k0', 'k1'] }, cleared: { firmware: ['f1'], grub: ['g1', 'g13'] },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true }) }, learnedAll));
+    await settle(pg);
+    await useProp(pg, 'terminal'); await pg.waitForSelector('.ck-choice');
+    const opts = await pg.$$eval('.ck-choice button', (bs) => bs.map((x) => x.textContent));
+    for (const want of ['Power_Rail', 'GRUB_Shell', 'Home']) assert.ok(opts.some((o) => o.includes(want)), `${want} in ${opts}`);
+    await pg.click('.ck-choice button >> text=GRUB_Shell'); await pg.waitForFunction(() => CK._test.main.roomId === 'g1', null, { timeout: 4000 });
+    const s = await M(pg); assert.equal(s.region, 'grub');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Sched teaches ps at Run Queue'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'kernel', node: 'k0', checkpoint: { region: 'kernel', node: 'k0' }, chapter: 1, chapterDone: true,
+      explored: { firmware: ['f0'], grub: ['g13'], kernel: ['k0'] }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true }) }, learnedAll));
+    await settle(pg);
+    await walk(pg, 'e', 'k1'); await settle(pg, { pick: 'Swap out ls' });
+    const st = await pg.evaluate(() => ({ learned: CK._test.main.state.learned, equipped: CK._test.main.state.equipped, friends: CK._test.main.state.friends }));
+    assert.ok(st.learned.includes('ps'), 'learned ps'); assert.ok(st.equipped.includes('ps'), 'ps in a slot');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'chapter 2 playthrough: Home door to the Kernel exit'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'grub', node: 'g13', checkpoint: { region: 'grub', node: 'g13' }, explored: { grub: ['g12', 'g13'] }, cleared: { grub: ['g12', 'g13'] },
+      chapter: 1, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    const gate = () => pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate'));
+    let g = await gate(); await place(pg, g.x, g.y); await pg.waitForSelector('.ck-banner'); await settle(pg);
+    // shortest route k0 -> k18 -> k19 that skips the hidden caches
+    const route = await pg.evaluate(() => {
+      const K = CK.Rules.region('kernel'); const adj = {}; K.edges.forEach(([a, c]) => { (adj[a] = adj[a] || []).push(c); (adj[c] = adj[c] || []).push(a); });
+      const prev = { k0: null }; const q = ['k0'];
+      while (q.length) { const x = q.shift(); for (const y of adj[x] || []) if (!(y in prev) && !K.nodes[y].hidden && y !== 'k20' && y !== 'k21') { prev[y] = x; q.push(y); } }
+      const path = []; for (let x = 'k18'; x; x = prev[x]) path.unshift(x); return path.concat(['k19']);
+    });
+    const side = (a, c) => pg.evaluate(([x, y]) => { const C = CK.Rules.region('kernel').cells; const dx = C[y][0] - C[x][0]; const dy = C[y][1] - C[x][1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; }, [a, c]);
+    const kind = () => pg.evaluate(() => { const m = CK._test.main; return CK.Rules.region('kernel').nodes[m.roomId].kind; });
+    for (let i = 0; i < route.length - 1; i++) {
+      const here = route[i]; const next = route[i + 1];
+      const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
+      if ((k === 'problem' || k === 'boss') && !(await cleared())) {
+        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      if (k === 'circuit' && !(await cleared())) {
+        await useProp(pg, 'terminal'); // a press in the first moments after arriving can be swallowed: press again until it opens
+        for (let t = 0; t < 5 && (await pg.evaluate(() => CK._test.main.sceneKind())) !== 'puzzle'; t++) { await wait(300); await pg.keyboard.press('e'); }
+        await pg.waitForFunction(() => CK._test.main.sceneKind() === 'puzzle', null, { timeout: 3000 });
+        await pg.evaluate(() => CK._test.puzzle.solve());
+        await pg.waitForFunction((id) => CK._test.main.sceneKind() === 'room' && CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      await toDoor(pg, await side(here, next));
+      for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== next; t++) { await settle(pg, { pick: next === 'k18' ? 'Fight!' : 'Swap out ls' }); await wait(100); }
+      assert.equal(await pg.evaluate(() => CK._test.main.roomId), next, `reached ${next} from ${here}`);
+      await settle(pg, { pick: 'Swap out ls' });
+    }
+    assert.ok(await pg.evaluate(() => CK._test.main.state.learned.includes('ps')), 'Sched taught ps on the way');
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('gpu')), 'the Hydra dropped the GPU');
+    g = await gate(); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
+    await pg.waitForFunction(() => CK._test.main.state.chapter === 2, null, { timeout: 5000 }); await settle(pg);
+    assert.ok((await badges(pg)).includes('ck-ch2'));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'review fixes: Hydra door warns without ps; kernel quest names the Hydra; Chapter 1 never mentions Sched'(b) {
+    const KS = (o) => Object.assign({ region: 'kernel', node: 'k13', prev: 'k14', checkpoint: { region: 'kernel', node: 'k13' }, chapter: 1, chapterDone: true,
+      explored: { firmware: ['f0'], grub: ['g13'], kernel: ['k0', 'k1', 'k13', 'k14', 'k18'] }, cleared: { kernel: ['k13'] },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, o);
+    const pg = await openWith(b, KS({ learned: ['kill', 'trap', 'echo', 'ls', 'cd', 'ps'], codex: ['kill', 'trap', 'echo', 'ls', 'cd', 'ps'], equipped: ['echo', 'ls', 'cd'], modules: ['ram'] }));
+    await settle(pg);
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    const q = await pg.textContent('.ck-pip-body');
+    assert.match(q, /Runaway Process Hydra/, 'the kernel quest names the boss'); assert.doesNotMatch(q, /Lil Tux insists/);
+    await pg.click('.ck-pip [data-ck=closepip]');
+    await toDoor(pg, 'e'); await pg.waitForSelector('.ck-choice');
+    assert.match(await pg.textContent('.ck-choice'), /ps.*equipped|equip.*ps/i, 'warns that ps is not equipped');
+    await pg.click('.ck-choice button >> text=Not yet'); await settle(pg);
+    const ch1 = await openWith(b, Object.assign({ node: 'f3', explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } },
+      { learned: ['kill', 'trap', 'echo', 'ls', 'cd'], codex: ['kill', 'trap', 'echo', 'ls', 'cd'], equipped: ['echo', 'ls'] }));
+    await settle(ch1);
+    await ch1.click('[data-ck=pip]'); await ch1.click('.ck-pip [data-tab=quests]');
+    assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'Chapter 1 players are not sent to Sched');
+    await ch1.click('.ck-pip [data-tab=tasks]');
+    assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'nor shown his task');
+    assert.deepEqual(pg.errs, []); assert.deepEqual(ch1.errs, []);
+  },
 };
+const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 
 (async () => {
   const b = await chromium.launch();

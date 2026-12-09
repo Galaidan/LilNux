@@ -8,8 +8,8 @@ const FRESH = {
   learned: [], equipped: [], upgrades: [], modules: [], bits: 0, memories: [], tasksDone: [], codex: [],
   switches: [], signs: [], friends: [],
   checkpoint: { region: 'firmware', node: 'f0' }, stats: { clean: 0, fights: 0, wins: 0 },
-  chapterDone: false, seenIntro: false, log: [],
-  story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false },
+  chapter: 0, chapterDone: false, seenIntro: false, log: [],
+  story: { liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false },
 };
 
 test('fresh has expected shape', () => {
