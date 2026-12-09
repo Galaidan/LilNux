@@ -1170,7 +1170,9 @@ const tests = {
     await pg.evaluate(() => CK._test.main.enter('systemd', 's5')); await settle(pg);
     const restart = async () => {
       await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'unit'); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; });
-      await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click('.ck-choice button >> text=restart'); await wait(200); await settle(pg);
+      await wait(150); await pg.keyboard.press('e');
+      for (let t = 0; t < 5 && !(await pg.$('.ck-choice')); t++) { await wait(300); await pg.keyboard.press('e'); } // a press during a hit-stop (the turret's shots) is dropped
+      await pg.click('.ck-choice button >> text=restart'); await wait(200); await settle(pg);
     };
     await restart(); await restart(); await restart();
     assert.equal(await pg.evaluate(() => CK._test.main.sim.allies.length), 1, 'one turret, however often you restart it');
