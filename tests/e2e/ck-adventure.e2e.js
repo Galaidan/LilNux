@@ -82,6 +82,16 @@ async function pick(pg, text) { await pg.waitForSelector('.ck-choice'); await pg
 const lastToast = (pg) => pg.evaluate(() => { const t = [...document.querySelectorAll('.ck-toast')]; return t.length ? t[t.length - 1].textContent : ''; });
 const badges = (pg) => pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).players[0].badges, KEY);
 const clearFoes = (pg, clean) => pg.evaluate((c) => CK._test.main.clearFoes({ clean: c }), clean);
+// win the fight, then answer the room's code lock if it has one (settle types it), until the room counts as cleared
+async function winRoom(pg) {
+  await clearFoes(pg, true);
+  for (let i = 0; i < 60; i++) {
+    await settle(pg);
+    if (await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, CK._test.main.roomId))) return settle(pg);
+    await wait(100);
+  }
+  throw new Error('winRoom: the room never cleared');
+}
 // stand next to a prop of a kind and press E
 async function useProp(pg, kind) {
   await pg.evaluate((k) => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === k); m.place(p.x, (p.ty + p.h) * 16 + 9); }, kind);
@@ -791,7 +801,7 @@ const tests = {
   async 'full Chapter 1 playthrough'(b) {
     const pg = await openWith(b);
     const step = async (side, id) => { await walk(pg, side, id); await settle(pg); };
-    const fight = async () => { await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, CK._test.main.roomId), null, { timeout: 4000 }); await settle(pg); };
+    const fight = async () => { await winRoom(pg); };
     const circuit = async () => {
       await useProp(pg, 'terminal'); await pg.waitForFunction(() => CK._test.main.sceneKind() === 'puzzle', null, { timeout: 3000 });
       await pg.evaluate(() => CK._test.puzzle.solve()); await pg.waitForFunction(() => CK._test.main.sceneKind() === 'room', null, { timeout: 4000 }); await settle(pg);
@@ -986,7 +996,7 @@ const tests = {
       const here = route[i]; const next = route[i + 1];
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
       if ((k === 'problem' || k === 'boss') && !(await cleared())) {
-        await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+        await winRoom(pg);
       }
       if (k === 'circuit' && !(await cleared())) {
         await useProp(pg, 'terminal'); // a press in the first moments after arriving can be swallowed: press again until it opens
@@ -1321,7 +1331,7 @@ const tests = {
       const here = route[i]; const next = route[i + 1];
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
       if (k === 'problem' && !(await cleared())) {
-        await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+        await winRoom(pg);
       }
       if (k === 'boss' && !(await cleared())) {
         await pg.waitForFunction(() => CK._test.main.sim.enemies.some((e) => e.kind === 'faultSpark' && !e.dead), null, { timeout: 3000 }); // the Golem fails its chain on its first step
@@ -1367,7 +1377,7 @@ const tests = {
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
       const ref = await pg.evaluate((id) => CK.Rules.region('fs').nodes[id].ref, here);
       if (k === 'problem' && !(await cleared())) {
-        await clearFoes(pg, true); await wait(250); await settle(pg); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+        await winRoom(pg);
       }
       if (k === 'circuit' && ref.dirs) {
         await use('dir', 0, 'notes.txt', 'cp ~/notes.txt ~/backup/'); await use('dir', 0, 'photo.png', 'mv ~/photo.png ~/Pictures/'); await use('dir', 0, 'draft.txt', 'mv ~/draft.txt ~/report.txt');
