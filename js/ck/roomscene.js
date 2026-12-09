@@ -326,6 +326,14 @@
         g.globalAlpha = 0.25; g.fillStyle = '#ff2a3d'; g.fillRect(L + 8, T0 + 7, 16, 7); g.globalAlpha = 1;
       }
     }
+    // a code-tile carrier: a gold tile bobbing over its head (a Stray Pointer adds an arrow under it)
+    function drawCarry(g, e) {
+      if (!e.carry || !e.carry.length || e.dead) return;
+      const hy = Math.round(e.y - (FOE_H[e.kind] || 16) - 10 + (reduced() ? 0 : Math.sin(t * 5) * 1.5)); const hx = Math.round(e.x);
+      g.fillStyle = 'rgba(6,10,28,0.85)'; g.fillRect(hx - 4, hy - 4, 9, 8); g.fillStyle = COL.gold; g.fillRect(hx - 3, hy - 3, 7, 6);
+      g.fillStyle = 'rgba(6,10,28,0.9)'; g.fillRect(hx - 2, hy - 1, 2, 1); g.fillRect(hx + 1, hy - 1, 2, 1); g.fillRect(hx - 2, hy + 1, 5, 1);
+      if (e.kind === 'strayPointer') { g.fillStyle = COL.gold; g.fillRect(hx - 1, hy + 5, 3, 1); g.fillRect(hx, hy + 6, 1, 2); }
+    }
     function drawMite(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = (Math.floor(t * 6) + Number(e.id.slice(1))) % 2;
@@ -337,6 +345,7 @@
         g.fillStyle = COL.coral; g.fillRect(Math.round(e.x), Math.round(e.y - 16), 1, 4); g.fillRect(Math.round(e.x), Math.round(e.y - 11), 1, 1);
         if (!reduced()) { g.globalAlpha = 0.5; Pix.draw(g, b, e.x, e.y + e.r + 2, { flash: true }); g.globalAlpha = 1; }
       }
+      if (visible) drawCarry(g, e);
       if (sim.time < e.stunUntil) {
         g.fillStyle = COL.gold;
         for (let i = 0; i < 3; i++) { const a = (reduced() ? 0 : t * 5) + (i * TAU) / 3; g.fillRect(Math.round(e.x + Math.cos(a) * 7), Math.round(e.y - 12 + Math.sin(a) * 2), 1, 1); }
@@ -462,7 +471,7 @@
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
       faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
       brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king',
-      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg' };
+      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray' };
     // Chapter 5: a split glob is a globlet, a disguised mimic is just a barrel, the serpent's tail joint glows
     const foeSprite = (e) => (e.kind === 'glob' && e.small ? 'globlet' : e.kind === 'aliasMimic' && e.disguised ? 'mimicbarrel' : e.kind === 'serpentSeg' && e.tail ? 'segtail' : FOE_SPRITE[e.kind]);
     // Chapter 5: a brass pipe joins each reader to its writer, and the Pipe Serpent's joints to its head.
@@ -485,6 +494,7 @@
       const asleep = e.kind === 'socketUnit' && !e.awake; const down = !!e.down; // a dormant socket is dim; a crashed unit flickers while it restarts
       const alpha = !visible ? 0.13 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
       Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
+      if (visible) drawCarry(g, e);
       if (e.shielded && !e.dead && e.kind !== 'serpentSeg') { // the Golem's armour: a cyan hex ring while its lamps aren't all green
         g.globalAlpha = 0.35 + (reduced() ? 0 : 0.2 * Math.sin(t * 4)); g.strokeStyle = '#38f2ff'; g.lineWidth = 1;
         g.beginPath(); for (let k = 0; k <= 6; k++) { const a = (k / 6) * Math.PI * 2 + t * 0.5; const px = e.x + Math.cos(a) * (e.r + 8); const py = e.y - 14 + Math.sin(a) * (e.r + 10); if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); g.globalAlpha = 1;
@@ -594,7 +604,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14, strayPointer: 12 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
