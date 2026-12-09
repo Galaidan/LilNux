@@ -11,6 +11,8 @@
     grub: ['ck-r2', '🐛', 'Bootloader Boss'],
     clean: ['ck-clean', '🧼', 'Clean Fixer'],
     chapter: ['ck-ch1', '🎖️', 'Chapter 1: Boot Sequence'],
+    kernel: ['ck-r3', '🧬', 'Process Tamer'],
+    chapter2: ['ck-ch2', '🧬', 'Chapter 2: The Kernel Core'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -159,6 +161,8 @@
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
           if (p.kind === 'pedestal') { p.icon = typeof node.ref === 'string' ? 'mod_' + node.ref : 'bits'; p.taken = R.isCleared(state, id); }
         }
+        // Chapter 2 opens at Home: once Lil Tux is taken, a door east leads down into the Kernel Core
+        if (region.id === 'grub' && id === region.home && state.story.liltuxTaken) room.addGate(28, 7, 2, 2);
         // nothing drawn = nothing solid: a collected crystal and an empty character spot are plain floor
         const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
         for (const p of room.props.slice()) if ((p.kind === 'crystal' && p.taken) || (p.kind === 'npc' && !whoHere)) room.clearTile(p.tx, p.ty);
@@ -317,14 +321,24 @@
         claim(); save();
       }
       async function exit() {
-        if (state.region !== 'firmware') return;
-        R.enterRegion(state, 'grub'); save();
-        enterRoom(state.node, null);
-        await intro();
+        const next = state.region === 'firmware' ? 'grub' : state.region === 'grub' && state.story.liltuxTaken ? 'kernel' : null;
+        if (next) { R.enterRegion(state, next); save(); enterRoom(state.node, null); await intro(); return; }
+        if (state.region === 'kernel') await chapterEnd(2);
+      }
+      // The end of a chapter: the badge and the cliffhanger the first time; after that the gate says what's next.
+      async function chapterEnd(n) {
+        const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
+        if (!first) { await say('pip', ['systemd Station is still booting up on the other side. Chapter 3 is coming, Colonel. Go explore while we wait.']); return; }
+        h.giveBadge(...BADGES.chapter2); sound('win');
+        await ui.banner('Chapter 2 Complete', 'The Kernel Core runs again', 3200);
+        await say('pip', ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
+          'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
+          'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.',
+          'systemd Station is still booting. Chapter 3 is coming. Until then, try `ps -ef` and `cat /proc/interrupts` in the real Terminal.']);
       }
       async function intro() {
         const region = reg();
-        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : 'Region 2');
+        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
         state.seenIntro = true; save();
@@ -443,7 +457,7 @@
         const targets = R.travelTargets(state);
         if (!targets.length) { ui.toast('🌀 Nowhere to jump yet — visit more safe rooms first.'); return; }
         busy(async () => {
-          const region = reg(); const nm = (t) => region.nodes[t].label.replace(/\s+/g, '_');
+          const nm = (t) => R.regionOf(t).nodes[t].label.replace(/\s+/g, '_'); // targets can be in any region reached
           const pick = await ui.choice('🌀 cd — fast travel', targets.map((t) => ({ label: `cd ${nm(t)}`, html: `<code>cd ${nm(t)}</code>`, value: t })).concat([{ label: 'Cancel', value: null }]));
           if (pick && R.fastTravel(state, pick)) { R.reveal(state, pick); state.checkpoint = { region: state.region, node: pick }; save(); enterRoom(pick, null); sound('pop'); }
         });

@@ -377,7 +377,8 @@
       const reg = R.region(state.region); const boss = reg.nodes[reg.boss];
       const done = W.REGIONS.filter((r) => (state.cleared[r.id] || []).includes(r.boss));
       const unlearned = W.REGIONS.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
-      return `<div class="ck-quest"><b>Main quest</b><p>${(state.story && state.story.liltuxTaken) ? 'Lil Tux is missing. Something moved him while you rested. The search continues in Chapter 2…'
+      return `<div class="ck-quest"><b>Main quest</b><p>${(state.chapter || 0) >= 2 ? 'The Kernel Core runs again. Lil Tux’s signal leads on to systemd Station. Chapter 3 is coming…'
+          : (state.story && state.story.liltuxTaken && state.region !== 'kernel') ? 'Lil Tux is missing. His signal leads down into the Kernel Core: take the new door at <b>Home</b>.'
           : (state.story && state.story.liltuxMet) ? 'Rest with 💤 (or take a real break). Lil Tux insists.'
           : (reg.home && (state.cleared[reg.id] || []).includes(reg.boss)) ? 'The machine booted! Go <b>Home</b> and meet whoever is waving.'
           : `Restore <b>${esc(reg.name)}</b>: reach <b>${esc(boss.label)}</b> and defeat the <b>${esc(W.CREATURES[boss.ref.creature].name)}</b>.`}</p></div>

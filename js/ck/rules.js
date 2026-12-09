@@ -181,10 +181,20 @@
   const isPowered = (state, nodeId) => { const n = cur(state).nodes[nodeId]; return !(n && BLOCKING[n.kind]) || isCleared(state, nodeId); };
   const regionPowered = (state) => { const r = cur(state); return !!r.powerNode && isCleared(state, r.powerNode); };
 
-  // cd fast travel: any visited safe room (start / character) that isn't glitched.
+  // Node ids are unique across regions (f*, g*, k*), so a node id names its region.
+  const regionOf = (nodeId) => W().REGIONS.find((r) => Object.prototype.hasOwnProperty.call(r.nodes, nodeId)) || null;
+
+  // cd fast travel: any visited safe room (start / character) that isn't glitched, in every region reached.
   function travelTargets(state) {
-    const reg = cur(state); const glitched = (state.story && state.story.glitched) || [];
-    return explored(state).filter((id) => id !== state.node && reg.nodes[id] && SAFE[reg.nodes[id].kind] && isCleared(state, id) && !glitched.includes(id));
+    const glitched = (state.story && state.story.glitched) || []; const out = [];
+    for (const reg of W().REGIONS) {
+      const done = state.cleared[reg.id] || [];
+      for (const id of state.explored[reg.id] || []) {
+        const n = reg.nodes[id];
+        if (id !== state.node && n && SAFE[n.kind] && (n.kind === 'start' || done.includes(id)) && !glitched.includes(id)) out.push(id);
+      }
+    }
+    return out;
   }
 
   function installModule(state, moduleId) { state.modules.push(moduleId); }
@@ -233,7 +243,7 @@
   function fastTravel(state, nodeId) {
     const t = useOnMap(state, 'cd');
     if (!t.ok || !t.travelTargets.includes(nodeId)) return false;
-    state.node = nodeId; state.prev = null;
+    state.region = regionOf(nodeId).id; state.node = nodeId; state.prev = null;
     return true;
   }
 
@@ -297,6 +307,6 @@
     reveal(state, reg.start);
   }
 
-  CK.Rules = { stats, region, neighbors, reveal, canMove, move, isCleared, clear, learn, equip, unequip, installModule, buyUpgrade, reward, useOnMap, fastTravel, taskProgress, claimTasks, enterRegion, sanitize, BLOCKING,
+  CK.Rules = { stats, region, neighbors, reveal, canMove, move, isCleared, clear, learn, equip, unequip, installModule, buyUpgrade, reward, useOnMap, fastTravel, taskProgress, claimTasks, enterRegion, sanitize, regionOf, BLOCKING,
     TOOLS, MOVES, SAFE, LOOP_DOORS, clearRoom, sideOf, doorStates, travelTargets, goalNode, nextStep, goalSide, doorInfo, isPowered, regionPowered };
 })(typeof window !== 'undefined' ? window : globalThis);

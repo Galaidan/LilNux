@@ -51,7 +51,7 @@ test('the first rest after meeting Lil Tux takes him and completes the chapter',
   const before = keep(s);
   const ev = Story.rest(s, rng(1));
   assert.equal(ev.type, 'taken');
-  assert.equal(s.story.liltuxTaken, true); assert.equal(s.chapterDone, true);
+  assert.equal(s.story.liltuxTaken, true); assert.equal(s.chapterDone, true); assert.equal(s.chapter, 1);
   assert.deepEqual(s.story.glitched, ['g13']);
   assert.match(s.story.oddLogs[s.story.oddLogs.length - 1], /swapper\/0.*liltux/);
   assert.equal(keep(s), before);
