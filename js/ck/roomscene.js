@@ -471,7 +471,7 @@
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
       faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
       brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king',
-      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray' };
+      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray', bgJob: 'job' };
     // Chapter 5: a split glob is a globlet, a disguised mimic is just a barrel, the serpent's tail joint glows
     const foeSprite = (e) => (e.kind === 'glob' && e.small ? 'globlet' : e.kind === 'aliasMimic' && e.disguised ? 'mimicbarrel' : e.kind === 'serpentSeg' && e.tail ? 'segtail' : FOE_SPRITE[e.kind]);
     // Chapter 5: a brass pipe joins each reader to its writer, and the Pipe Serpent's joints to its head.
@@ -492,7 +492,7 @@
       const tell = e.state === 'tell' || e.sigTellT > 0;
       const forking = e.tellT > 0 && (e.kind === 'forker' || e.kind === 'timerUnit'); // a forker glows before it forks; a timer before it goes off
       const asleep = e.kind === 'socketUnit' && !e.awake; const down = !!e.down; // a dormant socket is dim; a crashed unit flickers while it restarts
-      const alpha = !visible ? 0.13 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
+      const alpha = !visible ? 0.13 : e.bg ? 0.3 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
       Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
       if (visible) drawCarry(g, e);
       if (e.shielded && !e.dead && e.kind !== 'serpentSeg') { // the Golem's armour: a cyan hex ring while its lamps aren't all green
@@ -604,7 +604,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14, strayPointer: 12 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14, strayPointer: 12, bgJob: 16 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];

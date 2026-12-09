@@ -12,10 +12,11 @@
     MIMIC: { r: 9, near: 44, contactDmg: 9, tell: 0.35, lungeEvery: 1.4, lungeTime: 0.28, lungeMul: 2.6, drift: 0.4 },
     QUOTE: { r: 8, contactDmg: 6, keep: 90, turn: 1.2 }, // turn: its shots fly about 108 px before coming back, past where it hovers
     PIPE: { rW: 12, rR: 7, contactW: 9, contactR: 5, flee: 80, eof: 0.8 },
+    JOB: { r: 8, contactDmg: 8, fg: 2.6, bg: 3.0, keep: 130, dashMul: 1.6 },
   };
   const norm = (x, y) => { const l = Math.hypot(x, y); return l > 1e-9 ? { x: x / l, y: y / l } : { x: 0, y: 0 }; };
   const move = (ctx, e, vx, vy) => { const m = CK.Rooms.moveCircle(ctx.room, e.x, e.y, e.r, vx, vy); e.x = m.x; e.y = m.y; return m; };
-  const die = (e, ctx, type) => { if (e.dead) return; e.hp = 0; e.dead = true; ctx.ev(type, e.x, e.y, { id: e.id }); };
+  const die = (e, ctx, type) => { if (e.dead) return; e.hp = 0; e.dead = true; e.diedBy = type; ctx.ev(type, e.x, e.y, { id: e.id }); }; // diedBy: how its code tile settles
   // A walkable spot near (x, y), for a copy that must not land in a wall.
   function nearFloor(ctx, x, y, r) {
     for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; for (const d of [TUNING.GLOB.gap, TUNING.GLOB.gap * 2]) { const px = x + Math.cos(a) * d; const py = y + Math.sin(a) * d; if (!CK.Rooms.collides(ctx.room, px, py, r)) return { x: px, y: py }; } }
@@ -67,6 +68,23 @@
       move(ctx, e, d.x * sp * way + d.y * sp * 0.4, d.y * sp * way - d.x * sp * 0.4);
       e.shootT -= dt;
       if (e.shootT <= 0) { e.shootT = e.shootEvery; const s = e.orbSpeed * ctx.slow; ctx.orb({ x: e.x, y: e.y, vx: d.x * s, vy: d.y * s, dmg: e.orbDmg, src: e.id, turnT: Q.turn }); ctx.ev('quote-throw', e.x, e.y, { id: e.id }); }
+    },
+  });
+
+  // Background Job (`&`): in the background it fades out of reach, backs off and lobs orbs; then it comes to the
+  // foreground and rushes the Colonel, open to any hit. `jobs` lists them, `fg` brings one back.
+  CK.Foes.register('bgJob', {
+    make(e, sp, ctx, d) { const J = TUNING.JOB; return Object.assign(e, { r: J.r, speed: d.speed, contactDmg: J.contactDmg, bg: false, modeT: J.fg * (0.5 + 0.5 * ctx.rng()), shootEvery: d.shoots.every, shootT: d.shoots.every, orbSpeed: d.shoots.speed, orbDmg: d.shoots.dmg }); },
+    update(e, dt, ctx) {
+      const J = TUNING.JOB; const P = ctx.player; const d = norm(P.x - e.x, P.y - e.y); const dist = Math.hypot(P.x - e.x, P.y - e.y); const sp = e.speed * ctx.slow * dt;
+      e.modeT -= dt;
+      if (e.modeT <= 0) { e.bg = !e.bg; e.modeT = e.bg ? J.bg : J.fg; ctx.ev(e.bg ? 'job-bg' : 'job-fg', e.x, e.y, { id: e.id }); }
+      if (e.bg) {
+        const way = dist < J.keep ? -1 : 0; move(ctx, e, d.x * sp * way + d.y * sp * 0.5, d.y * sp * way - d.x * sp * 0.5);
+        e.shootT -= dt; if (e.shootT <= 0) { e.shootT = e.shootEvery; CK.Foes.aimedOrb(e, ctx, e.orbSpeed, e.orbDmg, 0); }
+        return;
+      }
+      move(ctx, e, d.x * sp * J.dashMul, d.y * sp * J.dashMul);
     },
   });
 

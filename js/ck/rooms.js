@@ -19,15 +19,15 @@
   // x permission gate / burrow (props, solid) · spawns a Broken Link · e Tmp Mite · g Disk Hog · d Gremlin · n Gremlin King (walkable)
   // Bash Bazaar (Chapter 5; letters ran out, so digits and symbols): 1 awning stall (any size: a market row) · 2 lantern post ·
   // 3 barrel stack · 4 prompt fountain (landmarks, solid) · 5 command stall · 6 order crate (props, solid) ·
-  // spawns 7 Glob · 8 Alias Mimic · 9 Unclosed Quote · $ Pipe Writer · ^ Pipe Reader · @ Pipe Serpent (walkable)
+  // spawns 7 Glob · 8 Alias Mimic · 9 Unclosed Quote · $ Pipe Writer · ^ Pipe Reader · @ Pipe Serpent · + Background Job (walkable)
   // D doors are solid unless setDoor(side, 'open' | 'loop'); a door's side is the room edge it sits on.
   const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, I: true, O: true, B: true, W: true, u: true, q: true, C: true, Y: true, J: true, N: true, A: true, E: true, F: true, v: true, j: true, x: true, 1: true, 2: true, 3: true, 4: true, 5: true, 6: true };
   const KNOWN = { '#': 1, '.': 1, ',': 1, D: 1, P: 1, m: 1, o: 1, '~': 1, '&': 1, '%': 1, H: 1, T: 1, R: 1, M: 1, V: 1, Q: 1, U: 1, Z: 1, L: 1,
     '=': 1, _: 1, '!': 1, t: 1, c: 1, p: 1, '*': 1, s: 1, b: 1, '>': 1, w: 1, G: 1, K: 1, C: 1, Y: 1, J: 1, N: 1, i: 1, f: 1, z: 1, y: 1, X: 1,
     I: 1, O: 1, B: 1, W: 1, u: 1, q: 1, h: 1, r: 1, l: 1, k: 1, S: 1, A: 1, E: 1, F: 1, v: 1, j: 1, x: 1, a: 1, e: 1, g: 1, d: 1, n: 1,
-    1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, $: 1, '^': 1, '@': 1 };
+    1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, $: 1, '^': 1, '@': 1, '+': 1 };
   const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra', h: 'faultSpark', r: 'timerUnit', l: 'crashLoop', k: 'socketUnit', S: 'golem', a: 'brokenLink', e: 'tmpMite', g: 'diskHog', d: 'gremlin', n: 'gremlinKing',
-    7: 'glob', 8: 'aliasMimic', 9: 'quote', $: 'pipeWriter', '^': 'pipeReader', '@': 'serpent' };
+    7: 'glob', 8: 'aliasMimic', 9: 'quote', $: 'pipeWriter', '^': 'pipeReader', '@': 'serpent', '+': 'bgJob' };
   const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon', O: 'lamppost', B: 'signboard', W: 'gantry', A: 'foldertree', E: 'stump', F: 'log', 1: 'awning', 2: 'lantern', 3: 'barrels', 4: 'fountain' };
   const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate', u: 'unit', q: 'fault', v: 'dir', j: 'junk', x: 'perm', 5: 'stall', 6: 'crate' };
   const OPEN_DOOR = { open: 1, loop: 1 };
