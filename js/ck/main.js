@@ -696,9 +696,16 @@
           return;
         }
         ui.toast('😴 The Colonel wakes up feeling rested.');
-        if (ev.type === 'rebreak') await say('pip', [`Huh. The ${region.nodes[ev.node].label} circuit is broken again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
+        if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
+        if (state.story.silhouette) {
+          state.story.silhouette = false; save();
+          if (scene && scene.silhouette() && !firsts.silSaid) {
+            firsts.silSaid = true; await new Promise((r) => setTimeout(r, 2200));
+            await say('pip', ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
+          }
+        }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
           if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
