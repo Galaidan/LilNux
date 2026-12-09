@@ -203,7 +203,7 @@
     };
 
     // ------------------------------------------------------------ dialogue
-    const PORTRAIT = { colonel: 'colonel_down_0', pip: 'pip', bios: 'bios', grub: 'grub', liltux: 'liltux', cmos: 'cmos', opti: 'opti', acpi: 'acpi' };
+    const PORTRAIT = { colonel: 'colonel_down_0', pip: 'pip', bios: 'bios', grub: 'grub', liltux: 'liltux', cmos: 'cmos', opti: 'opti', acpi: 'acpi', voice: 'liltux', nullnux: 'nullnux_0' };
     function portrait(speaker) {
       const c = document.createElement('canvas'); const dpr = Math.min(root.devicePixelRatio || 1, 2);
       c.width = 72 * dpr; c.height = 72 * dpr; c.className = 'ck-portrait';
@@ -380,7 +380,12 @@
       const reached = W.REGIONS.filter((r) => (state.explored[r.id] || []).length); // only regions the Colonel has been to
       const unlearned = reached.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
       const ch = state.chapter || 0;
-      return `<div class="ck-quest"><b>Main quest</b><p>${ch >= 5 ? 'Lil Tux’s signal came from pid 0 on host colonel: from inside your own core. Chapter 6, The NullNux Paradox, is coming…'
+      const st = state.story || {};
+      return `<div class="ck-quest"><b>Main quest</b><p>${st.ended ? 'Lil Tux is home. NullNux is just the idle task again. The whole machine is yours to wander: rest whenever you like.'
+          : st.liltuxFreed ? 'Lil Tux is free. Walk him home: take the last door in the core.'
+          : state.region === 'core' && st.nnRevealed ? 'It was you. NullNux typed as you while you rested. Undo every act, newest first, then face him at <b>The Idle Loop</b>.'
+          : state.region === 'core' ? 'Lil Tux is calling from somewhere dark. Do what he asks.'
+          : ch >= 5 ? 'Lil Tux’s signal came from pid 0 on host colonel: from inside your own core. Chapter 6, The NullNux Paradox, is coming…'
           : ch === 4 && reg.chapter !== 5 ? 'The Forest is restored. Lil Tux’s signal leads up into /bin/bash: take the exit past the <b>Permission Gremlin King</b> into the Bash Bazaar.'
           : ch === 3 && reg.chapter !== 4 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest: take the exit past the <b>Failed Unit Golem</b>.'
           : ch === 2 && state.region !== 'systemd' ? 'The Kernel Core runs again. Lil Tux’s signal leads to systemd Station: take the exit past the <b>Runaway Core</b>.'
@@ -526,8 +531,10 @@
         box.className = 'ck-modal ck-learn ck-lock'; if (spec.acc) box.style.setProperty('--acc', spec.acc);
         box.innerHTML = `<div class="ck-card">
           ${spec.kicker ? `<div class="ck-kicker">${esc(spec.kicker)}</div>` : ''}<h2>${esc(spec.title || '')}</h2>
-          ${spec.text ? `<p>${code(spec.text)}</p>` : ''}${spec.note ? `<p class="ck-note">${spec.note}</p>` : ''}${termHtml('Type the command')}</div>`;
+          ${spec.text ? `<p>${code(spec.text)}</p>` : ''}${spec.note ? `<p class="ck-note">${spec.note}</p>` : ''}${termHtml('Type the command')}${spec.cancel ? '<button type="button" class="ck-btn ck-back" data-t="cancel">↩ Back</button>' : ''}</div>`;
         $('.ck-layer').appendChild(box);
+        const back = box.querySelector('[data-t="cancel"]'); // Chapter 6's root terminals: step away and come back
+        if (back) back.addEventListener('click', () => { box.remove(); resolve({ ok: false }); });
         const check = typeof spec.test === 'function' ? spec.test : (v) => spec.test.test(v);
         mountTerm(box, {
           prompt: spec.prompt || new root.LilShell(h.user || 'colonel').prompt(), tray: spec.tray || [], answer: spec.answer,

@@ -206,3 +206,14 @@ test('clue6 and hist5 survive a save round-trip; old saves load with them off', 
   const old = JSON.parse(JSON.stringify(inBazaar())); delete old.story.clue6; delete old.story.hist5;
   const o2 = State.load(old); assert.equal(o2.story.clue6, false); assert.equal(o2.story.hist5, false);
 });
+
+test('chapter 6: no NullNux event while he is the one awake; taunts after the reveal; peace after the end', () => {
+  for (const f of ['core-world']) require(`../../js/ck/${f}.js`);
+  const { State: St, Story: S6 } = globalThis.CK;
+  const s = St.fresh(); s.story.liltuxTaken = true; s.region = 'core'; s.node = 'c0'; s.checkpoint = { region: 'core', node: 'c0' };
+  const before = JSON.stringify({ l: s.learned, b: s.bits, m: s.memories, c: s.cleared });
+  assert.equal(S6.rest(s, () => 0.1).type, 'quiet');
+  s.story.nnRevealed = true; const r = S6.rest(s, () => 0.1); assert.equal(r.type, 'oddlog'); assert.ok(S6.ODD_LOGS_CH6.includes(r.line));
+  s.story.ended = true; const p = S6.rest(s, () => 0.1); assert.equal(p.type, 'peace'); assert.ok(S6.PEACE.includes(p.line));
+  assert.equal(JSON.stringify({ l: s.learned, b: s.bits, m: s.memories, c: s.cleared }), before, 'rest never takes anything');
+});
