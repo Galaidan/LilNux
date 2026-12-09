@@ -15,6 +15,8 @@
     chapter2: ['ck-ch2', '🧬', 'Chapter 2: The Kernel Core'],
     systemd: ['ck-r4', '🚦', 'Station Master'],
     chapter3: ['ck-ch3', '🚦', 'Chapter 3: systemd Station'],
+    fs: ['ck-r5', '🌳', 'Forest Ranger'],
+    chapter4: ['ck-ch4', '🌳', 'Chapter 4: Filesystem Forest'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -398,8 +400,14 @@
           lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
             'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
             { clue4: 'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.' },
-            'The Forest is still growing. Chapter 4 is coming. Until then, try `systemctl status` and `journalctl -xe` in the real Terminal.'],
-          later: 'Filesystem Forest is still growing past this gate. Chapter 4 is coming, Colonel.' },
+            'Down there, folders are trees and files are leaves. Watch where you step, and try `systemctl status` and `journalctl -xe` in the real Terminal some time.'],
+          later: 'Filesystem Forest is through this gate, Colonel. Lil Tux’s signal is in there somewhere.' },
+        4: { badge: 'chapter4', banner: ['Chapter 4 Complete', 'Lil Tux’s signal: a shell'],
+          lines: ['The burrows are shut, the gremlins are locked out, and every file is back where it belongs.',
+            'Lil Tux’s signal climbed out of the roots into /bin/bash. That’s the shell: the program that reads every command you type. Down here they call it the Bash Bazaar.',
+            { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do.' },
+            'The Bazaar is still being built. Chapter 5 is coming. Until then, try `cp`, `mv` and `ls -l` in the real Terminal. Go easy on `rm`.'],
+          later: 'The Bash Bazaar is still being built past this gate. Chapter 5 is coming, Colonel.' },
       };
       async function chapterEnd(n) {
         const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
@@ -407,11 +415,12 @@
         if (!first) { if (e.later) await say('pip', [e.later]); return; }
         h.giveBadge(...BADGES[e.badge]); sound('win');
         await ui.banner(e.banner[0], e.banner[1], 3200);
-        await say('pip', e.lines.filter((l) => typeof l === 'string' || state.story.clue4).map((l) => (typeof l === 'string' ? l : l.clue4)));
+        const clue = (l) => Object.keys(l).find((k) => state.story[k]); // a clue line plays only if the Colonel saw that clue
+        await say('pip', e.lines.filter((l) => typeof l === 'string' || clue(l)).map((l) => (typeof l === 'string' ? l : l[clue(l)])));
       }
       async function intro() {
         const region = reg();
-        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter === 3 ? 'Chapter 3 · systemd Station' : 'Region 2');
+        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter >= 3 ? `Chapter ${region.chapter} · ${region.name}` : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
         state.seenIntro = true; save();
