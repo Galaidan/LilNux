@@ -91,13 +91,21 @@ const tests = {
     const r = await pg.evaluate(() => new Promise((done) => {
       const m = CK._test.main; const from = m.roomId; const seen = []; let n = 0;
       m.toDoor('e');
-      const tick = () => { seen.push(m.scene.depthOffset()); if (++n < 90) requestAnimationFrame(tick); else done({ seen, from, to: m.roomId }); };
+      const tick = (ts) => { seen.push(Object.assign(m.scene.depthOffset(), { ts })); if (++n < 90) requestAnimationFrame(tick); else done({ seen, from, to: m.roomId }); };
       requestAnimationFrame(tick);
     }));
     assert.notEqual(r.to, r.from, 'crossed into the next room');
-    let worst = 0;
-    for (let i = 1; i < r.seen.length; i++) for (const k of ['far', 'mid', 'near']) worst = Math.max(worst, Math.abs(r.seen[i][k].x - r.seen[i - 1][k].x), Math.abs(r.seen[i][k].y - r.seen[i - 1][k].y));
-    assert.ok(worst <= 4, `largest frame-to-frame jump ${worst} px`);
+    // A layer moves at most 2 px per 60 Hz step. The frame after the new room paints can arrive ~50 ms late and run
+    // 3 steps at once, so the limit scales with the steps that frame really ran (a snap would be ~80 px).
+    let worst = 0; let at = '';
+    for (let i = 1; i < r.seen.length; i++) {
+      const steps = Math.max(1, Math.round((r.seen[i].ts - r.seen[i - 1].ts) / (1000 / 60)));
+      for (const k of ['far', 'mid', 'near']) {
+        const jump = Math.max(Math.abs(r.seen[i][k].x - r.seen[i - 1][k].x), Math.abs(r.seen[i][k].y - r.seen[i - 1][k].y));
+        const score = (jump * 4) / Math.max(4, 2 * steps + 2); if (score > worst) { worst = score; at = `${jump} px over ${steps} step(s)`; }
+      }
+    }
+    assert.ok(worst <= 4, `a layer jumped faster than it moves: ${at}`);
   },
   async 'cliff faces are at least 24 px deep'(b) {
     const pg = await openWith(b, {});
