@@ -274,7 +274,7 @@ change** (`lilnux-v32` with Chapter 6; the wiring test asserts the number, so up
 
 ```bash
 export NODE_PATH='C:\ClaudeBro\.pw\node_modules'   # Playwright + Chromium live outside the repo
-node --test tests/ck/                              # 238 unit tests
+node --test tests/ck/                              # 458 unit tests
 node tests/e2e/start-screen.e2e.js                 # 37 tests: StartFX runtime, shell wiring, Welcome screen, hub; ONLY='name' runs some
 node tests/e2e/ck-ui.e2e.js                        # 24 overlay tests
 node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
