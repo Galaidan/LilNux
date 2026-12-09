@@ -25,7 +25,7 @@
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
     let dark = !!o.dark; let glitched = !!o.glitched; let npcs = o.npcs || [];
-    let litT = 0; let flickerT = 0; let visorT = 0; let sil = null; let slideT = 0; let slideDir = null; // sil: clue 5, the figure at the edge of the light
+    let litT = 0; let flickerT = 0; let visorT = 0; let sil = null; let beltAnim = null; let slideT = 0; let slideDir = null; // sil: clue 5, the figure at the edge of the light
     let latch = null; let near = null; let touched = new Set();
     const tells = []; // SIGKILL telegraphs
     let darkLayer = null;
@@ -133,6 +133,7 @@
         sil.t += dt; if (!sil.going && (sil.t >= SIL.life || (!(o.paused && o.paused()) && Math.hypot(sim.player.x - sil.x, sim.player.y - sil.y) <= SIL.near))) sil.going = 0.6;
         if (sil.going) { sil.going -= dt; if (sil.going <= 0) sil = null; }
       }
+      if (beltAnim) { beltAnim.t += dt; if (beltAnim.t >= beltAnim.dur + 0.6) beltAnim = null; } // a belt run plays under the lock main.js holds
       if (o.paused && o.paused()) { if (input) input.clear(); return; }
       t += dt;
       litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt); visorT = Math.max(0, visorT - dt);
@@ -186,7 +187,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm', 'plinth', 'source', 'outbox', 'board', 'console']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -436,12 +437,73 @@
           g.fillStyle = opened ? '#6dffb0' : run ? '#ffd166' : '#ff5d73'; g.fillRect(fx - 1, fy - 21, 2, 2);
           break;
         }
+        case 'belt': { // a conveyor: a dark band on legs, rollers that turn while crates ride it
+          const x0 = p.tx * TILE; const y0 = p.ty * TILE; const w = p.w * TILE; const roll = reduced() || !beltAnim ? 0 : Math.floor(beltAnim.t * 8) % 4; // turns with the run, which keeps time under the lock
+          g.fillStyle = A.shadow; g.fillRect(x0, y0 + 13, w, 3);
+          g.fillStyle = '#3a2a1c'; for (let x = x0 + 6; x < x0 + w; x += 24) g.fillRect(x, y0 + 9, 3, 6);
+          g.fillStyle = '#20161f'; g.fillRect(x0, y0 + 3, w, 7); g.fillStyle = '#5a4a3a'; g.fillRect(x0, y0 + 2, w, 1); g.fillRect(x0, y0 + 10, w, 1);
+          g.fillStyle = '#4a3a2e'; for (let x = x0 + ((beltAnim && beltAnim.prop === p) ? roll : 0); x < x0 + w; x += 4) g.fillRect(x, y0 + 4, 1, 5);
+          if (beltAnim && beltAnim.prop === p) drawCrates(g, beltAnim);
+          break;
+        }
+        case 'plinth': { // a stall on the belt: an awning post and a slot; lit amber with the command's colour once one is set
+          const pick = p.belt && p.belt.picks[p.slot]; const err = beltAnim && beltAnim.prop.belt === p.belt && beltAnim.errAt === p.slot && beltAnim.t >= beltAnim.seg * (p.slot + 1);
+          shadow(g, fx, fy - 1, 6); g.fillStyle = '#4a2d16'; g.fillRect(fx - 6, fy - 14, 12, 14); g.fillStyle = '#8f5e33'; g.fillRect(fx - 6, fy - 14, 12, 2);
+          g.fillStyle = '#c2354a'; g.fillRect(fx - 8, fy - 20, 16, 4); g.fillStyle = '#fff6e8'; g.fillRect(fx - 4, fy - 20, 4, 4); g.fillRect(fx + 4, fy - 20, 4, 4);
+          if (pick) { g.fillStyle = err ? '#ff5a5a' : chipColor(pick); g.fillRect(fx - 4, fy - 11, 8, 6); g.fillStyle = '#fff6e8'; g.fillRect(fx - 3, fy - 10, 2, 1); }
+          else { g.globalAlpha = reduced() ? 0.7 : 0.4 + 0.4 * Math.sin(t * 4 + p.tx); g.fillStyle = '#ffb347'; g.fillRect(fx - 4, fy - 11, 8, 1); g.fillRect(fx - 4, fy - 6, 8, 1); g.fillRect(fx - 4, fy - 11, 1, 6); g.fillRect(fx + 3, fy - 11, 1, 6); g.globalAlpha = 1; }
+          break;
+        }
+        case 'source': { // cat's stall: the file on a lectern, its lines as paper strips
+          shadow(g, fx, fy - 1, 7); g.fillStyle = '#6b4423'; g.fillRect(fx - 7, fy - 10, 14, 10); g.fillStyle = '#8f5e33'; g.fillRect(fx - 7, fy - 10, 14, 2);
+          g.fillStyle = '#f2e6c9'; g.fillRect(fx - 5, fy - 20, 10, 11); g.fillStyle = '#2a1832'; for (let y = fy - 18; y < fy - 10; y += 2) g.fillRect(fx - 3, y, 6 - ((y >> 1) % 3), 1);
+          break;
+        }
+        case 'outbox': { // the outbox: a crate bin and a lamp: green once the belt is right, red after a wrong run
+          const st = p.belt ? p.belt.state : null; const col = st === 'ok' ? '#6dffb0' : st === 'bad' ? '#ff5a5a' : '#8a93a6';
+          shadow(g, fx, fy - 1, 7); g.fillStyle = '#5e4426'; g.fillRect(fx - 7, fy - 11, 14, 11); g.fillStyle = '#b88d55'; g.fillRect(fx - 7, fy - 11, 14, 2); g.fillStyle = '#20161f'; g.fillRect(fx - 5, fy - 9, 10, 4);
+          g.fillStyle = '#4a3a2e'; g.fillRect(fx + 5, fy - 22, 2, 11); g.fillStyle = col; g.fillRect(fx + 3, fy - 26, 6, 5);
+          g.globalAlpha = 0.2; g.fillRect(fx, fy - 29, 12, 11); g.globalAlpha = 1;
+          break;
+        }
+        case 'board': { // a notice board: a cork panel on two posts with pinned notes
+          shadow(g, fx, fy - 1, 8); g.fillStyle = '#4a2d16'; g.fillRect(fx - 8, fy - 18, 2, 18); g.fillRect(fx + 6, fy - 18, 2, 18);
+          g.fillStyle = '#8a5a2a'; g.fillRect(fx - 9, fy - 24, 18, 12); g.fillStyle = '#6b3e1e'; g.fillRect(fx - 9, fy - 13, 18, 1);
+          const notes = [[-7, -23, '#f2e6c9'], [-1, -22, '#ffd36a'], [4, -23, '#f2e6c9'], [-5, -18, '#ff9ad5']];
+          for (const [dx, dy, c] of notes) { g.fillStyle = c; g.fillRect(fx + dx, fy + dy, 4, 4); g.fillStyle = '#ff5a5a'; g.fillRect(fx + dx + 1, fy + dy, 1, 1); }
+          if (p.board && !p.board.done) { g.globalAlpha = reduced() ? 0.5 : 0.3 + 0.3 * Math.sin(t * 3); g.fillStyle = '#ffd36a'; g.fillRect(fx - 10, fy - 25, 20, 14); g.globalAlpha = 1; }
+          break;
+        }
+        case 'console': { // a limit console: a terminal on a post; red while the limit is open, green once sudo set it
+          const open = p.console && !p.console.limited; const col = open ? '#ff5a5a' : '#6dffb0'; const blink = open && !reduced() ? 0.55 + 0.45 * Math.sin(t * 7 + p.tx) : 1;
+          shadow(g, fx, fy - 1, 7); g.fillStyle = '#2a1832'; g.fillRect(fx - 2, fy - 12, 4, 12); g.fillStyle = '#20131d'; g.fillRect(fx - 8, fy - 24, 16, 12);
+          g.fillStyle = '#5a3a66'; g.fillRect(fx - 8, fy - 24, 16, 1); g.globalAlpha = blink; g.fillStyle = col; g.fillRect(fx - 6, fy - 22, 12, 8);
+          g.fillStyle = '#07040d'; g.fillRect(fx - 5, fy - 20, 2, 1); g.fillRect(fx - 2, fy - 20, 5, 1); g.fillRect(fx - 5, fy - 17, 7, 1);
+          g.globalAlpha = 0.2 * blink; g.fillStyle = col; g.fillRect(fx - 10, fy - 26, 20, 16); g.globalAlpha = 1;
+          break;
+        }
         default: break;
+      }
+    }
+    // Chapter 5: a chip's colour on its stall, and the crates a belt run carries (one per line, coloured by the line;
+    // wc -l is one tally crate). The run keeps time under the dialogue lock: main.js waits for it while the sim is paused.
+    function chipColor(chip) { const c = CK.Pipes.parse(chip); return { grep: c.v ? '#ff7ad9' : '#38f2ff', sort: '#ffd166', uniq: '#ff4fd8', wc: '#ffffff', head: '#6dffb0', tail: '#6dffb0', tee: c.sudo ? '#ff5a5a' : '#b88d55', redirect: '#8a93a6' }[c.op] || '#ffb347'; }
+    function lineColor(l) { let h = 7; for (let i = 0; i < l.length; i++) h = (h * 31 + l.charCodeAt(i)) >>> 0; return ['#ffb347', '#38f2ff', '#ff7ad9', '#6dffb0', '#ffd166', '#c8c8ff'][h % 6]; }
+    function drawCrates(g, a) {
+      const i = Math.min(a.xs.length - 2, Math.floor(a.t / a.seg)); const u = Math.min(1, (a.t - i * a.seg) / a.seg);
+      if (a.stopAt !== null && i >= a.stopAt) return; // the shell refused: nothing came out
+      const lines = a.segs[i]; const head = a.xs[i] + (a.xs[i + 1] - a.xs[i]) * u; const y = a.y;
+      const count = a.counts[i];
+      for (let k = 0; k < Math.min(8, lines.length); k++) {
+        const x = Math.round(head - k * 7); if (x < a.xs[0] - 2) break;
+        if (count) { g.fillStyle = '#fff6e8'; g.fillRect(x - 3, y - 5, 7, 6); g.fillStyle = '#2a1832'; for (let n = 0; n < Math.min(5, Number(lines[0]) || 0); n++) g.fillRect(x - 2 + n, y - 4, 1, 4); continue; }
+        g.fillStyle = '#20161f'; g.fillRect(x - 3, y - 4, 6, 6); g.fillStyle = lineColor(lines[k]); g.fillRect(x - 3, y - 5, 6, 5); g.fillStyle = '#fff6e8'; g.fillRect(x - 3, y - 5, 6, 1);
       }
     }
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
       faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
-      brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king' };
+      brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king',
+      wildcard: 'wild', whileLoop: 'wloop', pipeWorm: 'worm', pipeWriter: 'writer', forkBit: 'bit', forkBomb: 'bomb' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
@@ -561,7 +623,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, wildcard: 16, whileLoop: 18, pipeWorm: 16, pipeWriter: 18, forkBit: 10, forkBomb: 44 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
@@ -709,7 +771,7 @@
       setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = 0; hitstop = 0; pending = null; pip.x = s.player.x - 14; pip.y = s.player.y - 22; },
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
-        sil = null; // clue 5 belongs to the room it was seen in
+        sil = null; beltAnim = null; // clue 5 belongs to the room it was seen in; so does a belt run
         room = v.room; accent = v.accent || accent; dark = !!v.dark; glitched = !!v.glitched; npcs = v.npcs || [];
         if ((v.theme || null) !== theme) { theme = v.theme || null; if (deep) { const sz = { w: deep.w, h: deep.h }; deep = null; scene.resize(sz); } }
         zone = v.zone; glow = !!v.glow; powerTarget = v.powered === false ? 0 : 1; powerK = powerTarget; regionPower = !!v.regionPower; goalSide = v.goalSide || null;
@@ -738,6 +800,19 @@
         }
         return false;
       },
+      // Chapter 5: play one belt run; returns how long it takes (seconds). stages come from CK.Pipes.run().
+      runBelt(prop, res) {
+        const plinths = room.props.filter((q) => q.kind === 'plinth' && q.belt === prop.belt).sort((a, b) => a.tx - b.tx);
+        const src = room.props.find((q) => q.kind === 'source'); const out = room.props.find((q) => q.kind === 'outbox');
+        const cx = (q) => (q.tx + q.w / 2) * TILE;
+        const xs = [src ? cx(src) : prop.tx * TILE].concat(plinths.map(cx), [out ? cx(out) : (prop.tx + prop.w) * TILE]);
+        const segs = [res.input].concat(res.stages.map((s) => s.out)); const counts = [false].concat(res.stages.map((s) => s.count));
+        const stop = res.stages.findIndex((s) => CK.Pipes.parse(s.cmd).op === 'redirect'); const errAt = res.stages.findIndex((s) => s.err);
+        const seg = reduced() ? 0.12 : 0.8; const dur = seg * (xs.length - 1);
+        beltAnim = { prop, t: 0, seg, dur, xs, segs, counts, y: (prop.ty * TILE) + 8, stopAt: stop >= 0 ? stop + 1 : null, errAt };
+        return dur;
+      },
+      get beltState() { return beltAnim ? { t: beltAnim.t, dur: beltAnim.dur } : null; },
       get silhouetteState() { return sil ? { x: sil.x, y: sil.y, t: sil.t, going: sil.going, lit: sil.lit } : null; },
       // A pickup: a burst of palette particles and a ring on the spot, plus the amount when there is one.
       celebrate(x, y, color, n) {

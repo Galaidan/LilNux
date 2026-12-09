@@ -76,6 +76,15 @@
   }
   const same = (a, b) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
   function solved(belt, r) { return !!r.ok && (belt.target ? same(r.written, belt.want) : same(r.out, belt.want)); }
+  // The first set of picks (from the belt's own chips) that solves it: a cleared belt shows these on its stalls.
+  function answer(belt) {
+    const k = belt.chips.length; const n = belt.slots;
+    for (let i = 0; i < k ** n; i++) {
+      const picks = []; let x = i; for (let j = 0; j < n; j++) { picks.push(belt.chips[x % k]); x = Math.floor(x / k); }
+      if (solved(belt, run(belt, picks))) return picks;
+    }
+    return null;
+  }
   function sign(belt, picks) {
     let s = `cat ${belt.file}`;
     for (let i = 0; i < belt.slots; i++) { const p = picks[i]; s += p && parse(p).op === 'redirect' ? ` ${p}` : ` | ${p || '▢'}`; }
@@ -96,5 +105,5 @@
   const raise = (c) => { c.limited = false; };
   const open = (c) => !c.limited;
 
-  CK.Pipes = { parse, explain, chips, run, solved, sign, makeConsoles, consoleActions, applyConsole, raise, open, sudoCmd };
+  CK.Pipes = { parse, explain, chips, run, solved, answer, sign, makeConsoles, consoleActions, applyConsole, raise, open, sudoCmd };
 })(typeof window !== 'undefined' ? window : globalThis);

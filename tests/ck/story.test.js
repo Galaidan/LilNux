@@ -171,3 +171,29 @@ test('clue5 and the silhouette flag survive a save round-trip; old saves load wi
   const old = JSON.parse(JSON.stringify(inForest())); delete old.story.clue5; delete old.story.silhouette;
   const o2 = State.load(old); assert.equal(o2.story.clue5, false); assert.equal(o2.story.silhouette, false);
 });
+
+// ---- Chapter 5 ----
+require('../../js/ck/bash-world.js');
+function inBazaar(o) {
+  const s = inForest({ clue4: true, clue5: true }); s.chapter = 4; s.region = 'bash'; s.node = 'b12'; s.checkpoint = { region: 'bash', node: 'b9' };
+  s.cleared.bash = ['b3', 'b5', 'b8', 'b9', 'b12']; Object.assign(s.story, o || {}); return s;
+}
+test('Bazaar rests: the silhouette, the visor, a belt that jams again, or a sudo journal line owned by colonel', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const s = inBazaar(); const before = keep(s);
+    const ev = Story.rest(s, rng(seed)); seen.add(ev.type);
+    assert.ok(['silhouette', 'visor', 'rebreak', 'oddlog'].includes(ev.type), ev.type);
+    if (ev.type === 'rebreak') assert.ok(['b5', 'b8'].includes(ev.node), ev.node);
+    if (ev.type === 'oddlog') assert.ok(Story.ODD_LOGS_CH5.includes(ev.line), ev.line);
+    assert.equal(keep(s), before);
+  }
+  assert.ok(seen.has('oddlog') && seen.has('rebreak'), [...seen].join());
+  assert.ok(Story.ODD_LOGS_CH5.length >= 3 && Story.ODD_LOGS_CH5.every((l) => /sudo\[\d+\]: .*colonel/.test(l) && /03:14/.test(l)));
+  assert.ok(Story.ODD_LOGS_CH5.some((l) => /kill -STOP/.test(l)) && Story.ODD_LOGS_CH5.some((l) => /nullnux/.test(l)));
+});
+test('the parrot flag (History repeats what the Colonel typed) survives a save round-trip; old saves load with it off', () => {
+  const s = inBazaar({ parrot: true }); const back = State.load(JSON.parse(JSON.stringify(s))); assert.equal(back.story.parrot, true);
+  const old = JSON.parse(JSON.stringify(inBazaar())); delete old.story.parrot; assert.equal(State.load(old).story.parrot, false);
+  assert.equal(State.fresh().story.parrot, false);
+});

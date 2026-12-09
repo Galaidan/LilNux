@@ -66,3 +66,9 @@ test('chips: skills gate their chips, grep -v needs the upgrade, a redirect is o
   assert.ok(!P.chips(belt('b5'), ALL, [], 0).includes('grep -v paid'));
   assert.equal(P.explain('wc -l').length > 10, true); assert.equal(P.explain('sudo tee /etc/motd').length > 10, true);
 });
+
+test('answer: the picks that solve each belt (a cleared belt shows them on its stalls)', () => {
+  for (const n of Object.values(B.nodes).filter((x) => x.ref && x.ref.belt)) {
+    const a = P.answer(n.ref.belt); assert.equal(a.length, n.ref.belt.slots); assert.ok(P.solved(n.ref.belt, P.run(n.ref.belt, a)), n.label);
+  }
+});

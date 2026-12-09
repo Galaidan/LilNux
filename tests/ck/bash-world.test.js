@@ -22,7 +22,8 @@ test('bash region: 22 nodes, unique cells, chapter 5 in amber, a map that is not
 test('every node is reachable, edges join grid neighbours, hidden stashes sit next to a notice board', () => {
   assert.equal(reach('b0').size, 22);
   for (const [p, q] of B.edges) { const [ax, ay] = B.cells[p]; const [bx, by] = B.cells[q]; assert.equal(Math.abs(ax - bx) + Math.abs(ay - by), 1, `${p}-${q}`); }
-  for (const id of ['b2', 'b17']) { const bd = (B.nodes[id].ref && B.nodes[id].ref.board) || B.nodes[id].board; assert.ok(bd, id); assert.ok(adj()[id].includes(bd.reveals) && B.nodes[bd.reveals].hidden); }
+  for (const id of ['b2', 'b17']) { const bd = (B.nodes[id].ref && B.nodes[id].ref.board) || B.nodes[id].board; assert.ok(bd, id); assert.ok(adj()[id].includes(bd.reveals) && B.nodes[bd.reveals].hidden);
+    assert.ok(bd.picks.includes(bd.answer), `${id} answer is a pick`); assert.equal(bd.lines.filter((l) => l.includes(bd.answer.slice(5))).length, 1, `${id} the right grep finds one line`); }
 });
 test('each teacher comes before the belt that needs it, and every belt before the boss', () => {
   for (const [teacher, belt] of [['b1', 'b5'], ['b7', 'b8'], ['b10', 'b11'], ['b10', 'b18']]) assert.equal(reach('b0', teacher).has(belt), false, `${belt} only past ${teacher}`);

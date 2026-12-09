@@ -272,3 +272,11 @@ test('sanitize v2: equipped holds only learned tools, trimmed to slots; kill-9 i
   const r = R.move(s, 'f6'); assert.ok(r.ok); assert.equal(R.isCleared(s, 'f6'), false);
   assert.notEqual(s.checkpoint.node, 'f6');
 });
+
+test('uncover: a notice board finds one hidden room (a crack in the wall), once', () => {
+  require('../../js/ck/bash-world.js');
+  const st = fresh(); Rules.enterRegion(st, 'bash'); st.node = 'b2'; Rules.reveal(st, 'b2');
+  assert.equal(Rules.doorStates(st, 'b2')[Rules.sideOf(Rules.region('bash'), 'b2', 'b20')].kind, 'wall');
+  assert.equal(Rules.uncover(st, 'b20'), true); assert.equal(Rules.uncover(st, 'b20'), false);
+  assert.equal(Rules.doorStates(st, 'b2')[Rules.sideOf(Rules.region('bash'), 'b2', 'b20')].kind, 'crack');
+});

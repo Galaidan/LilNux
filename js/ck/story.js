@@ -28,6 +28,12 @@
     'drwx------ 2 colonel colonel 4096 Dec  9 03:14 /tmp/.liltux-cage',
     '-rwx------ 1 colonel colonel 1337 Dec  9 03:14 /usr/bin/.nullnux',
   ];
+  // Chapter 5: the sudo journal (`journalctl _COMM=sudo`). Someone stopped Lil Tux's shell and installed a package, as root, at 03:14.
+  const ODD_LOGS_CH5 = [
+    'Dec 09 03:14:02 lilnux sudo[3141]:  colonel : TTY=pts/0 ; PWD=/home/colonel ; USER=root ; COMMAND=/usr/bin/kill -STOP 2718',
+    'Dec 09 03:14:02 lilnux sudo[3141]: pam_unix(sudo:session): session opened for user root(uid=0) by colonel(uid=1000)',
+    'Dec 09 03:14:05 lilnux sudo[3150]:  colonel : TTY=pts/0 ; PWD=/home/colonel ; USER=root ; COMMAND=/usr/bin/dnf install ./nullnux-1.0-1.fc44.noarch.rpm',
+  ];
   // Clue 3: `ps -ef` in /proc shows a kernel worker owned by... the Colonel.
   const CLUE3_LINE = 'colonel   31337       2  0 03:14 ?        00:00:00 [kworker/nullnux]';
   const TAKEN_LOG = '[14420.000000] swapper/0: moved process liltux to [unknown]';
@@ -50,12 +56,12 @@
     const reg = CK.Rules.region(state.region);
     const ch2 = st.liltuxTaken && (reg.chapter || 1) >= 2; // Chapter 1 stays quiet once Lil Tux is gone
     if (st.liltuxTaken && !ch2) { st.flicker = true; return { type: 'flicker' }; }
-    const ch3 = ch2 && reg.chapter >= 3; const ch4 = ch3 && reg.chapter >= 4;
+    const ch3 = ch2 && reg.chapter >= 3; const ch4 = ch3 && reg.chapter >= 4; const ch5 = ch4 && reg.chapter >= 5;
     // Clue 5: the first rest in the Forest, a figure in a cap stands at the edge of the light, then is gone
     if (ch4 && !st.clue5) { st.clue5 = true; st.silhouette = true; return { type: 'silhouette' }; }
     // Clue 4: the first rest in the Station, the Colonel's visor flickers red while he stands still
     if (ch3 && !st.clue4) { st.clue4 = true; st.visor = true; return { type: 'visor' }; }
-    const logs = ch4 ? ODD_LOGS_CH4 : ch3 ? ODD_LOGS_CH3 : ch2 ? ODD_LOGS_CH2 : ODD_LOGS;
+    const logs = ch5 ? ODD_LOGS_CH5 : ch4 ? ODD_LOGS_CH4 : ch3 ? ODD_LOGS_CH3 : ch2 ? ODD_LOGS_CH2 : ODD_LOGS;
     const options = ch4 ? ['silhouette', 'visor'] : [ch3 ? 'visor' : 'flicker'];
     const circuits = (state.cleared[state.region] || []).filter((id) => reg.nodes[id] && reg.nodes[id].kind === 'circuit' && id !== state.node && id !== state.checkpoint.node);
     if (circuits.length) options.push('rebreak');
@@ -86,5 +92,5 @@
     return false;
   }
 
-  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, ODD_LOGS_CH4, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
+  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, ODD_LOGS_CH4, ODD_LOGS_CH5, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
 })(typeof window !== 'undefined' ? window : globalThis);
