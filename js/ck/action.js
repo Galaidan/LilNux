@@ -59,7 +59,7 @@
     const ev = (type, x, y, extra) => s.events.push(Object.assign({ type, x: x === undefined ? P.x : x, y: y === undefined ? P.y : y }, extra || {}));
     const Proc = CK.Proc || null; // Chapter 2's process tree (PIDs, orphans, zombies)
     const tagged = (e) => s.time < (e.taggedUntil || 0);
-    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e));
+    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded;
     // the Hydra's body shrugs hits off until `ps` shows which one is the parent
     const guarded = (e) => !!e.needsTag && !e.dead && !tagged(e);
     const alive = () => s.enemies.filter((e) => !e.dead && !e.orphan);
@@ -68,7 +68,7 @@
 
     // What foes.js may see and do.
     const foeCtx = {
-      room, rng, player: P, slow, get time() { return s.time; },
+      room, rng, player: P, slow, get time() { return s.time; }, units: opts.units || null, lamps: opts.lamps || [], // Chapter 3: the arena's unit chain and lamp spots
       orb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null }); },
       ev(type, x, y, extra) { ev(type, x, y, extra); },
       get enemies() { return s.enemies; },
@@ -112,8 +112,11 @@
     function damage(e, n) {
       if (e.dead) return;
       e.hp -= n; e.flash = 0.08; ev('hit', e.x, e.y); s.events[s.events.length - 1].n = Math.round(n);
+      if (e.hp <= 0 && e.restarts > 0) { // Restart=on-failure: back once, at half HP, after a moment down
+        e.restarts--; e.hp = Math.round(e.maxHp / 2); e.down = true; e.downT = e.restartTime || 1.5; ev('restart', e.x, e.y, { id: e.id }); return;
+      }
       if (e.hp <= 0) {
-        e.hp = 0; e.dead = true; ev('kill', e.x, e.y);
+        e.hp = 0; e.dead = true; ev('kill', e.x, e.y); if (e.onDeath) ev(e.onDeath, e.x, e.y, { id: e.id });
         if (Proc) {
           const r = Proc.onDeath(e, s.enemies);
           r.orphans.forEach((o) => ev('orphan', o.x, o.y, { id: o.id })); r.reaped.forEach((z) => ev('reap', z.x, z.y, { id: z.id }));
@@ -138,6 +141,7 @@
         near = true;
         if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); continue; }
         if (guarded(e)) { ev('guarded', e.x, e.y, { id: e.id }); continue; }
+        if (e.shielded) { ev('shielded', e.x, e.y, { id: e.id }); continue; }
         if (!hittable(e)) continue;
         hit = true;
         damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));
@@ -202,7 +206,7 @@
     function updateEnemy(e, dt) { CK.Foes.update(e, dt, foeCtx); }
 
     function contact(e) {
-      if (e.dead || s.time < e.stunUntil) return;
+      if (e.dead || e.down || s.time < e.stunUntil) return;
       if (len(e.x - P.x, e.y - P.y) >= T.PLAYER_R + e.r) return;
       if (!e.contactDmg && e.state !== 'lunge') return; // zombies and orphans are harmless
       if (e.state === 'lunge' && onLungeContact(e)) return;
@@ -284,6 +288,21 @@
       });
     }
 
+    // ---- Chapter 3 turret services: once restarted, each shoots the nearest foe it can see ----
+    s.allies = [];
+    s.addAlly = (x, y) => { const TU = CK.StationFoes.TUNING.TURRET; s.allies.push({ x, y, t: TU.every * 0.5 }); ev('ally', x, y); };
+    function updateAllies(dt) {
+      if (!s.allies.length) return; const TU = CK.StationFoes.TUNING.TURRET;
+      for (const a of s.allies) {
+        a.t -= dt; if (a.t > 0) continue;
+        const foe = alive().filter((e) => hittable(e) && !defunct(e) && len(e.x - a.x, e.y - a.y) <= TU.range).sort((p, q) => len(p.x - a.x, p.y - a.y) - len(q.x - a.x, q.y - a.y))[0];
+        if (!foe) { a.t = 0.2; continue; }
+        const d = norm(foe.x - a.x, foe.y - a.y); a.t = TU.every;
+        s.bolts.push({ x: a.x + d.x * 6, y: a.y + d.y * 6, vx: d.x * TU.speed, vy: d.y * TU.speed, r: T.BOLT_R, dmg: TU.dmg, ally: true });
+        ev('ally-shot', a.x, a.y);
+      }
+    }
+
     // ---- the step ---------------------------------------------------------------------------------
     function step(dt, inp) {
       if (s.outcome === 'lose') return; // after a win the Colonel keeps moving; nothing is left to fight
@@ -361,6 +380,7 @@
       updateParry(dt);
 
       for (const e of s.enemies) updateEnemy(e, dt);
+      updateAllies(dt);
       updateOrbs(dt);
       for (const e of s.enemies) contact(e);
 

@@ -150,7 +150,12 @@
         const breakables = Object.keys(ds).filter((s) => ds[s].kind === 'crack' && !brokenDoors.has(s) && room.doors[s]).map((s) => ({ id: 'door-' + s, tiles: room.doors[s].tiles }))
           .concat(room.props.filter((p) => p.kind === 'block').map((p) => ({ id: `b${p.tx},${p.ty}`, tiles: [[p.tx, p.ty]] })));
         return CK.Action.create({ room, kid: !!player.kid, seed: (Date.now() % 100000) + 1, tools: state.equipped.slice(), upgrades: state.upgrades.slice(),
-          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables });
+          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? units : null, lamps: lampSpots() });
+      }
+      // where each unit lamp stands, by unit id (the Golem drops its Fault Sparks there)
+      function lampSpots() {
+        if (!units) return [];
+        return room.props.filter((p) => p.kind === 'unit' && p.unit).map((p) => ({ id: p.unit.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
       }
       function enterRoom(id, fromSide) {
         const region = reg(); const node = region.nodes[id];
@@ -290,6 +295,12 @@
         if (ev.type === 'ps') { sound('pop'); procClue(); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
+        if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) { firsts.shielded = Date.now(); ui.toast('🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.'); }
+        if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
+        if (ev.type === 'shield-down') { sound('win'); ui.toast('🟢 Every lamp green: its armour is down. Hit it!'); }
+        if (ev.type === 'fault-fixed' || ev.type === 'restarted' || ev.type === 'socket-wake') sound('pop');
+        if (ev.type === 'restart' && !firsts.crashLoop) { firsts.crashLoop = true; ui.toast('🔁 <code>Restart=on-failure</code>: it came back once, at half strength. Finish it.'); }
+        if (ev.type === 'ally' ) sound('good');
         if (ev.type === 'orphan' && !firsts.orphan) { firsts.orphan = true; ui.toast('🧬 Orphaned! Their parent is gone, so PID 1 adopts them. Here comes Pip.'); }
         if (ev.type === 'switch' && roomId === 'f1' && !state.switches.includes('f1')) {
           state.switches.push('f1'); room.openBridge(); signsRefresh(false); save(); ui.toast('⚡ The bridge slides out across the gap.');

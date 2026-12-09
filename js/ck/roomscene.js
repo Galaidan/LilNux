@@ -376,15 +376,22 @@
         default: break;
       }
     }
-    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead' };
+    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
+      faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
       const b = spr[FOE_SPRITE[e.kind] + '_' + frame];
       shadow(g, e.x, e.y + e.r - 1, e.r * 0.8);
       const tell = e.state === 'tell' || e.sigTellT > 0;
-      const forking = e.tellT > 0 && e.kind === 'forker'; // a forker glows before it forks
-      Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha: !visible ? 0.13 : e.orphan ? 0.7 : 1, glow: visible ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
+      const forking = e.tellT > 0 && (e.kind === 'forker' || e.kind === 'timerUnit'); // a forker glows before it forks; a timer before it goes off
+      const asleep = e.kind === 'socketUnit' && !e.awake; const down = !!e.down; // a dormant socket is dim; a crashed unit flickers while it restarts
+      const alpha = !visible ? 0.13 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
+      Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
+      if (e.shielded && !e.dead) { // the Golem's armour: a cyan hex ring while its lamps aren't all green
+        g.globalAlpha = 0.35 + (reduced() ? 0 : 0.2 * Math.sin(t * 4)); g.strokeStyle = '#38f2ff'; g.lineWidth = 1;
+        g.beginPath(); for (let k = 0; k <= 6; k++) { const a = (k / 6) * Math.PI * 2 + t * 0.5; const px = e.x + Math.cos(a) * (e.r + 8); const py = e.y - 14 + Math.sin(a) * (e.r + 10); if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); g.globalAlpha = 1;
+      }
     }
     // `ps`: every tagged process shows its PID; a line runs from each child to its parent (PPID); parents wear a crown.
     function drawProcTree(g) {
@@ -490,7 +497,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];

@@ -1064,6 +1064,29 @@ const tests = {
     assert.equal(await pg.evaluate(() => CK._test.main.room.doorKind('e')), 'open');
     assert.deepEqual(pg.errs, []);
   },
+  async 'the Failed Unit Golem: armoured until its lamps are green; drops the PSU'(b) {
+    const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17'];
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's13', checkpoint: { region: 'systemd', node: 's13' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: seen.concat(['s18']) }, cleared: { systemd: seen },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll, { learned: learnedAll.learned.concat(['systemctl']) }));
+    await settle(pg);
+    const side = await pg.evaluate(() => { const C = CK.Rules.region('systemd').cells; const dx = C.s18[0] - C.s13[0]; const dy = C.s18[1] - C.s13[1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; });
+    await toDoor(pg, side);
+    for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== 's18'; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+    await settle(pg, { pick: 'Fight!' }); await wait(300);
+    const golem = () => pg.evaluate(() => { const g = CK._test.main.sim.enemies.find((e) => e.kind === 'golem'); return { shielded: g.shielded, hp: g.hp, maxHp: g.maxHp, dead: g.dead }; });
+    assert.equal((await golem()).shielded, true, 'armoured at the start');
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'faultSpark' && !e.dead).map((e) => e.lamp)), ['disk'], 'a spark on the root lamp');
+    await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'faultSpark').forEach((e) => { e.hp = 0; e.dead = true; }));
+    await wait(200);
+    await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'unit'); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; });
+    await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click('.ck-choice button >> text=restart'); await wait(300); await settle(pg);
+    assert.equal((await golem()).shielded, false, 'armour down once the chain is green');
+    await pg.evaluate(() => { const m = CK._test.main; const g = m.sim.enemies.find((e) => e.kind === 'golem'); m.sim.bolts.push({ x: g.x, y: g.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); });
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 's18'), null, { timeout: 5000 }); await settle(pg);
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('psu')), 'the Golem dropped the PSU');
+    assert.deepEqual(pg.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region

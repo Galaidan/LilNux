@@ -48,3 +48,10 @@ test('combo poses: strike 2 (backhand) and 3 (hot edge) exist for every view and
     assert.ok(three.join('').includes('m') && three.join('').split('m').length > one.join('').split('m').length, `${dir}: the finisher's edge burns magenta`);
   }
 });
+
+test('Chapter 3 creature and character sprites exist at their sizes', () => {
+  const S = globalThis.CK.Sprites; const P = globalThis.CK.Pixel;
+  const size = { spark_0: [12, 12], spark_1: [12, 12], timer_0: [20, 22], timer_1: [20, 22], crash_0: [16, 18], crash_1: [16, 18], socket_0: [18, 18], socket_1: [18, 18],
+    golem_0: [44, 48], golem_1: [44, 48], conductor: [24, 28], journald: [24, 28], udev: [24, 28] };
+  for (const [k, [w, h]] of Object.entries(size)) { assert.ok(S.SET[k], k); const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
+});
