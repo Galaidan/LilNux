@@ -1019,7 +1019,7 @@ const tests = {
     assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'nor shown his task');
     assert.deepEqual(pg.errs, []); assert.deepEqual(ch1.errs, []);
   },
-  async 'chapter hand-offs: the Kernel exit leads to systemd Station; the Station exit ends Chapter 3'(b) {
+  async 'chapter hand-offs: the Kernel exit leads to systemd Station; the Station exit ends Chapter 3 and opens the Forest'(b) {
     const KN = Object.keys(CK_REGIONS.kernel); const SN = Object.keys(CK_REGIONS.systemd);
     const base = { chapter: 2, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) };
     const pg = await openWith(b, Object.assign({ region: 'kernel', node: 'k19', checkpoint: { region: 'kernel', node: 'k19' }, explored: { kernel: KN }, cleared: { kernel: KN } }, base, learnedAll));
@@ -1037,9 +1037,44 @@ const tests = {
     await end.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(end);
     assert.ok((await badges(end)).includes('ck-ch3'));
     assert.doesNotMatch(await end.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /flickered red again/, 'no visor callback without clue 4');
+    await end.waitForFunction(() => CK._test.main.state.region === 'fs', null, { timeout: 8000 }); await settle(end);
+    assert.deepEqual(await end.evaluate(() => [CK._test.main.state.region, CK._test.main.roomId, CK._test.main.state.chapter]), ['fs', 'd0', 3]);
+    const said = await end.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' '));
+    assert.doesNotMatch(said, /Chapter 4 is coming/, 'Chapter 4 is here now'); assert.match(said, /Filesystem Forest/);
+    assert.match(await end.textContent('.ck-hud'), /Filesystem Forest/);
     await end.click('[data-ck=pip]'); await end.click('.ck-pip [data-tab=quests]');
-    assert.match(await end.textContent('.ck-pip-body'), /Chapter 4 is coming/);
+    assert.match(await end.textContent('.ck-pip-body'), /Permission Gremlin King/);
     assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
+  },
+  async 'the Forest banner says Chapter 4; its exit ends Chapter 4 with the Bash Bazaar hook, and only once'(b) {
+    const FN = Object.keys(CK_REGIONS.fs);
+    const base = { chapter: 3, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) };
+    const pg = await openWith(b, Object.assign({ region: 'fs', node: 'd19', checkpoint: { region: 'fs', node: 'd19' }, explored: { kernel: ['k0'], systemd: ['s0'], fs: FN }, cleared: { fs: FN } }, base, learnedAll));
+    await settle(pg);
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    await pg.waitForFunction(() => CK._test.main.state.chapter === 4, null, { timeout: 5000 });
+    await pg.waitForSelector('.ck-banner'); assert.match(await pg.textContent('.ck-banner'), /Chapter 4 Complete/);
+    await settle(pg);
+    assert.ok((await badges(pg)).includes('ck-ch4'));
+    assert.equal(await pg.evaluate(() => CK._test.main.state.region), 'fs', 'no Chapter 5 region yet: the Colonel stays put');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /Bash Bazaar/);
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    assert.match(await pg.textContent('.ck-pip-body'), /Chapter 5 is coming/); await pg.click('.ck-pip [data-ck=closepip]');
+    await pg.evaluate(() => CK._test.main.enter('fs', 'd19')); await settle(pg); await place(pg, g.x, g.y); await wait(600); await settle(pg); // through the gate again: the short line, no second badge
+    assert.equal((await badges(pg)).filter((x) => x === 'ck-ch4').length, 1);
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /still being built past this gate/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a v25 save in the Station at s19, chapter 3 done, walks into the Forest on its next exit'(b) {
+    const SN = Object.keys(CK_REGIONS.systemd);
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's19', checkpoint: { region: 'systemd', node: 's19' }, chapter: 3, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: SN }, cleared: { systemd: SN }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    await wait(600); await settle(pg); await pg.waitForFunction(() => CK._test.main.state.region === 'fs', null, { timeout: 8000 }); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.roomId), 'd0');
+    assert.doesNotMatch(await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /Chapter 4 is coming/);
+    assert.deepEqual(pg.errs, []);
   },
   async 'Systemd teaches systemctl; Platform 3 opens once the chain is green'(b) {
     const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's0', checkpoint: { region: 'systemd', node: 's0' }, chapter: 2, chapterDone: true,
@@ -1187,7 +1222,7 @@ const tests = {
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region
-const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
+const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); require('../../js/ck/fs-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
 
 (async () => {
   const b = await chromium.launch();
