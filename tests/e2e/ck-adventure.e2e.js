@@ -1116,13 +1116,19 @@ const tests = {
   },
   async 'Dead Wood: rm on the postcard is a lesson and the room resets; rm -r, mv and rm clear it'(b) {
     const pg = await openWith(b, Object.assign(FOREST('d8'), learnedFs)); await settle(pg);
-    const names = await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'junk').map((p) => p.item.name));
-    const at = (n) => names.indexOf(n);
-    const junk = async (n, action) => { await usePropN(pg, 'junk', at(n)); await pick(pg, action); await wait(150); };
+    const spots = await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'junk').map((p) => ({ name: p.item.name, tx: p.tx, ty: p.ty })));
+    const spot = (n) => spots.find((x) => x.name === n);
+    const junk = async (n, action) => {
+      await pg.evaluate((o) => { const m = CK._test.main; m.place(o.tx * 16 + 8, (o.ty + 1) * 16 + 9); }, spot(n));
+      await wait(150); await pg.keyboard.press('e'); await wait(150); await pick(pg, action); await wait(150);
+    };
     await junk('core.1734', 'rm core.1734'); await settle(pg);
+    const solid = () => pg.evaluate((list) => list.map((o) => CK._test.main.room.solid(o.tx, o.ty)), spots);
+    assert.equal((await solid())[spots.indexOf(spot('core.1734'))], false, 'a removed file leaves walkable ground, not an invisible wall');
     await junk('liltux-postcard.png', 'rm liltux-postcard.png');
     await pg.waitForSelector('.ck-say'); assert.match(await pg.textContent('.ck-say'), /undo/i); await settle(pg);
     assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'junk').map((p) => p.item.gone)), [false, false, false, false, false], 'the room resets');
+    assert.deepEqual(await solid(), [true, true, true, true, true], 'every junk block is back and solid');
     await junk('core.1734', 'rm core.1734'); await settle(pg);
     await junk('cache.tmp', 'rm cache.tmp'); await settle(pg);
     await junk('tmp-cache/', 'rm tmp-cache/'); assert.match(await lastToast(pg), /Is a directory/); await settle(pg);
@@ -1307,6 +1313,58 @@ const tests = {
     const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
     await pg.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(pg);
     assert.ok((await badges(pg)).includes('ck-ch3'));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'chapter 4 playthrough: Forest Edge to the shell exit, learning cp, mv, rm and chmod on the way'(b) {
+    const pg = await openWith(b, Object.assign(FOREST('d0'), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'] } }, learnedAll));
+    await settle(pg);
+    const route = await pg.evaluate(() => {
+      const K = CK.Rules.region('fs'); const adj = {}; K.edges.forEach(([a, c]) => { (adj[a] = adj[a] || []).push(c); (adj[c] = adj[c] || []).push(a); });
+      const prev = { d0: null }; const q = ['d0'];
+      while (q.length) { const x = q.shift(); for (const y of adj[x] || []) if (!(y in prev) && !K.nodes[y].hidden && y !== 'd19') { prev[y] = x; q.push(y); } }
+      const path = []; for (let x = 'd18'; x; x = prev[x]) path.unshift(x); return path.concat(['d19']);
+    });
+    const side = (a, c) => pg.evaluate(([x, y]) => { const C = CK.Rules.region('fs').cells; const dx = C[y][0] - C[x][0]; const dy = C[y][1] - C[x][1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; }, [a, c]);
+    const kind = () => pg.evaluate(() => CK.Rules.region('fs').nodes[CK._test.main.roomId].kind);
+    const at = (k, i) => pg.evaluate(([kd, n]) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === kd)[n]; m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; }, [k, i]);
+    const press = async () => { await wait(150); await pg.keyboard.press('e'); for (let t = 0; t < 5 && !(await pg.$('.ck-choice')); t++) { await wait(300); await pg.keyboard.press('e'); } };
+    const choose = async (text) => { await pg.waitForSelector('.ck-choice'); await pg.click(`.ck-choice button >> text=${text}`); await wait(200); };
+    const use = async (k, i, ...picks) => { await at(k, i); await press(); for (const t of picks) await choose(t); await settle(pg); };
+    for (let i = 0; i < route.length - 1; i++) {
+      const here = route[i]; const next = route[i + 1];
+      const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
+      const ref = await pg.evaluate((id) => CK.Rules.region('fs').nodes[id].ref, here);
+      if (k === 'problem' && !(await cleared())) {
+        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      if (k === 'circuit' && ref.dirs) {
+        await use('dir', 0, 'notes.txt', 'cp ~/notes.txt ~/backup/'); await use('dir', 0, 'photo.png', 'mv ~/photo.png ~/Pictures/'); await use('dir', 0, 'draft.txt', 'mv ~/draft.txt ~/report.txt');
+      }
+      if (k === 'circuit' && ref.junk) {
+        for (let n = 0; n < ref.junk.length; n++) { const j = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'junk').item); await use('junk', 0, j.keep ? `mv ${j.name}` : j.dir ? `rm -r ${j.name}` : `rm ${j.name}`); } // each one cleared leaves the ground, so take the first left
+      }
+      if (k === 'circuit' && ref.gates) {
+        for (let n = 0; n < ref.gates.length; n++) { const g = ref.gates[n].name; await use('perm', n, `chmod +x ${g}`); await use('perm', n, `chmod +r ${g}`); await use('perm', n, `./${g}`); }
+      }
+      if (k === 'circuit') assert.ok(await cleared(), `${here} solved`);
+      if (k === 'boss' && !(await cleared())) {
+        await pg.waitForFunction(() => CK._test.main.room.props.some((p) => p.burrow && p.burrow.mode === 'rwxrwxrwx'), null, { timeout: 3000 });
+        const open = await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'perm').map((p, n) => [n, p.burrow.name, p.burrow.mode === 'rwxrwxrwx']).filter((x) => x[2]));
+        for (const [n, name] of open) await use('perm', n, `chmod o-w ${name}`);
+        await pg.evaluate(() => { const m = CK._test.main; const g = m.sim.enemies.find((e) => e.kind === 'gremlinKing'); m.sim.bolts.push({ x: g.x, y: g.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); });
+        await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 5000 }); await settle(pg);
+      }
+      await toDoor(pg, await side(here, next));
+      for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== next; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+      assert.equal(await pg.evaluate(() => CK._test.main.roomId), next, `reached ${next} from ${here}`);
+      await settle(pg, { pick: 'Fight!' });
+    }
+    const learned = await pg.evaluate(() => CK._test.main.state.learned);
+    for (const c of ['cp', 'mv', 'rm', 'chmod']) assert.ok(learned.includes(c), `learned ${c} on the way`);
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('nvme')), 'the King dropped the NVMe SSD');
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
+    await pg.waitForFunction(() => CK._test.main.state.chapter === 4, null, { timeout: 5000 }); await settle(pg);
+    assert.ok((await badges(pg)).includes('ck-ch4')); assert.ok((await badges(pg)).includes('ck-r5'));
     assert.deepEqual(pg.errs, []);
   },
   async 'review fixes: one turret per restart; won rooms keep green lamps'(b) {
