@@ -167,7 +167,7 @@
         const chain = node.ref && (node.ref.units || (node.ref.turret ? [{ id: 'turret', name: node.ref.turret, desc: 'A service that guards this platform', requires: [] }] : null));
         if (chain) {
           units = CK.Units.make(chain);
-          if (node.kind === 'circuit' && R.isCleared(state, id)) units.forEach((u) => { u.state = 'active'; u.broken = false; });
+          if ((node.kind === 'circuit' || node.kind === 'boss' || node.ref.turret) && R.isCleared(state, id)) units.forEach((u) => { u.state = 'active'; u.broken = false; });
           room.props.filter((p) => p.kind === 'unit').forEach((p, i) => { p.unit = units[i]; });
           room.props.filter((p) => p.kind === 'fault').forEach((p) => { p.unit = units.find((u) => u.fault); });
         }
@@ -242,14 +242,14 @@
           `${u.desc}. Lamp: ${u.state === 'active' ? '🟢 active' : u.state === 'failed' ? '🔴 failed' : '⚪ inactive'}.`);
         if (pick === 'status') { ui.toast(CK.Units.status(units, u.id).map((l) => `<code>${l.replace(/</g, '&lt;')}</code>`).join('<br>')); sound('pop'); return; }
         if (pick !== 'restart') return;
-        const r = CK.Units.restart(units, u.id);
+        const wasActive = u.state === 'active'; const r = CK.Units.restart(units, u.id);
         if (!r.ok) {
           sound('bad'); ui.toast(`🔴 <code>${r.msg.replace(/</g, '&lt;')}</code>`);
           if (!firsts.depHint) { firsts.depHint = true; await say('pip', ['Something it Requires= is broken. Follow the chain down: `systemctl status` on the next lamp along tells you what it needs.']); }
           return;
         }
         sound('good'); ui.toast(`🟢 ${r.started.map((id) => `<code>${units.find((x) => x.id === id).name}</code>`).join(' → ')} active (running)`);
-        if (u.id === 'turret' && sim && sim.addAlly) { const p = room.props.find((x) => x.kind === 'unit'); sim.addAlly(p.x, (p.ty + p.h) * CK.Rooms.TILE); }
+        if (u.id === 'turret' && !wasActive && sim && sim.addAlly) { const p = room.props.find((x) => x.kind === 'unit'); sim.addAlly(p.x, (p.ty + p.h) * CK.Rooms.TILE); }
         const node = reg().nodes[roomId];
         if (node.kind === 'circuit' && CK.Units.allActive(units) && !R.isCleared(state, roomId)) {
           R.clear(state, roomId); const rw = R.reward(state, 'puzzle'); xp(rw.xp);
@@ -397,7 +397,7 @@
         3: { badge: 'chapter3', banner: ['Chapter 3 Complete', 'The root filesystem is mounted'],
           lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
             'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
-            'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.',
+            { clue4: 'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.' },
             'The Forest is still growing. Chapter 4 is coming. Until then, try `systemctl status` and `journalctl -xe` in the real Terminal.'],
           later: 'Filesystem Forest is still growing past this gate. Chapter 4 is coming, Colonel.' },
       };
@@ -407,7 +407,7 @@
         if (!first) { if (e.later) await say('pip', [e.later]); return; }
         h.giveBadge(...BADGES[e.badge]); sound('win');
         await ui.banner(e.banner[0], e.banner[1], 3200);
-        await say('pip', e.lines);
+        await say('pip', e.lines.filter((l) => typeof l === 'string' || state.story.clue4).map((l) => (typeof l === 'string' ? l : l.clue4)));
       }
       async function intro() {
         const region = reg();

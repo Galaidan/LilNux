@@ -1036,6 +1036,7 @@ const tests = {
     g = await end.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(end, g.x, g.y);
     await end.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(end);
     assert.ok((await badges(end)).includes('ck-ch3'));
+    assert.doesNotMatch(await end.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /flickered red again/, 'no visor callback without clue 4');
     await end.click('[data-ck=pip]'); await end.click('.ck-pip [data-tab=quests]');
     assert.match(await end.textContent('.ck-pip-body'), /Chapter 4 is coming/);
     assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
@@ -1158,6 +1159,27 @@ const tests = {
     const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
     await pg.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(pg);
     assert.ok((await badges(pg)).includes('ck-ch3'));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'review fixes: one turret per restart; won rooms keep green lamps'(b) {
+    const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17', 's18'];
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's4', checkpoint: { region: 'systemd', node: 's4' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: seen }, cleared: { systemd: seen.filter((x) => x !== 's5' && x !== 's18') },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll, { learned: learnedAll.learned.concat(['systemctl']) }));
+    await settle(pg);
+    await pg.evaluate(() => CK._test.main.enter('systemd', 's5')); await settle(pg);
+    const restart = async () => {
+      await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'unit'); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; });
+      await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click('.ck-choice button >> text=restart'); await wait(200); await settle(pg);
+    };
+    await restart(); await restart(); await restart();
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.allies.length), 1, 'one turret, however often you restart it');
+    await pg.evaluate(() => { const st = CK._test.main.state; st.cleared.systemd.push('s5', 's18'); });
+    for (const id of ['s5', 's18']) {
+      await pg.evaluate((x) => CK._test.main.enter('systemd', x), id); await settle(pg);
+      const lamps = await pg.evaluate(() => CK._test.main.room.props.filter((x) => x.kind === 'unit').map((p) => p.unit.state));
+      assert.ok(lamps.length && lamps.every((s) => s === 'active'), `${id} lamps green after the win: ${lamps}`);
+    }
     assert.deepEqual(pg.errs, []);
   },
 };

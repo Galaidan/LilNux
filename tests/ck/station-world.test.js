@@ -58,3 +58,9 @@ test('the PSU adds 20 stability, for kids too', () => {
   assert.equal(mk(false, R.stats(s)).player.maxStability, 120); assert.equal(mk(false, R.stats(s)).player.stability, 120);
   assert.equal(mk(true, R.stats(s)).player.maxStability, mk(true, {}).player.maxStability + 20);
 });
+
+test('the systemctl lesson accepts the sudo form the lamps teach', () => {
+  const k = globalThis.CK.World.SKILLS.systemctl;
+  for (const ok of ['sudo systemctl restart nginx.service', 'sudo systemctl status sshd']) assert.ok(k.learnTest.test(ok), ok);
+  assert.ok(!k.learnTest.test('sudo systemctl'), 'still needs a verb');
+});
