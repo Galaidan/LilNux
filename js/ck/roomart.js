@@ -67,7 +67,16 @@
     gate: { tint: ['#b6ff5c', 0.10], motif: 'gate', c: ['#8fb05a', '#b6ff5c'] }, // the exit glows GRUB lime
   };
 
+  // A chapter theme (Chapter 2 'kernel') repaints some palette slots for one paint, then puts them back.
   function paint(room, opts) {
+    const K = opts && opts.theme === 'kernel' ? CK.KernelArt : null;
+    if (!K) return paintRoom(room, opts, null);
+    const saved = {}; for (const k of Object.keys(K.PALETTE)) saved[k] = ART[k];
+    Object.assign(ART, K.PALETTE);
+    try { return paintRoom(room, opts, K); } finally { Object.assign(ART, saved); }
+  }
+
+  function paintRoom(room, opts, K) {
     opts = opts || {};
     room = artView(room);
     const accent = opts.accent || '#ffb347';
@@ -131,6 +140,8 @@
       for (const [l, nd] of steps) { ex += DIRS[dd][0] * l; ey += DIRS[dd][1] * l; dd = nd; }
       if (walkPx(ex, ey)) padAt(ex, ey);
     }
+
+    if (K) K.floor(g, room, R, { walkPx, dot, box }); // the chapter's own floor marks
 
     // ---- 3b. area motif: floor lines that carry the area's look (dim here; bright on the lit layer) ----
     const zoneStyle = ZONE[opts.zone] || null;
@@ -379,6 +390,7 @@
 
     // ---- Firmware area landmarks (flat packages seen from above, same construction as chip()/heatsink()) ----
     function landmark(l) {
+      if (K) { const r = K.landmark(l, { frame, done, box, dot, tint, R, ART, leds, cores }); if (r) return r; }
       switch (l.kind) {
         case 'chip': return chip(l);
         case 'rom': return romRow(l);
@@ -505,8 +517,9 @@
   // The data void far below, in three layers, each (w + 2m) x (h + 2m). Painted once per buffer size.
   // far: dark boards with blinking lights · mid: sparse traces and chip silhouettes · near: a few big dark fragments.
   // Everything stays darker than the cliff faces, so nothing behind a plaza looks walkable.
-  function deep(w, h, seed, m) {
-    m = m || 0; const W = w + 2 * m; const H = h + 2 * m; const R = rngOf(seed || 3); const lights = [];
+  function deep(w, h, seed, m, theme) {
+    m = m || 0;
+    if (theme === 'kernel') return Object.assign(CK.KernelArt.deep(w, h, rngOf(seed || 3), m, canvasOf), { margin: m, theme }); const W = w + 2 * m; const H = h + 2 * m; const R = rngOf(seed || 3); const lights = [];
     // far
     const far = canvasOf(W, H); let g = far.getContext('2d');
     box(g, 0, 0, W, H, ART.void0);

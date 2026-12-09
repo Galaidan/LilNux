@@ -170,7 +170,7 @@
         const who = whoHere;
         const view = { room, sim, accent: node.accent || region.accent, dark: !!node.dark, glitched: state.story.glitched.includes(id),
           npcs: npc && who ? [{ who, tx: npc.tx, ty: npc.ty }] : [], seed: CK.RoomGen.hash(id),
-          zone: node.zone, glow: !!node.hidden, powered: R.isPowered(state, id), regionPower: R.regionPowered(state), goalSide: R.goalSide(state, id) };
+          zone: node.zone, theme: region.theme || null, glow: !!node.hidden, powered: R.isPowered(state, id), regionPower: R.regionPowered(state), goalSide: R.goalSide(state, id) };
         if (!scene) {
           scene = CK.RoomScene.create(Object.assign({ engine, input, onEvent, paused, onDoor, onNear, onTouch, onUse, onCd, onFrame: (cam, v, P) => ui.signs.frame(cam, v, P) }, view));
           engine.setScene(scene); engine.start();
