@@ -19,6 +19,9 @@
     chapter4: ['ck-ch4', '🌳', 'Chapter 4: Filesystem Forest'],
     bash: ['ck-r6', '🚰', 'Pipe Fitter'],
     chapter5: ['ck-ch5', '🚰', 'Chapter 5: Bash Bazaar'],
+    core: ['ck-r7', '🕶️', 'Idle Hands'],
+    chapter6: ['ck-ch6', '🕶️', 'Chapter 6: The NullNux Paradox'],
+    end: ['ck-end', '🐧', 'Root of the Problem'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -86,6 +89,10 @@
       const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
       let files = null; let burrows = null; // Chapter 4: this room's folders / junk / script gates, and the Gremlin King's burrows
       let pipeline = null; // Chapter 5: the pipeline the Colonel is building in this room (resets on re-entry until the order is filled)
+      let roots = null; // Chapter 6: the finale's root terminals (reset on re-entry until NullNux is beaten)
+      const H6 = () => CK.CoreHistory;
+      const inSwap = () => state.region === 'core' && !state.story.nnRevealed; // Swap Space: playing as NullNux, unawares
+      const nnLook = () => { const on = inSwap(); host.classList.toggle('ck-nn', on); if (scene && scene.nullnux) scene.nullnux(on); };
 
       const inFight = () => !!sim && sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead);
       const ui = cur.ui = CK.UI.create(host.querySelector('.ck-ui-host'), {
@@ -159,7 +166,7 @@
         const breakables = Object.keys(ds).filter((s) => ds[s].kind === 'crack' && !brokenDoors.has(s) && room.doors[s]).map((s) => ({ id: 'door-' + s, tiles: room.doors[s].tiles }))
           .concat(room.props.filter((p) => p.kind === 'block').map((p) => ({ id: `b${p.tx},${p.ty}`, tiles: [[p.tx, p.ty]] })));
         return CK.Action.create({ room, kid: !!player.kid, seed: (Date.now() % 100000) + 1, tools: state.equipped.slice(), upgrades: state.upgrades.slice(),
-          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? (units || burrows) : null, lamps: lampSpots() });
+          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? (units || burrows || roots) : null, lamps: lampSpots() });
       }
       // where each unit lamp stands, by unit id (the Golem drops its Fault Sparks there)
       function lampSpots() {
@@ -182,6 +189,11 @@
           room.props.filter((p) => p.kind === 'fault').forEach((p) => { p.unit = units.find((u) => u.fault); });
         }
         fsRoom(node, R.isCleared(state, id));
+        roots = null;
+        if (region.id === 'core' && node.kind === 'boss') { // Chapter 6: four root terminals; NullNux hides behind them in phase 3
+          roots = H6().ROOT_STEPS.map((st) => Object.assign({}, st, { done: R.isCleared(state, id) }));
+          room.props.filter((p) => p.kind === 'root').forEach((p, i) => { p.step = roots[i]; });
+        }
         for (const p of room.props) {
           if (p.kind === 'terminal' && node.kind === 'circuit') p.broken = !R.isCleared(state, id);
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
@@ -190,7 +202,8 @@
         // Chapter 2 opens at Home: once Lil Tux is taken, a door east leads down into the Kernel Core
         if (region.id === 'grub' && id === region.home && state.story.liltuxTaken) room.addGate(28, 7, 2, 2);
         // nothing drawn = nothing solid: a collected crystal and an empty character spot are plain floor
-        const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
+        const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken && !state.story.liltuxFreed) ? node.ref : null)
+          || (region.id === 'core' && node.kind === 'exit' && state.story.liltuxFreed ? 'liltux' : null); // Chapter 6: home at last
         for (const p of room.props.slice()) if ((p.kind === 'crystal' && p.taken) || (p.kind === 'npc' && !whoHere)) room.clearTile(p.tx, p.ty);
         sim = makeSim(); roomDrops = []; roomLock = sim.enemies.length && node.kind === 'problem' ? CK.Drops.lock(id) : null;
         if (roomLock) CK.Drops.plan(roomLock, sim.enemies);
@@ -206,7 +219,7 @@
           scene = CK.RoomScene.create(Object.assign({ engine, input, onEvent, paused, onDoor, onNear, onTouch, onUse, onCd, onFrame: (cam, v, P) => ui.signs.frame(cam, v, P) }, view));
           engine.setScene(scene); engine.start();
         } else scene.setRoom(view, fromSide && !puzzle ? fromSide : null);
-        input.setTools(state.equipped); ui.action(true); onNear(null); refresh(); signsRefresh(true);
+        input.setTools(state.equipped); ui.action(true); onNear(null); refresh(); signsRefresh(true); nnLook();
       }
       function toolsChanged() {
         input.setTools(state.equipped); ui.action(!puzzle);
@@ -241,6 +254,7 @@
         else if (p && p.kind === 'perm' && p.burrow) label = `chmod the ${p.burrow.name} burrow`;
         else if (p && p.kind === 'stall' && p.stage) label = `Stall: ${CK.Pipes.fmt(p.stage)}`;
         else if (p && p.kind === 'crate') label = p.done ? 'Order filled' : 'Order crate (run the pipeline)';
+        else if (p && p.kind === 'root' && p.step) label = p.step.done ? 'Root terminal: done' : 'Root terminal (# from memory)';
         ui.prompt(label); input.showUse(label);
       }
       const sceneNpc = () => { const n = reg().nodes[roomId]; return n.friend || (n.kind === 'character' ? n.ref : null); };
@@ -257,6 +271,7 @@
         else if (p.kind === 'perm' && p.burrow) busy(() => burrowHole(p.burrow));
         else if (p.kind === 'stall' && p.stage) busy(() => commandStall(p));
         else if (p.kind === 'crate') busy(() => orderCrate(p));
+        else if (p.kind === 'root' && p.step) busy(() => rootTerminal(p.step));
       }
       // ---- Chapter 4: files in rooms. Puzzle state lives in the room: leaving and coming back starts it fresh. ----
       const FP = () => CK.FsPuzzle;
@@ -475,6 +490,10 @@
         if (ev.type === 'serpent-open') { sound('win'); ui.toast('🐍 SIGPIPE ran up its body! The head is open: hit it now!'); }
         if (ev.type === 'serpent-grow' && ev.n && sim && sim.enemies.some((e) => e.kind === 'serpent' && e.phase > 0 && !e.dead)) sound('bad');
         if (ev.type === 'quote-throw') sound('pop');
+        if (ev.type === 'bark' || ev.type === 'audit-log' || ev.type === 'thief' || ev.type === 'nn-dash') sound('pop');
+        if (ev.type === 'phase' && reg().id === 'core' && ev.phase === 1 && !firsts.fourthWall) { firsts.fourthWall = true; busy(fourthWall); }
+        if (ev.type === 'root-up') { sound('bad'); busy(() => say('pip', ['He’s hiding behind the root terminals. Four of them, round the edge.', 'No hints this time, Colonel. Walk up to each one and type it from memory. Those little thieves steal tiles: shoot them to get them back.'])); }
+        if (ev.type === 'root-down') { sound('win'); ui.toast('🟢 Every root terminal ran. He has nothing left to hide behind: hit him!'); }
         if (ev.type === 'link-blink' || ev.type === 'gremlin-in' || ev.type === 'gremlin-open') sound('pop'); // Forest-only names: blink and unlock belong to Chapters 1-3
         if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
         if (ev.type === 'shield-down') { sound('win'); ui.toast('🟢 Every lamp green: its armour is down. Hit it!'); }
@@ -498,6 +517,8 @@
         const node = r.arrived; const id = state.node;
         busy(async () => {
           if (node.kind === 'character') await meet(node.ref, true);
+          else if (await coreCatchUp()) { /* a Chapter 6 scene that a reload cut short */ }
+          else if (state.region === 'core' && node.kind === 'exit') await homeAgain();
           else if (node.kind === 'problem' && !R.isCleared(state, id)) await problemEntry();
         });
       }
@@ -513,6 +534,7 @@
           else ui.toast(`<b>${W.CHARACTERS[who].name}:</b> ${W.CHARACTERS[who].toast}`);
           return;
         }
+        if (who === 'pip' && state.region === 'core') return historyHall();
         if (who === 'pip') {
           if (!state.learned.includes('kill')) { await say('pip', W.CHARACTERS.pip.lines); await learn('kill'); ui.toast(LINES.dashTip); }
           else if (!arriving) ui.toast('<b>Pip:</b> Still here. Still PID 1. Still not going anywhere — that’s literally my whole job.');
@@ -560,6 +582,11 @@
         claim(); save();
       }
       async function exit() {
+        if (state.region === 'core') { // the end: the gate goes Home, where Lil Tux is back
+          if (!state.story.ended) await homeAgain();
+          const home = R.region('grub').home; state.region = 'grub'; state.node = home; state.prev = null; state.checkpoint = { region: 'grub', node: home }; R.reveal(state, home);
+          save(); enterRoom(home, null); ui.toast('🏠 Home. The lights are on, and Lil Tux is waving.'); return;
+        }
         const next = state.region === 'firmware' ? 'grub' : state.region === 'grub' && state.story.liltuxTaken ? 'kernel' : null;
         if (next) { R.enterRegion(state, next); save(); enterRoom(state.node, null); await intro(); return; }
         const ch = reg().chapter;
@@ -587,8 +614,8 @@
             { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do.' },
             'Try `cp`, `mv` and `ls -l` in the real Terminal some time. Go easy on `rm`. Now: the Bazaar.'],
           later: 'The Bash Bazaar is through this gate, Colonel. Lil Tux’s signal runs right through it.' },
-        5: { badge: 'chapter5', banner: ['Chapter 5 Complete', 'Chapter 6 · The NullNux Paradox · coming'], cliffhanger: true,
-          later: 'The NullNux Paradox is past this gate. Chapter 6 is coming, Colonel.' },
+        5: { badge: 'chapter5', banner: ['Chapter 5 Complete', 'Chapter 6 · The NullNux Paradox'], cliffhanger: true,
+          later: 'The core is past this gate, Colonel. Lil Tux is in there somewhere.' },
       };
       async function chapterEnd(n) {
         const first = (state.chapter || 0) < n; const e = CHAPTER_END[n];
@@ -620,6 +647,10 @@
       }
       async function intro() {
         const region = reg();
+        if (region.id === 'core') { // Swap Space: no Pip. A voice that sounds like Lil Tux.
+          await ui.banner('Swap Space', 'Chapter 6 · The NullNux Paradox', 2600);
+          await say('voice', region.intro); state.seenIntro = true; save(); return;
+        }
         await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter >= 3 ? `Chapter ${region.chapter} · ${region.name}` : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
@@ -652,8 +683,10 @@
             'Beat a creature the right way and it drops a code tile. Build the command from the tiles and run it. Wrong tiles? Try again: I’ll put the first one in if you’re stuck.']);
         }
         await ui.tiles({ kicker: L.recall ? '🔒 Code lock · from memory' : '🔒 Code lock', title: L.title, text: L.text, acc: reg().accent,
-          tray: CK.Drops.trayFor(L, { drops: roomDrops, codex: state.tiles, seed: CK.RoomGen.hash(roomId), chapter: reg().chapter || 1 }),
-          note: L.recall ? '🧠 No tiles dropped here: you’ve seen this one before.' : roomDrops.map((t) => `🧩 <code>${esc(t)}</code> ${esc(L.mean[t] || '')}`).join('<br>'),
+          tray: L.level ? H6().trayLevel(L, { drops: roomDrops, codex: state.tiles.concat(state.learned), seed: CK.RoomGen.hash(roomId) })
+            : CK.Drops.trayFor(L, { drops: roomDrops, codex: state.tiles, seed: CK.RoomGen.hash(roomId), chapter: reg().chapter || 1 }),
+          note: (L.sab ? `📜 <code>history</code> says NullNux ran: <code>${esc(L.sab)}</code>${L.level >= 3 ? '<br>' : ''}` : '')
+            + (L.recall ? '🧠 No tiles dropped here: you’ve seen this one before.' : (L.level >= 3 ? '' : L.sab ? '<br>' : '') + roomDrops.map((t) => `🧩 <code>${esc(t)}</code> ${esc(L.mean[t] || '')}`).join('<br>')),
           answer: CK.Tiles.split(L.cmd), test: L.test, done: '🔓 The lock clicks open.' });
         xp(L.recall ? 8 : 5);
       }
@@ -663,17 +696,21 @@
           if (node.kind === 'problem' && roomLock) await codeLock(roomLock); // the door stays shut until the command runs
           state.stats.wins++; state.stats.fights++;
           if (node.kind === 'problem') {
+            const act = node.ref.act && H6().act(node.ref.act); // Swap Space: the act is in history the moment the room is, so a reload can't lose it
+            const fresh = act && !state.story.nnActs.includes(act.id); if (fresh) state.story.nnActs.push(act.id);
             const rw = R.clearRoom(state, roomId, { clean }); xp(rw.xp); sound('win');
             ui.toast(rw.clean ? `🧼 <b>Clean fix — no hits!</b> +${rw.bits} bits` : `⚔️ Room cleared! +${rw.bits} bits`);
             reapplyDoors(); save();
             const c = W.CREATURES[node.ref.creature];
-            await say(teacherOf(c.weak), ['In real Linux: ' + (rw.clean ? node.ref.real : c.real)]);
+            if (fresh) await swapAct(node); // Swap Space: "Lil Tux" asks for a fix
+            else if (roomLock && roomLock.sab) await say('pip', [`Undone: \`${roomLock.cmd}\` reverses \`${roomLock.sab}\`.`, roomLock.mean[Object.keys(roomLock.keys)[0]] || '']);
+            else await say(teacherOf(c.weak), ['In real Linux: ' + (rw.clean ? node.ref.real : c.real)]);
             claim();
           } else if (node.kind === 'boss') {
             const c = W.CREATURES[node.ref.creature];
             bossFight = false; R.clear(state, roomId); const rw = R.reward(state, 'boss'); xp(rw.xp);
-            R.installModule(state, node.ref.drop); const mod = W.MODULES[node.ref.drop];
-            ui.toast(`${mod.icon} <b>${mod.name}</b> installed on your motherboard! ${mod.real}`); toolsChanged();
+            if (node.ref.drop) { R.installModule(state, node.ref.drop); const mod = W.MODULES[node.ref.drop]; ui.toast(`${mod.icon} <b>${mod.name}</b> installed on your motherboard! ${mod.real}`); toolsChanged(); }
+            if (reg().id === 'core') { h.giveBadge(...BADGES.core); reapplyDoors(); save(); await finale(); claim(); return; }
             const rr = R.reward(state, 'region'); xp(rr.xp);
             h.giveBadge(...BADGES[state.region]); sound('win');
             reapplyDoors(); save();
@@ -684,6 +721,117 @@
           }
         });
       }
+      // ---- Chapter 6: The NullNux Paradox (docs/superpowers/specs/2026-12-09-chapter-6-nullnux-paradox-design.md) ----
+      // Swap Space: the "Lil Tux" voice asks for a fix. The real command never shows here, only scrambled; `history` tells
+      // the truth at the midpoint. Every command is a simulation: nothing here runs anything.
+      const VOICE = {
+        enable: ['That switch by the wall. Flip it for me? It opens my door.', 'Thank you, Colonel. I think I heard something click.'],
+        tools: ['Some of my tools are broken. Can you clear them out, so they can be updated?', 'Better. Much better.'],
+        stop: ['There’s a guard here that won’t stop shouting. Can you make it pause? Just for a bit.', 'Quiet at last. Thank you.'],
+        nice: ['I’m so tired. Tell the scheduler to let me sleep in?', 'Mm. Sleepy. Thank you, Colonel.'],
+        service: ['My service keeps crashing. Can you stop it so it can restart clean?', 'It’s quiet now. That’s good. That’s… good.'],
+        mask: ['Stop it crashing ever again. Lock the setting so nobody can change it.', 'Nobody can touch it now. Perfect.'],
+        chmod: ['Close the door behind us. I don’t want anyone else coming in here.', 'Safe. Nobody gets in. Nobody.'],
+        wake: ['There’s an alarm script that keeps going off. Make sure it can’t run.', 'Shh. No alarms. Just rest.'],
+        alias: ['Give me a nickname? So people stop asking where I am.', 'Nobody home. Ha. That’s funny, Colonel. Isn’t it?'],
+      };
+      const scramble = (cmd) => cmd.replace(/[^\s]/g, () => '▓▒░'[Math.floor(Math.random() * 3)]);
+      async function swapAct(node) {
+        const a = H6().act(node.ref.act); if (!a) return; // already in nnActs (pushed with the room clear)
+        const v = VOICE[a.id] || ['Help me, Colonel.', 'Thank you.'];
+        await say('voice', [v[0]]);
+        const scr = scramble(a.sab);
+        await ui.choice('🐧 ' + a.label, [{ label: a.label, html: `🔧 ${esc(a.label)}<br><code class="ck-scramble">${esc(scr)}</code>`, value: 'do', primary: true }],
+          'The terminal here only prints static. It types for you.');
+        save(); sound('pop');
+        ui.toast(`🔧 <code class="ck-scramble">${esc(scramble(a.sab))}</code>`);
+        await say('voice', [v[1]]);
+      }
+      // History Hall (c10): Pip breaks through. `history` prints what really ran. The twist, shown, not explained.
+      const HISTORY = { id: 'history', cmd: 'history', name: 'What did I type?', icon: '📜', teacher: 'pip', kicker: 'Pip, breaking through', learnTest: /^history(\s+\d+)?$/,
+        real: 'Bash keeps every command you type in `~/.bash_history`. `history` lists them, numbered. `!1340` runs line 1340 again, and `history | grep chmod` finds every chmod.',
+        example: 'history', done: '📜 That’s every command typed in this core. As you.' };
+      async function historyHall() {
+        if (state.story.nnRevealed) { ui.toast('<b>Pip:</b> Still here. Still PID 1. Let’s go undo it, newest first.'); return; }
+        await say('pip', ['Colonel? COLONEL. Can you hear me? You’ve been gone for ages. I couldn’t see you at all, only static.',
+          'Whatever you’ve been doing in here… I want to see it. Every shell keeps a list. Type `history`.']);
+        m.learning = 'history'; m.learnExample = 'history';
+        await ui.learn('history', Object.assign({}, HISTORY, { term: () => ({ ok: true, html: '<pre class="ck-out">' + H6().historyLines(state).map((l) => esc(l)).join('\n') + '</pre>' }) }));
+        m.learning = null; m.learnExample = null;
+        await say('pip', ['`echo 0` into his switch. `kill -STOP` on PID 4242. `chmod 000` on the cage. Colonel, those aren’t fixes. That’s the cage. You built it.',
+          'And 1338: `history -d 1337`. That deleted the old line 1337, and bash renumbered everything after it, so there’s no gap. But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.',
+          'That voice wasn’t Lil Tux. PID 0 only runs when the kernel rests. And you rested, and rested…']);
+        await say('colonel', ['It was me.', 'All of it. Every time I slept, he typed.']);
+        await say('pip', ['It was HIM. Not you. You weren’t you.', 'Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.']);
+        state.story.nnRevealed = true; save(); nnLook(); sound('win');
+        await ui.banner('colonel@colonel:~$', 'The prompt is yours again', 2600);
+      }
+      // The finale's root terminals: no hints, the whole codex plus decoys. Each living Tile Thief has one answer tile.
+      async function rootTerminal(step) {
+        if (step.done) { ui.toast(`🟢 <code>${esc(step.cmd)}</code> already ran here.`); return; }
+        const boss = sim && sim.enemies.find((e) => e.kind === 'nullnux' && !e.dead);
+        if (!bossFight || !boss || !boss.rooted) { ui.toast('<code>root@colonel:~#</code> ▋ The terminal waits. Not yet.'); return; }
+        const thieves = sim.enemies.filter((e) => e.kind === 'tileThief');
+        const alive = thieves.filter((e) => !e.dead).length; const caught = thieves.length - alive;
+        const tray = H6().rootTray(step, { seed: CK.RoomGen.hash(step.id), codex: state.tiles });
+        const st = H6().stolen(tray, step.cmd, alive); let killZero = false;
+        const note = [st.taken.length ? `🦝 ${st.taken.length === 1 ? 'A Tile Thief has a tile' : `${st.taken.length} Tile Thieves have tiles`} from this line. Shoot them to get them back (or type it).` : '',
+          caught ? `🧩 A thief dropped a fragment: <code>${esc(H6().fragment(step.cmd, Math.min(caught, CK.Tiles.split(step.cmd).length - 1)))}</code>` : ''].filter(Boolean).join('<br>');
+        const r = await ui.tiles({ kicker: '# Root terminal · from memory', title: step.title, text: step.text, acc: '#ff2a3d', prompt: 'root@colonel:~# ', tray: st.tray, note, test: step.test, cancel: true,
+          run: (v) => (H6().isKillZero(v) ? (killZero = true, { ok: false, html: '<pre class="ck-out"># kill -9 0 sends SIGKILL to every process in YOUR process group.\n# That includes this shell. Not PID 0. PID 0 can’t be signalled at all.</pre>' }) : null),
+          wrong: 'Not that. Think about what he did, and what undoes it.', done: '✅ Done.' });
+        if (killZero) { sound('bad'); if (scene && scene.flicker) scene.flicker(); await say('pip', ['Ow. Colonel, that hit US. `kill -9 0` means “my own process group”, not PID 0.', 'You can’t kill the idle task. Nobody can. Beat him another way.']); }
+        if (!r.ok) return;
+        step.done = true; sound('win'); xp(8);
+        ui.toast(`🟢 <code>${esc(step.cmd)}</code> · ${roots.filter((x) => !x.done).length} root terminal${roots.filter((x) => !x.done).length === 1 ? '' : 's'} left.`);
+      }
+      // Phase 2: the fourth wall cracks. Inside the game frame only: no fake system dialogs (hard rule).
+      async function fourthWall() {
+        host.classList.add('ck-glitch'); sound('bad');
+        const name = player.name ? String(player.name) : 'player';
+        await say('nullnux', [`Not you, Colonel. Them. ${name}. The one holding the controls.`,
+          `Every time you closed this game, ${name}, he rested. And every time he rested, I got to type.`,
+          'You think you’re the hero? You’re the reason I’m awake.']);
+        await say('pip', [`Don’t listen to him, ${name}. Resting isn’t the problem. Resting is good. He just took the keyboard while nobody watched.`]);
+        setTimeout(() => host.classList.remove('ck-glitch'), 4000);
+      }
+      // NullNux beaten: PID 0 can't be killed. The Colonel rests on purpose, and the idle task goes back to idling.
+      const SUSPEND = { id: 'suspend-end', cmd: 'systemctl suspend', name: 'Rest, on purpose', icon: '💤', teacher: 'pip', kicker: 'The last command', learnTest: /^systemctl\s+suspend$/,
+        real: 'PID 0 is the idle task: it runs when there’s nothing else to do. It was never meant to type. It’s meant to idle. Choose to rest, and let it.',
+        example: 'systemctl suspend', done: '💤 The kernel rests. PID 0 idles. Nothing types.' };
+      async function finale() {
+        await ui.banner('NullNux', 'PID 0 can’t be killed', 2000);
+        await say('nullnux', ['You can’t kill me. Every kernel needs its idle task. Every kernel rests. And when you rest… I’m here.']);
+        await say('pip', ['He’s right, Colonel. You can’t kill PID 0. So don’t. The idle task isn’t evil. It just needs nothing to do.',
+          'Rest on purpose this time. Awake enough to know you’re resting. Then he’s just… idle.']);
+        m.learning = 'suspend-end'; m.learnExample = 'systemctl suspend'; await ui.learn('suspend-end', SUSPEND); m.learning = null; m.learnExample = null;
+        await ui.banner('💤', 'systemctl suspend', 1800);
+        state.story.liltuxFreed = true; state.story.glitched = state.story.glitched.filter((x) => x !== R.region('grub').home); save();
+        await say('nullnux', ['…', 'Fine. I’ll just… idle.']);
+        await say('pip', reg().outro.concat(['And Colonel? Lil Tux is out. He’s walking home. Last door.']));
+      }
+      // Home Again (c21): the ending. Lil Tux, the credits, the last badges. Then the whole machine to wander.
+      // A reload mid-scene must not skip the reveal or the finale: past Swap Space without the reveal, Pip breaks through
+      // wherever the Colonel is; with NullNux beaten but Lil Tux not freed, the finale plays again.
+      async function coreCatchUp() {
+        if (state.region !== 'core') return false;
+        const node = reg().nodes[state.node];
+        if (inSwap() && state.node !== reg().start && !(node.ref && node.ref.act)) { await historyHall(); return true; }
+        if (!state.story.liltuxFreed && R.isCleared(state, reg().boss)) await finale(); // then Home Again can still play on arrival
+        return false;
+      }
+      async function homeAgain() {
+        if (state.story.ended) return;
+        if (!state.story.liltuxFreed) { state.story.liltuxFreed = true; state.story.glitched = state.story.glitched.filter((x) => x !== R.region('grub').home); save(); }
+        await say('liltux', ['Colonel! You came! I knew you would.', 'It was dark in there. But I could hear you, every time you fixed something. Even the times you didn’t know it was you.',
+          'Rest whenever you like now. I’ll keep watch. Properly, this time. 🐧']);
+        for (const [a, b] of [['Colonel Kernel', 'The NullNux Paradox'], ['Made for the family', 'Thanks for playing'], ['Every command in this game is real', 'Try them in Fedora’s Terminal']]) await ui.banner(a, b, 2600);
+        state.story.ended = true; state.chapter = Math.max(state.chapter || 0, 6); save();
+        h.giveBadge(...BADGES.chapter6); h.giveBadge(...BADGES.end); sound('win');
+        await ui.banner('The End', 'Lil Tux is home', 3200);
+        await say('pip', ['That’s it, Colonel. The machine is yours. Every room, every chapter. Go anywhere.', 'The gate here goes Home. I’ll be around. PID 1. Always running.']);
+      }
+
       function onLose() {
         lock++; sound('bad'); state.stats.fights++;
         setTimeout(() => {
@@ -757,6 +905,7 @@
         return false;
       }
       function cdTerminal() {
+        if (inSwap()) { ui.toast('<code>nullnux@colonel:~$</code> ▋ The terminal won’t take you anywhere. It only blinks.'); return; }
         if (needCd('terminal')) return;
         const targets = R.travelTargets(state);
         if (!targets.length) { ui.toast('🌀 Nowhere to jump yet — visit more safe rooms first.'); return; }
@@ -788,7 +937,7 @@
       // ---- resting and NullNux ------------------------------------------------------------------------
       function canRest() {
         const n = reg().nodes[state.node];
-        return !!state.story.restUnlocked && !puzzle && !lock && !ui.busy() && !inFight() && R.SAFE[n.kind] && !state.story.glitched.includes(state.node);
+        return !!state.story.restUnlocked && !inSwap() && !puzzle && !lock && !ui.busy() && !inFight() && R.SAFE[n.kind] && !state.story.glitched.includes(state.node);
       }
       let hudKey = '';
       function refresh() {
@@ -812,9 +961,12 @@
           await say('pip', ['Next: the Kernel Core — processes, the scheduler… and maybe some answers. You rest. I’ll keep watch. PID 1 doesn’t get naps.', 'Until then, try `ls -a`, `cd` and `sudo dmesg` in the real Terminal (dmesg may need sudo). Same commands as here. Well… minus the lasers.']);
           return;
         }
+        if (ev.type === 'peace') { ui.toast(ev.line ? `😴 Rested. ${ev.line}` : '😴 Rested. PID 0 idled the whole time, and nothing typed.'); return; }
+        if (ev.type === 'quiet') return; // Swap Space: nobody to wake up
         ui.toast('😴 The Colonel wakes up feeling rested.');
         if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'bash' ? 'scrambled' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog' && region.theme === 'bash') { ui.toast(`✦ <code>history</code> shows a command from 03:14:<br><code>${ev.line}</code>`); await say('pip', ['I didn’t type that. You didn’t type that. …Did you?']); }
+        else if (ev.type === 'oddlog' && region.theme === 'core') { ui.toast(`✦ NullNux, in the log:<br><code>${esc(ev.line)}</code>`); await say('pip', ['Ignore him, Colonel. He only types when you’re not looking. We’re looking now.']); }
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
         if (state.story.silhouette) {
@@ -827,7 +979,7 @@
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'core' ? 'That’s him, isn’t it. He’s still in there. That’s fine. We know now. Keep undoing.' : reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
@@ -842,7 +994,7 @@
         } else if (roomId === 'k15' && !ef && !state.story.clue3 && !firsts.procHint) { firsts.procHint = true; ui.toast('🧬 Plain <code>ps</code> only lists your own processes. <code>ps -ef</code> would show every process in /proc.'); }
       }
       async function breakReminder() {
-        const who = state.story.liltuxMet && !state.story.liltuxTaken ? 'liltux' : 'pip';
+        const who = inSwap() ? 'voice' : state.story.liltuxMet && (!state.story.liltuxTaken || state.story.liltuxFreed) ? 'liltux' : 'pip';
         const opts = [];
         if (canRest()) opts.push({ label: 'Rest now', html: '💤 Rest now (<code>systemctl suspend</code>)', value: 'rest' });
         opts.push({ label: 'Take a real break', html: '🚶 Take a real break (close the game)', value: 'quit' }, { label: 'Keep playing', html: '▶ Keep playing', value: null });
@@ -856,6 +1008,7 @@
       }
       async function meetLilTux() {
         const st = state.story;
+        if (st.liltuxFreed) { ui.toast('<b>Lil Tux:</b> Home! Rest with 💤 whenever you like. I’ll keep watch, properly this time. 🐧'); return; }
         if (st.liltuxTaken) { ui.toast('<b>Pip:</b> Home is cold and glitching. Lil Tux is gone… We’ll find him, Colonel.'); return; }
         if (st.liltuxMet && st.restUnlocked) { ui.toast('<b>Lil Tux:</b> Still here! Rest with 💤 whenever you like. I’ll keep watch. 🐧'); return; }
         if (!st.liltuxMet) { await say('liltux', W.CHARACTERS.liltux.lines); sound('win'); }
@@ -957,7 +1110,8 @@
       }
       busy(async () => {
         if (!state.seenIntro) await intro();
-        else ui.toast(`Pip: Welcome back, Colonel. ${reg().name}. I kept the lights on. Mostly.`);
+        else ui.toast(inSwap() ? '<b>Lil Tux:</b> You came back. Good. I need you.' : `Pip: Welcome back, Colonel. ${reg().name}. I kept the lights on. Mostly.`);
+        await coreCatchUp();
         if (state.story.newMoves) {
           ui.toast('New moves: <code>kill</code>, <code>trap</code>, dash');
           await say('pip', LINES.newMoves);

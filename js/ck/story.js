@@ -34,6 +34,13 @@
     ' 1338  echo "nobody look in /dev/shm" > /dev/null',
     ' 1339  history -d 1337',
   ];
+  // Chapter 6, after the reveal: NullNux taunts in the log while the Colonel undoes him. After the ending, only peace.
+  const ODD_LOGS_CH6 = [
+    '[99999.000000] swapper/0: still here. still idle. still yours.',
+    ' 1349  echo "you can undo the commands. you can’t undo resting."',
+    '[99999.000001] swapper/0: cpu_idle() ... waiting for the kernel to rest',
+  ];
+  const PEACE = ['Lil Tux napped by the window.', 'PID 0 idled the whole time, and nothing typed.', 'Pip kept watch. Still PID 1. Still running.', 'The PID ring ticked, quietly, and nothing else happened.'];
   // Clue 3: `ps -ef` in /proc shows a kernel worker owned by... the Colonel.
   const CLUE3_LINE = 'colonel   31337       2  0 03:14 ?        00:00:00 [kworker/nullnux]';
   const TAKEN_LOG = '[14420.000000] swapper/0: moved process liltux to [unknown]';
@@ -46,6 +53,13 @@
   // One rest = at most one NullNux event. Never touches skills, items, bits or memories.
   function rest(state, rng) {
     const st = state.story; st.rests++;
+    if (st.ended) return { type: 'peace', line: PEACE[Math.floor(rng() * PEACE.length)] }; // the game is over: rest is just rest
+    if (state.region === 'core' && !st.nnRevealed) return { type: 'quiet' }; // Swap Space: he is already awake
+    if (state.region === 'core') {
+      const next = ODD_LOGS_CH6.find((l) => !st.oddLogs.includes(l));
+      if (next) { st.oddLogs.push(next); return { type: 'oddlog', line: next }; }
+      st.visor = true; return { type: 'visor' };
+    }
     if (st.liltuxMet && !st.liltuxTaken) {
       st.liltuxTaken = true; state.chapterDone = true; state.chapter = Math.max(state.chapter || 0, 1);
       const home = CK.Rules.region('grub').home;
@@ -95,5 +109,5 @@
     return false;
   }
 
-  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, ODD_LOGS_CH4, ODD_LOGS_CH5, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
+  CK.Story = { REST_MIN_MS, BREAK_MS, ODD_LOGS, ODD_LOGS_CH2, ODD_LOGS_CH3, ODD_LOGS_CH4, ODD_LOGS_CH5, ODD_LOGS_CH6, PEACE, CLUE3_LINE, TAKEN_LOG, procClue, restedWhileAway, rest, addPlayTime };
 })(typeof window !== 'undefined' ? window : globalThis);

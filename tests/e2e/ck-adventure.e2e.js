@@ -78,6 +78,12 @@ const learnedBash = { learned: learnedFs.learned.concat(['grep', 'pipe', 'redire
 // a save standing in a Bazaar room, Chapter 4 done
 const BAZAAR = (node) => ({ region: 'bash', node, checkpoint: { region: 'bash', node }, chapter: 4, chapterDone: true, explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0', node] },
   story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) });
+// a save standing in a Chapter 6 room (Chapter 5 done)
+const CORE = (node, story) => Object.assign({ region: 'core', node, checkpoint: { region: 'core', node }, chapter: 5, chapterDone: true, explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: ['c0', node] },
+  story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true, clue3: true, clue4: true, visor: true, clue5: true, silhouette: true, clue6: true }, story || {}) }, learnedBash);
+const SWAP_ACTS = ['enable', 'tools', 'stop', 'nice', 'service', 'mask', 'chmod', 'wake', 'alias'];
+const sideTo = (pg, a, z) => pg.evaluate(([x, y]) => { const C = CK.Rules.region(CK._test.main.state.region).cells; const dx = C[y][0] - C[x][0]; const dy = C[y][1] - C[x][1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; }, [a, z]);
+const nnOn = (pg) => pg.evaluate(() => !!document.querySelector('.ck-nn'));
 // Chapter 5: add the command a stall sells (its first offer), or press the order crate and pick its nth button
 async function stallAdd(pg, cmd) {
   await pg.evaluate((c) => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'stall' && CK.Pipes.fmt(x.stage) === c); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; }, cmd);
@@ -1208,10 +1214,113 @@ const tests = {
     assert.ok(sawPrompt, 'the prompt turned into nullnux@colonel');
     assert.equal(await pg.evaluate(() => CK._test.main.state.chapter), 5);
     assert.ok((await badges(pg)).includes('ck-ch5'));
-    assert.equal(await pg.evaluate(() => CK._test.main.state.region), 'bash', 'no Chapter 6 region yet');
+    assert.equal(await pg.evaluate(() => CK._test.main.state.region), 'core', 'the gate leads on into Chapter 6');
+    assert.equal(await pg.evaluate(() => CK._test.main.roomId), 'c0');
+    assert.ok(await pg.evaluate(() => document.querySelector('.ck-host, .ck-nn') && !!document.querySelector('.ck-nn')), 'Swap Space: the NullNux look is on');
     assert.ok(!(await pg.evaluate(() => CK._test.main.state.learned.includes('echo-pid'))), 'echo $$ is a story step, not a skill');
     await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
-    assert.match(await pg.textContent('.ck-pip-body'), /Chapter 6/); await pg.click('.ck-pip [data-ck=closepip]');
+    assert.match(await pg.textContent('.ck-pip-body'), /Lil Tux is calling from somewhere dark/, 'Swap Space: the quest is the voice’s, not Pip’s'); await pg.click('.ck-pip [data-ck=closepip]');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Swap Space: the NullNux look is on, clearing c1 types a scrambled act and history keeps it'(b) {
+    const pg = await openWith(b, CORE('c1')); await settle(pg);
+    assert.ok(await nnOn(pg), 'grey Pip, red visor: ' + JSON.stringify(await M(pg)));
+    await clearFoes(pg, true);
+    let r = 'free'; for (let i = 0; i < 40 && r !== 'choice'; i++) { r = await settle(pg); await wait(100); }
+    assert.equal(r, 'choice', 'the voice offers the fix');
+    assert.match(await pg.textContent('.ck-choice'), /▓|▒|░/, 'the real command only shows as static');
+    assert.doesNotMatch(await pg.textContent('.ck-choice'), /echo 0/);
+    assert.deepEqual(await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).players[0].ck.story.nnActs, KEY), ['enable'], 'saved with the clear: a reload here can’t lose it');
+    await pg.locator('.ck-choice button').nth(0).click(); await wait(150); await settle(pg);
+    const st = await pg.evaluate(() => CK._test.main.state.story);
+    assert.deepEqual(st.nnActs, ['enable']); assert.equal(st.nnRevealed, false);
+    assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 'c1')));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'History Hall: `history` prints every act and the deleted line 1337; the prompt is the Colonel’s again'(b) {
+    const seen = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9'];
+    const pg = await openWith(b, Object.assign(CORE('c9', { nnActs: SWAP_ACTS.slice() }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen }, cleared: { core: seen.slice(1) } }));
+    await settle(pg);
+    await toDoor(pg, await sideTo(pg, 'c9', 'c10')); await waitRoom(pg, 'c10');
+    for (let i = 0; i < 60 && !(await pg.$('.ck-learn')); i++) { const s = await pg.evaluate(() => ({ b: !!document.querySelector('.ck-banner'), y: !!document.querySelector('.ck-say') }));
+      if (s.b) await pg.click('.ck-banner').catch(() => {}); else if (s.y) await pg.click('.ck-say [data-ck=next]').catch(() => {}); else await wait(100); }
+    await pg.fill('.ck-learn input', 'history'); await pg.press('.ck-learn input', 'Enter'); await wait(400);
+    const out = await pg.textContent('.ck-learn .ck-term-out');
+    for (const want of ['history -d 1337', 'echo 0 > /sys/class/liltux/enable', 'kill -STOP 4242', 'sudo chmod 000 /dev/shm/.cage', "alias liltux='echo nobody home'"]) assert.ok(out.includes(want), 'history shows ' + want + '\n' + out);
+    assert.ok(!out.includes('sudo mv /home/liltux'), 'the deleted line is gone');
+    assert.match(out, / 1337  echo "nobody look/, 'bash renumbered: no gap where 1337 was');
+    await wait(1000); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.nnRevealed), true);
+    assert.equal(await nnOn(pg), false, 'the NullNux look is off');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Reclaim c11: the lock wants the reverse of the newest act (unalias), and Pip names what it undid'(b) {
+    const seen = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11'];
+    const pg = await openWith(b, Object.assign(CORE('c11', { nnActs: SWAP_ACTS.slice(), nnRevealed: true }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen }, cleared: { core: seen.slice(1, 10) } }));
+    await settle(pg);
+    assert.equal(await nnOn(pg), false);
+    const L = await pg.evaluate(() => CK._test.main.lock); assert.equal(L.cmd, 'unalias liltux'); assert.equal(L.level, 1);
+    await winRoom(pg);
+    assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 'c11')));
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-12).map((e) => e.html).join(' | ')), /Undone/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a reload that skipped History Hall: Pip breaks through in the next room, so the reveal always plays'(b) {
+    const seen = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11'];
+    const pg = await openWith(b, Object.assign(CORE('c11', { nnActs: SWAP_ACTS.slice() }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen }, cleared: { core: seen.slice(1, 11) } }));
+    await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.nnRevealed), true);
+    assert.equal(await nnOn(pg), false);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a reload mid-finale: NullNux beaten but Lil Tux not freed, the finale plays again'(b) {
+    const RN = Object.keys(CK_REGIONS.core); const seen = RN.filter((id) => id !== 'c21');
+    const pg = await openWith(b, Object.assign(CORE('c20', { nnActs: SWAP_ACTS.slice(), nnRevealed: true }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen }, cleared: { core: seen.slice(1) } }));
+    for (let i = 0; i < 40 && !(await pg.evaluate(() => CK._test.main.state.story.liltuxFreed)); i++) { await settle(pg); await wait(100); }
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.liltuxFreed), true);
+    assert.ok(!(await pg.evaluate(() => CK._test.main.state.story.glitched.includes(CK.Rules.region('grub').home))));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'the finale: NullNux hides behind four root terminals, the last command is systemctl suspend, and Lil Tux comes home'(b) {
+    const RN = Object.keys(CK_REGIONS.core); const seen = RN.filter((id) => !['c20', 'c21'].includes(id));
+    const pg = await openWith(b, Object.assign(CORE('c19', { nnActs: SWAP_ACTS.slice(), nnRevealed: true }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen.concat(['c20']) }, cleared: { core: seen } }));
+    await settle(pg);
+    await toDoor(pg, await sideTo(pg, 'c19', 'c20'));
+    for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== 'c20'; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+    await settle(pg, { pick: 'Fight!' }); await wait(300);
+    const nn = () => pg.evaluate(() => { const e = CK._test.main.sim.enemies.find((x) => x.kind === 'nullnux'); return { phase: e.phase, shielded: !!e.shielded, rooted: !!e.rooted, dead: e.dead }; });
+    assert.equal((await nn()).shielded, false, 'phase 1: no shield');
+    await pg.evaluate(() => { const m = CK._test.main; m.sim.player.iframes = 1e9; const e = m.sim.enemies.find((x) => x.kind === 'nullnux'); e.hp = Math.floor(e.maxHp * 0.3); });
+    await pg.waitForFunction(() => CK._test.main.sim.enemies.find((x) => x.kind === 'nullnux').rooted, null, { timeout: 3000 });
+    await settle(pg); // the fourth wall, inside the frame
+    assert.equal((await nn()).shielded, true, 'phase 3: shielded while a root terminal is red');
+    const steps = await pg.evaluate(() => CK._test.main.room.props.filter((p) => p.kind === 'root').map((p) => p.step.cmd));
+    assert.equal(steps.length, 4);
+    assert.ok(steps.includes('sudo mv /dev/shm/.cage /home/liltux'), 'one terminal undoes the deleted line 1337: ' + steps);
+    for (let i = 0; i < 4; i++) {
+      await pg.evaluate(() => { CK._test.main.sim.player.iframes = 1e9; });
+      await usePropN(pg, 'root', i); await pg.waitForSelector('.ck-learn input');
+      await pg.fill('.ck-learn input', steps[i]); await pg.press('.ck-learn input', 'Enter');
+      await pg.waitForFunction(() => !document.querySelector('.ck-learn'), null, { timeout: 4000 }); await settle(pg);
+    }
+    await wait(200);
+    assert.equal((await nn()).shielded, false, 'all four green: the shield is down');
+    await pg.evaluate(() => { const m = CK._test.main; const k = m.sim.enemies.find((e) => e.kind === 'nullnux'); m.sim.bolts.push({ x: k.x, y: k.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); });
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 'c20'), null, { timeout: 5000 });
+    for (let i = 0; i < 40 && !(await pg.evaluate(() => CK._test.main.state.story.liltuxFreed)); i++) { await settle(pg); await wait(100); }
+    await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.liltuxFreed), true, 'systemctl suspend frees Lil Tux');
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'tileThief' && !e.dead).length), 0, 'no thieves outlive NullNux');
+    await toDoor(pg, await sideTo(pg, 'c20', 'c21')); await waitRoom(pg, 'c21');
+    for (let i = 0; i < 60 && !(await pg.evaluate(() => CK._test.main.state.story.ended)); i++) { await settle(pg); await wait(100); }
+    await settle(pg);
+    const st = await pg.evaluate(() => ({ ended: CK._test.main.state.story.ended, chapter: CK._test.main.state.chapter }));
+    assert.deepEqual(st, { ended: true, chapter: 6 });
+    const bd = await badges(pg); assert.ok(bd.includes('ck-ch6') && bd.includes('ck-end') && bd.includes('ck-r7'), 'badges: ' + bd);
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    await pg.waitForFunction(() => CK._test.main.state.region === 'grub', null, { timeout: 5000 }); await settle(pg);
+    const home = await pg.evaluate(() => ({ node: CK._test.main.state.node, home: CK.Rules.region('grub').home, glitched: CK._test.main.state.story.glitched }));
+    assert.equal(home.node, home.home); assert.ok(!home.glitched.includes(home.home), 'Home is not glitched any more');
     assert.deepEqual(pg.errs, []);
   },
   async 'a v25 save in the Station at s19, chapter 3 done, walks into the Forest on its next exit'(b) {
@@ -1691,7 +1800,7 @@ const tests = {
 const CK_SPLIT = (c) => c.match(/"[^"]*"|'[^']*'|\S+/g);
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
 // node ids per region, for saves that have explored or cleared a whole region
-const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); require('../../js/ck/fs-world.js'); require('../../js/ck/bash-pipes.js'); require('../../js/ck/bash-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
+const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); require('../../js/ck/fs-world.js'); require('../../js/ck/bash-pipes.js'); require('../../js/ck/bash-world.js'); require('../../js/ck/core-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
 
 (async () => {
   const b = await chromium.launch();
