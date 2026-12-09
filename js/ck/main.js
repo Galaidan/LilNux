@@ -394,14 +394,16 @@
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
         if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) {
           firsts.shielded = Date.now();
-          ui.toast(burrows ? '🛡️ <code>Permission denied</code>. He’s safe while any burrow is world-writable. Walk up to the open one and <code>chmod o-w</code> it.'
+          const foe = sim && sim.enemies.find((e) => e.id === ev.id);
+          ui.toast(foe && foe.kind === 'gremlin' ? '🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'
+            : foe && foe.kind === 'gremlinKing' ? '🛡️ <code>Permission denied</code>. He’s safe while any burrow is world-writable. Walk up to the open one and <code>chmod o-w</code> it.'
             : '🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.');
         }
         if (ev.type === 'perm-up') { sound(ev.phase > 0 ? 'bad' : 'pop'); ui.toast(ev.phase > 0 ? `🕳️ The King throws his burrows open: ${ev.open} now <code>drwxrwxrwx</code>. Gremlins incoming.` : '🕳️ One burrow is <code>drwxrwxrwx</code>: anyone can write in it, so gremlins pour out and the King hides behind it. <code>chmod o-w</code> that burrow!'); }
         if (ev.type === 'perm-down') { sound('win'); ui.toast('🔒 No burrow is world-writable now. His shield is down: hit him!'); }
         if (ev.type === 'lock-self' && !firsts.lockSelf) { firsts.lockSelf = true; ui.toast('🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'); }
         if (ev.type === 'tmp-clean' && !firsts.tmpClean) { firsts.tmpClean = true; ui.toast('🧹 <code>/tmp</code> gets emptied now and then. That mite just got cleaned up.'); }
-        if (ev.type === 'blink' || ev.type === 'gremlin-in' || ev.type === 'unlock') sound('pop');
+        if (ev.type === 'link-blink' || ev.type === 'gremlin-in' || ev.type === 'gremlin-open') sound('pop'); // Forest-only names: blink and unlock belong to Chapters 1-3
         if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
         if (ev.type === 'shield-down') { sound('win'); ui.toast('🟢 Every lamp green: its armour is down. Hit it!'); }
         if (ev.type === 'fault-fixed' || ev.type === 'restarted' || ev.type === 'socket-wake') sound('pop');

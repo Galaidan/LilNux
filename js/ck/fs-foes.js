@@ -32,7 +32,7 @@
           const x = P.x + Math.cos(a) * r; const y = P.y + Math.sin(a) * r;
           if (!CK.Rooms.collides(ctx.room, x, y, e.r)) { e.x = x; e.y = y; break; }
         }
-        ctx.ev('blink', e.x, e.y, { id: e.id }); e.fireT = L.fireDelay; e.blinkT = L.every; return;
+        ctx.ev('link-blink', e.x, e.y, { id: e.id }); e.fireT = L.fireDelay; e.blinkT = L.every; return;
       }
       e.blinkT -= dt;
       if (e.blinkT <= 0) { e.tellT = L.tell; ctx.ev('link-tell', e.x, e.y, { id: e.id }); return; }
@@ -72,7 +72,7 @@
       if (fizzled(e, ctx)) return;
       const G = TUNING.GREMLIN;
       if (e.shielded) { // locked: chmod 000 on itself, nothing gets in
-        e.lockT -= dt; if (e.lockT <= 0) { e.shielded = false; e.contactDmg = G.contactDmg; e.openT = G.open; ctx.ev('unlock', e.x, e.y, { id: e.id }); }
+        e.lockT -= dt; if (e.lockT <= 0) { e.shielded = false; e.contactDmg = G.contactDmg; e.openT = G.open; ctx.ev('gremlin-open', e.x, e.y, { id: e.id }); }
         return;
       }
       e.openT -= dt;

@@ -55,3 +55,18 @@ test('new creatures and characters exist with real facts', () => {
   assert.equal(W.CREATURES.gremlinKing.boss, true);
   assert.equal(W.TASKS['octal-gates'].goal.region, 'fs');
 });
+
+test('review fixes: the rm lesson only shows the --preserve-root failsafe for rm -r /; ~, * and /* expand in the shell first', () => {
+  const rm = (v) => W.SKILLS.rm.term(v).html;
+  assert.match(rm('rm -rf /'), /dangerous to operate recursively on '\/'/);
+  assert.match(rm('rm /'), /Is a directory/); assert.doesNotMatch(rm('rm /'), /preserve-root/);
+  for (const v of ['rm -rf ~', 'rm -r ~/', 'rm -rf /*', 'rm *', 'rm -r *']) {
+    const out = rm(v); assert.doesNotMatch(out, /preserve-root|dangerous to operate/, v); assert.match(out, /expand/, v); assert.equal(W.SKILLS.rm.term(v).ok, false, v);
+  }
+  assert.match(rm('rm -rf ~'), /\/home\//);
+});
+test('review fixes: the Forest outro promises what the NVMe really does; /lost+found is an ext4 thing, Fedora root is Btrfs', () => {
+  const F = W.REGIONS.find((r) => r.id === 'fs'); const out = F.outro.join(' ');
+  assert.match(out, /NVMe/); assert.doesNotMatch(out, /dash/);
+  const lost = W.CHARACTERS.lost.lines.join(' '); assert.match(lost, /ext4/); assert.match(lost, /btrfs check/);
+});
