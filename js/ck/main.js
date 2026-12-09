@@ -20,6 +20,7 @@
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LINES = {
     dashTip: 'Tip: <b>Space</b> (or <b>»</b>) to dash. Nothing can hit you mid-dash.',
     echoGap: ['See that switch across the gap? Lesson two: echo. In a terminal it repeats what you tell it. Down here it flies. Type it.'],
@@ -78,6 +79,7 @@
       let lock = 0; const m = { learning: null, learnExample: null };
       let remindPending = false; let reminderOpen = false; let hiddenAt = 0;
       let room = null; let sim = null; let scene = null; let roomId = null; let near = null;
+      let roomLock = null; let roomDrops = []; // this room's code lock and the tiles dropped in it (not saved: a reload refights the room)
       let puzzle = null; let bossFight = false; let away = false; let entrySide = null;
       const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
       let files = null; let burrows = null; // Chapter 4: this room's folders / junk / script gates, and the Gremlin King's burrows
@@ -97,6 +99,7 @@
           save();
         },
         onSkill: () => {},
+        onTypeMode: (m) => { state.typeMode = m; save(); },
         onLearned: (id) => { if (id === 'rest') state.story.restUnlocked = true; else R.learn(state, id); toolsChanged(); save(); },
         onRest: () => { if (canRest()) busy(async () => { await ui.banner('💤 Resting…', 'systemctl suspend', 1800); await wake(S.rest(state, Math.random)); }); },
         speak: (t) => { if (h.speak) h.speak(t); },
@@ -186,7 +189,8 @@
         // nothing drawn = nothing solid: a collected crystal and an empty character spot are plain floor
         const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
         for (const p of room.props.slice()) if ((p.kind === 'crystal' && p.taken) || (p.kind === 'npc' && !whoHere)) room.clearTile(p.tx, p.ty);
-        sim = makeSim();
+        sim = makeSim(); roomDrops = []; roomLock = sim.enemies.length && node.kind === 'problem' ? CK.Drops.lock(id) : null;
+        if (roomLock) CK.Drops.plan(roomLock, sim.enemies);
         const at = fromSide ? CK.Rooms.entryPoint(room, fromSide) : { x: room.player.x, y: room.player.y };
         sim.player.x = at.x; sim.player.y = at.y;
         if (fromSide) sim.player.face = { n: { x: 0, y: 1 }, s: { x: 0, y: -1 }, w: { x: 1, y: 0 }, e: { x: -1, y: 0 } }[fromSide];
@@ -390,6 +394,9 @@
         if (ev.type === 'lock-none' && Date.now() - (firsts.lockNone || 0) > 4000) { firsts.lockNone = Date.now(); ui.toast('◎ Nothing in view to lock onto. Face a creature first (cloaked ones need <code>ls</code>).'); }
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
         if (ev.type === 'ps') { sound('pop'); procClue(); }
+        if (ev.type === 'drop') onDrop(ev);
+        if (ev.type === 'hop' && roomLock) { sound('bad'); ui.toast(`🔀 Wrong way for a ${W.CREATURES[ev.from].name}: its code tile jumped to the ${W.CREATURES[ev.to].name}. Beat a ${W.CREATURES[ev.from].name} with ${CK.Drops.HOW[ev.from]} to make it drop.`); }
+        if (ev.type === 'stray' && roomLock) { sound('bad'); ui.toast(`🏃 Wrong way for a ${W.CREATURES[ev.from].name}: a <b>Stray Pointer</b> grabbed its code tile and ran. Catch it! (Next time: ${CK.Drops.HOW[ev.from]}.)`); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
         if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) {
@@ -544,11 +551,32 @@
         }
       }
       function reapplyDoors() { if (room) applyDoors(); }
+      // ---- code drops and code locks (docs/superpowers/specs/2026-12-09-command-tiles-and-drops-design.md) ----
+      function onDrop(ev) {
+        if (!roomLock || roomDrops.includes(ev.token)) return;
+        roomDrops.push(ev.token); if (!state.tiles.includes(ev.token)) state.tiles.push(ev.token);
+        sound('win'); if (scene && scene.celebrate) scene.celebrate(ev.x, ev.y, '#f9f06b');
+        ui.toast(`🧩 Code tile <code>${esc(ev.token)}</code> dropped! ${esc(roomLock.mean[ev.token] || '')}`);
+      }
+      async function codeLock(L) {
+        const first = !state.story.lockSeen;
+        if (first) {
+          state.story.lockSeen = true;
+          await say('pip', ['The door’s still shut. See the lock? It wants a real command, and those creatures were carrying the pieces.',
+            'Beat a creature the right way and it drops a code tile. Build the command from the tiles and run it. Wrong tiles? Try again: I’ll put the first one in if you’re stuck.']);
+        }
+        await ui.tiles({ kicker: L.recall ? '🔒 Code lock · from memory' : '🔒 Code lock', title: L.title, text: L.text, acc: reg().accent,
+          tray: CK.Drops.trayFor(L, { drops: roomDrops, codex: state.tiles, seed: CK.RoomGen.hash(roomId), chapter: reg().chapter || 1 }),
+          note: L.recall ? '🧠 No tiles dropped here: you’ve seen this one before.' : roomDrops.map((t) => `🧩 <code>${esc(t)}</code> ${esc(L.mean[t] || '')}`).join('<br>'),
+          answer: CK.Tiles.split(L.cmd), test: L.test, done: '🔓 The lock clicks open.' });
+        xp(L.recall ? 8 : 5);
+      }
       function onClear() {
         const node = reg().nodes[roomId]; const clean = sim.clean;
         busy(async () => {
           state.stats.wins++; state.stats.fights++;
           if (node.kind === 'problem') {
+            if (roomLock) await codeLock(roomLock);
             const rw = R.clearRoom(state, roomId, { clean }); xp(rw.xp); sound('win');
             ui.toast(rw.clean ? `🧼 <b>Clean fix — no hits!</b> +${rw.bits} bits` : `⚔️ Room cleared! +${rw.bits} bits`);
             reapplyDoors(); save();
@@ -823,6 +851,7 @@
           sceneKind: () => (puzzle ? 'puzzle' : scene ? 'room' : 'none'), sounds,
           busy: () => lock > 0 || ui.busy(),
           get learning() { return m.learning; }, get learnExample() { return m.learnExample; },
+          get lock() { return roomLock; }, get roomDrops() { return roomDrops; },
           place: (x, y) => scene.place(x, y),
           // jump straight into a room with the current save state (audits walk every room this way)
           enter(regionId, id) { state.region = regionId; state.node = id; enterRoom(id, null); },

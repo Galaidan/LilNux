@@ -18,7 +18,7 @@ test('a chapter 1 complete save gets chapter 1 and keeps everything', () => {
   assert.equal(s.chapter, 1);
   for (const k of ['region', 'node', 'learned', 'equipped', 'upgrades', 'modules', 'bits', 'memories', 'tasksDone', 'codex', 'switches', 'signs', 'friends', 'checkpoint', 'stats', 'chapterDone'])
     assert.deepEqual(s[k], raw[k], k);
-  assert.deepEqual(s.cleared, raw.cleared); assert.deepEqual(s.story, raw.story);
+  assert.deepEqual(s.cleared, raw.cleared); assert.deepEqual(s.story, Object.assign({}, raw.story, { lockSeen: false }), 'old flags kept; the code-lock intro flag defaults off');
   for (const r of ['firmware', 'grub']) for (const id of raw.explored[r]) assert.ok(s.explored[r].includes(id), `${r} ${id}`);
 });
 

@@ -69,3 +69,9 @@ test('Chapter 4 creature and character sprites exist at their sizes, two frames 
   for (const [k, [w, h]] of Object.entries(size)) { assert.ok(S.SET[k], k); const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
   for (const k of ['link', 'tmpmite', 'hog', 'gremlin', 'king']) assert.notDeepEqual(S.SET[k + '_0'].rows, S.SET[k + '_1'].rows, `${k} animates`);
 });
+
+test('the Stray Pointer has two 12x12 frames', () => {
+  const S = globalThis.CK.Sprites; const P = globalThis.CK.Pixel;
+  for (const k of ['stray_0', 'stray_1']) { const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [12, 12], k); }
+  assert.notDeepEqual(S.SET.stray_0.rows, S.SET.stray_1.rows);
+});

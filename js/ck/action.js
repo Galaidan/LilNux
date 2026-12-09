@@ -109,19 +109,31 @@
       P.heat = Math.min(100, P.heat + n * mods.heatMul);
       if (P.heat >= 100) { P.overheatUntil = s.time + T.OVERHEAT_LOCK; ev('overheat'); }
     }
-    function damage(e, n) {
+    function damage(e, n, how) {
       if (e.dead) return;
       e.hp -= n; e.flash = 0.08; ev('hit', e.x, e.y); s.events[s.events.length - 1].n = Math.round(n);
       if (e.hp <= 0 && e.restarts > 0) { // Restart=on-failure: back once, at half HP, after a moment down
-        e.restarts--; e.hp = Math.round(e.maxHp / 2); e.down = true; e.downT = e.restartTime || 1.5; ev('restart', e.x, e.y, { id: e.id }); return;
+        e.restarts--; e.restarted = true; e.hp = Math.round(e.maxHp / 2); e.down = true; e.downT = e.restartTime || 1.5; ev('restart', e.x, e.y, { id: e.id }); return;
       }
       if (e.hp <= 0) {
         e.hp = 0; e.dead = true; ev('kill', e.x, e.y); if (e.onDeath) ev(e.onDeath, e.x, e.y, { id: e.id });
+        settle(e, how || 'kill');
         if (Proc) {
           const r = Proc.onDeath(e, s.enemies);
-          r.orphans.forEach((o) => ev('orphan', o.x, o.y, { id: o.id })); r.reaped.forEach((z) => ev('reap', z.x, z.y, { id: z.id }));
+          r.orphans.forEach((o) => { ev('orphan', o.x, o.y, { id: o.id }); settle(o, 'orphan'); }); r.reaped.forEach((z) => { ev('reap', z.x, z.y, { id: z.id }); settle(z, 'reap'); });
         }
       }
+    }
+
+    // Code drops: a carrier beaten the matching way drops its tiles; beaten another way, the tiles pass to the nearest
+    // creature, or to a new Stray Pointer if none is left. A tile is never lost.
+    function settle(e, how) {
+      const D = CK.Drops; if (!D || !e.carry || !e.carry.length) return;
+      const toks = e.carry; e.carry = [];
+      if (how !== 'orphan' && D.matched(e, how, s.time)) { toks.forEach((token) => ev('drop', e.x, e.y, { token, kind: e.kind })); return; }
+      const h = D.heir(e, s.enemies);
+      if (h) { (h.carry = h.carry || []).push(...toks); ev('hop', h.x, h.y, { from: e.kind, to: h.kind, id: h.id, tokens: toks.slice() }); return; }
+      const st = foeCtx.spawn('strayPointer', e.x, e.y, null); st.carry = toks.slice(); ev('stray', st.x, st.y, { id: st.id, from: e.kind, tokens: toks.slice() });
     }
 
     // ---- player actions ---------------------------------------------------------------------
@@ -144,7 +156,7 @@
         if (e.shielded) { ev('shielded', e.x, e.y, { id: e.id }); continue; }
         if (!hittable(e)) continue;
         hit = true;
-        damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));
+        damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1), 'kill');
         P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT);
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
@@ -160,7 +172,7 @@
       for (const e of alive()) {
         const dx = e.x - P.x; const dy = e.y - P.y; const d = len(dx, dy);
         if (d > T.KILL9_RANGE + e.r || (d > 1e-6 && angleBetween(dir, norm(dx, dy)) > arc) || !hittable(e)) continue;
-        damage(e, T.KILL9_DMG);
+        damage(e, T.KILL9_DMG, 'kill9');
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * T.KNOCK * 2, k.y * T.KNOCK * 2); e.x = m.x; e.y = m.y; }
       }
       strikeScenery(dir, T.KILL9_ARC_DEG);
@@ -265,7 +277,7 @@
         o.x += o.vx * dt; o.y += o.vy * dt;
         if (inWall(o)) return false;
         if (o.from === 'player') {
-          for (const e of alive()) { if (len(e.x - o.x, e.y - o.y) >= e.r + o.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, o.dmg); return false; } }
+          for (const e of alive()) { if (len(e.x - o.x, e.y - o.y) >= e.r + o.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, o.dmg, 'reflect'); return false; } }
           return true;
         }
         if (len(P.x - o.x, P.y - o.y) < T.PLAYER_R + o.r) {
@@ -283,7 +295,7 @@
       s.bolts = s.bolts.filter((b) => {
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (inWall(b)) { hitScenery(b); return false; }
-        for (const e of alive()) { if (len(e.x - b.x, e.y - b.y) >= e.r + b.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, b.dmg); return false; } }
+        for (const e of alive()) { if (len(e.x - b.x, e.y - b.y) >= e.r + b.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, b.dmg, b.ally ? 'ally' : 'echo'); return false; } }
         return true;
       });
     }
