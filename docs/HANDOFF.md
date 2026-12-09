@@ -26,8 +26,8 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-09)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- **2026-12-09: Chapter 3, systemd Station** (branch `ck-chapter3`, cache **`lilnux-v24`**, built; NOT merged or pushed yet: the
-  user tests before Chapter 4). 22 station rooms past the Kernel exit, `systemctl` from Systemd the Conductor as a context action
+- **2026-12-09: Chapter 3, systemd Station** (branch `ck-chapter3`, cache **`lilnux-v24`**, merged and pushed on the user's
+  "push it" so they can test before Chapter 4). 22 station rooms past the Kernel exit, `systemctl` from Systemd the Conductor as a context action
   on unit lamps (`status` / `restart` down a `Requires=` chain, fault boxes), service rooms that open when green, turret
   services, four creatures (spark, timer, crash loop, socket), the Failed Unit Golem (armoured until its lamps are green; PSU
   +20 stability), clue 4 (red visor after a Station rest), journal odd logs, the `ck-ch3` chapter end. Notes and every ruling:
@@ -267,7 +267,7 @@ Gotchas when writing e2e tests:
 - Known: on phones <= 440 px the hub top bar wraps to two rows (44 px buttons no longer fit one row).
 - **Controls round** (shipped 2026-12-06, v20): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
-- Chapter 2 shipped (v23). Chapter 3 built on `ck-chapter3` (v24), waiting on the user's test and their "push it"; then
+- Chapter 2 shipped (v23). Chapter 3 pushed (v24), waiting on the user's test; then
   **Chapter 4** (Filesystem Forest) per the 2026-12-08 design.
 - Chapter 3 playtest questions: does the lamp menu pausing the Golem fight feel soft; are the service-room chains clear
   without reading the toast text.
