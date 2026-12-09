@@ -45,6 +45,11 @@ NullNux finale makes him type from memory. PID 0 can't be deleted, so the ending
   shown truthfully in `history`. No `mv x /dev/null` (as root it really replaces `/dev/null` and breaks the system).
 - **Losing progress.** The first half's "sabotage" happens in a mirror region inside the core. Regions 1–5, their cleared
   rooms, items and bits are never touched.
+- **Anything with real-world consequences** (hard rule, the user, 2026-12-09): every command in the game is a
+  simulation. Typed text is only matched against patterns and drives game state. No code runs it, sends it anywhere,
+  or touches the real computer, its files, the network, or the browser outside the game window. `dnf`, `git`,
+  `systemctl suspend`, `kill -9 0` and the rest exist only as in-game effects. Real behaviour is described, never
+  executed. The review checks for this (no `eval`, `Function`, fetch, or storage outside `lilnux.save.v1`).
 - **Fake real harm** (hard rule): the fourth-wall break stays inside the game frame. No fake OS dialogs, no "deleting
   your files", no browser tricks.
 - **Explaining the twist before the midpoint.** No one says "you are NullNux" before `history`.
