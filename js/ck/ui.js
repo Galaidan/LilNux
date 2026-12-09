@@ -385,7 +385,7 @@
           : st.liltuxFreed ? 'Lil Tux is free. Walk him home: take the last door in the core.'
           : state.region === 'core' && st.nnRevealed ? 'It was you. NullNux typed as you while you rested. Undo every act, newest first, then face him at <b>The Idle Loop</b>.'
           : state.region === 'core' ? 'Lil Tux is calling from somewhere dark. Do what he asks.'
-          : ch >= 5 ? 'Lil Tux’s signal came from pid 0 on host colonel: from inside your own core. Chapter 6, The NullNux Paradox, is coming…'
+          : ch >= 5 ? 'Lil Tux’s signal came from pid 0 on host colonel: from inside your own core. Take the Bazaar exit past the <b>Pipe Serpent</b> into the core.'
           : ch === 4 && reg.chapter !== 5 ? 'The Forest is restored. Lil Tux’s signal leads up into /bin/bash: take the exit past the <b>Permission Gremlin King</b> into the Bash Bazaar.'
           : ch === 3 && reg.chapter !== 4 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest: take the exit past the <b>Failed Unit Golem</b>.'
           : ch === 2 && state.region !== 'systemd' ? 'The Kernel Core runs again. Lil Tux’s signal leads to systemd Station: take the exit past the <b>Runaway Core</b>.'

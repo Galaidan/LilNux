@@ -1230,6 +1230,7 @@ const tests = {
     assert.equal(r, 'choice', 'the voice offers the fix');
     assert.match(await pg.textContent('.ck-choice'), /▓|▒|░/, 'the real command only shows as static');
     assert.doesNotMatch(await pg.textContent('.ck-choice'), /echo 0/);
+    assert.deepEqual(await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).players[0].ck.story.nnActs, KEY), ['enable'], 'saved with the clear: a reload here can’t lose it');
     await pg.locator('.ck-choice button').nth(0).click(); await wait(150); await settle(pg);
     const st = await pg.evaluate(() => CK._test.main.state.story);
     assert.deepEqual(st.nnActs, ['enable']); assert.equal(st.nnRevealed, false);
@@ -1246,7 +1247,8 @@ const tests = {
     await pg.fill('.ck-learn input', 'history'); await pg.press('.ck-learn input', 'Enter'); await wait(400);
     const out = await pg.textContent('.ck-learn .ck-term-out');
     for (const want of ['history -d 1337', 'echo 0 > /sys/class/liltux/enable', 'kill -STOP 4242', 'sudo chmod 000 /dev/shm/.cage', "alias liltux='echo nobody home'"]) assert.ok(out.includes(want), 'history shows ' + want + '\n' + out);
-    assert.ok(!out.includes('1337  '), 'line 1337 itself is gone');
+    assert.ok(!out.includes('sudo mv /home/liltux'), 'the deleted line is gone');
+    assert.match(out, / 1337  echo "nobody look/, 'bash renumbered: no gap where 1337 was');
     await wait(1000); await settle(pg);
     assert.equal(await pg.evaluate(() => CK._test.main.state.story.nnRevealed), true);
     assert.equal(await nnOn(pg), false, 'the NullNux look is off');
@@ -1261,6 +1263,22 @@ const tests = {
     await winRoom(pg);
     assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 'c11')));
     assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-12).map((e) => e.html).join(' | ')), /Undone/);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a reload that skipped History Hall: Pip breaks through in the next room, so the reveal always plays'(b) {
+    const seen = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11'];
+    const pg = await openWith(b, Object.assign(CORE('c11', { nnActs: SWAP_ACTS.slice() }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen }, cleared: { core: seen.slice(1, 11) } }));
+    await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.nnRevealed), true);
+    assert.equal(await nnOn(pg), false);
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a reload mid-finale: NullNux beaten but Lil Tux not freed, the finale plays again'(b) {
+    const RN = Object.keys(CK_REGIONS.core); const seen = RN.filter((id) => id !== 'c21');
+    const pg = await openWith(b, Object.assign(CORE('c20', { nnActs: SWAP_ACTS.slice(), nnRevealed: true }), { explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: ['b0'], core: seen }, cleared: { core: seen.slice(1) } }));
+    for (let i = 0; i < 40 && !(await pg.evaluate(() => CK._test.main.state.story.liltuxFreed)); i++) { await settle(pg); await wait(100); }
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.liltuxFreed), true);
+    assert.ok(!(await pg.evaluate(() => CK._test.main.state.story.glitched.includes(CK.Rules.region('grub').home))));
     assert.deepEqual(pg.errs, []);
   },
   async 'the finale: NullNux hides behind four root terminals, the last command is systemctl suspend, and Lil Tux comes home'(b) {

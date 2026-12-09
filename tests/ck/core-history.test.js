@@ -29,7 +29,7 @@ test('trays: level 1 only the answer, level 2 adds its decoys, level 3 adds the 
 });
 test('history shows what was done in order, after the line NullNux deleted', () => {
   const lines = H.historyLines({ story: { nnActs: ['enable', 'stop'] } });
-  assert.deepEqual(lines, [' 1338  echo "nobody look in /dev/shm" > /dev/null', ' 1339  history -d 1337', ' 1340  echo 0 > /sys/class/liltux/enable', ' 1341  kill -STOP 4242', ' 1342  history']);
+  assert.deepEqual(lines, [' 1337  echo "nobody look in /dev/shm" > /dev/null', ' 1338  history -d 1337', ' 1339  echo 0 > /sys/class/liltux/enable', ' 1340  kill -STOP 4242', ' 1341  history']);
 });
 test('root terminals: thieves take answer tiles, fragments hint, kill -9 0 is caught', () => {
   for (const s of H.ROOT_STEPS) assert.ok(s.test.test(s.cmd), s.id);

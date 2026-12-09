@@ -65,13 +65,14 @@
   const twinOf = (id) => { const i = RECLAIM.indexOf(id); return i < 0 ? null : 'c' + (9 - i); };
   const levelOf = (id) => { const i = RECLAIM.indexOf(id); return i < 0 ? 0 : 1 + Math.floor(i / 3); };
 
-  // `history` at the midpoint. Line 1337 is gone: NullNux ran `history -d 1337` in Chapter 5. Bash prints "%5d  %s".
+  // `history` at the midpoint. NullNux ran `history -d 1337` in Chapter 5: bash deleted that line and renumbered the rest,
+  // so the old 1338 is now 1337 and there's no gap. Bash prints "%5d  %s".
   const PRE = ['echo "nobody look in /dev/shm" > /dev/null', 'history -d 1337'];
   const num = (n, cmd) => `${String(n).padStart(5)}  ${cmd}`;
   function historyLines(state) {
     const done = ((state.story && state.story.nnActs) || []).map(act).filter(Boolean);
     const cmds = PRE.concat(done.map((a) => a.sab), ['history']);
-    return cmds.map((c, i) => num(1338 + i, c));
+    return cmds.map((c, i) => num(1337 + i, c));
   }
 
   // The tray at a Reclaim lock. Level 1: just its tiles. Level 2: plus wrong neighbours. Level 3: plus everything learned.
