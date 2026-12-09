@@ -86,6 +86,13 @@
         case 'block': burst(ev.x, ev.y, COL.mint, 8, 70, true); blockFlash = 0.14; hitstop = Math.max(hitstop, 0.03); break;
         case 'guard-break': hexes.push({ x: P.x, y: P.y - 12, r0: 16, r1: 10, life: 0.3, max: 0.3, color: COL.coral, broken: true }); burst(P.x + P.face.x * 11, P.y - 11, COL.coral, 12, 80, true); shake(); break;
         case 'reveal': scans.push({ x: P.x, y: P.y - 8, life: 0.6, max: 0.6 }); break;
+        case 'ps': scans.push({ x: P.x, y: P.y - 8, life: 0.6, max: 0.6 }); rings.push({ x: P.x, y: P.y - 8, r0: 8, r1: 120, life: 0.5, max: 0.5, color: COL.violet }); break;
+        case 'fork-tell': burst(ev.x, ev.y - 10, COL.gold, 5, 40, true); break;
+        case 'fork': rings.push({ x: ev.x, y: ev.y - 6, r0: 2, r1: 14, life: 0.25, max: 0.25, color: COL.violet }); burst(ev.x, ev.y - 6, COL.violet, 6, 50); break;
+        case 'orphan': rings.push({ x: ev.x, y: ev.y - 6, r0: 12, r1: 4, life: 0.3, max: 0.3, color: COL.mint }); break;
+        case 'adopt': burst(ev.x, ev.y, COL.mint, 8, 50, true); break;
+        case 'reap': burst(ev.x, ev.y - 8, '#9fb3d9', 10, 40, true); break;
+        case 'defunct': rings.push({ x: ev.x, y: ev.y - 8, r0: 6, r1: 12, life: 0.2, max: 0.2, color: '#9fb3d9' }); break;
         case 'dash': hexes.push({ x: P.x, y: P.y - 12, r0: 9, r1: 22, life: 0.22, max: 0.22, color: COL.cyan }); break;
         case 'shield-block': hexes.push({ x: ev.x, y: ev.y, r0: 3, r1: 12, life: 0.2, max: 0.2, color: COL.cyan }); burst(ev.x, ev.y, COL.cyan, 6, 60, true); break;
         case 'swing': { // strikes 1 and 2 sweep opposite ways; 3, the finisher, is a wide magenta crescent with a kick
@@ -248,6 +255,7 @@
       for (const p of room.props || []) list.push({ y: (p.ty + p.h) * TILE, draw: () => drawProp(g, p) });
       list.push({ y: P.y - 2, draw: () => Pix.draw(g, spr.pip, pip.x, pip.y + (reduced() ? 0 : Math.round(Math.sin(t * 3) * 1.5)), { glow: 0.7 }) });
       list.sort((a, b) => a.y - b.y).forEach((it) => it.draw());
+      drawProcTree(g);
 
       // glowing cores and status lights bloom on top of the dark machines
       const pw = 0.18 + 0.82 * powerK; // glows stay low in an unpowered room
@@ -351,14 +359,39 @@
         default: break;
       }
     }
-    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith' };
+    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
       const b = spr[FOE_SPRITE[e.kind] + '_' + frame];
       shadow(g, e.x, e.y + e.r - 1, e.r * 0.8);
       const tell = e.state === 'tell' || e.sigTellT > 0;
-      Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha: visible ? 1 : 0.13, glow: visible ? 0.5 : 0, flash: !reduced() && (e.flash > 0 || (tell && Math.floor(t * 10) % 2 === 0)) });
+      const forking = e.tellT > 0 && e.kind === 'forker'; // a forker glows before it forks
+      Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha: !visible ? 0.13 : e.orphan ? 0.7 : 1, glow: visible ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
+    }
+    // `ps`: every tagged process shows its PID; a line runs from each child to its parent (PPID); parents wear a crown.
+    function drawProcTree(g) {
+      const tagged = (e) => !e.dead && sim.time < (e.taggedUntil || 0) && (!e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil);
+      const head = (e) => e.y - (FOE_H[e.kind] || 16) - 2;
+      for (const e of sim.enemies) {
+        if (!tagged(e) || !(e.ppid > 1)) continue;
+        const p = sim.enemies.find((q) => q.pid === e.ppid && !q.dead); if (!p) continue;
+        const d = Math.hypot(p.x - e.x, p.y - e.y); const n = Math.floor(d / 3);
+        g.fillStyle = e.kind === 'zombie' ? '#9fb3d9' : COL.violet; g.globalAlpha = 0.75;
+        for (let i = 1; i < n; i += 2) g.fillRect(Math.round(e.x + ((p.x - e.x) * i) / n), Math.round(e.y - 6 + ((p.y - e.y) * i) / n), 1, 1);
+        g.globalAlpha = 1;
+      }
+      for (const e of sim.enemies) {
+        if (!tagged(e)) continue;
+        const str = String(e.pid || ''); const w = str.length * 4 - 1; const x0 = Math.round(e.x - w / 2); const y0 = Math.round(head(e)) - 6;
+        g.fillStyle = 'rgba(6,10,28,0.8)'; g.fillRect(x0 - 1, y0 - 1, w + 2, 7);
+        g.fillStyle = e.orphan ? COL.mint : e.kind === 'zombie' ? '#9fb3d9' : COL.white;
+        for (let k = 0; k < str.length; k++) { const dg = DIGITS[Number(str[k])]; for (let i = 0; i < 15; i++) if (dg[i] === '1') g.fillRect(x0 + k * 4 + (i % 3), y0 + Math.floor(i / 3), 1, 1); }
+        if (sim.enemies.some((c) => c.ppid === e.pid && !c.dead && c !== e)) { // a crown on every parent
+          const cx = Math.round(e.x); const cy = y0 - 5; g.fillStyle = COL.gold;
+          g.fillRect(cx - 3, cy + 2, 7, 2); g.fillRect(cx - 3, cy, 1, 2); g.fillRect(cx, cy - 1, 1, 3); g.fillRect(cx + 3, cy, 1, 2);
+        }
+      }
     }
     function drawTells(g) {
       for (const k of tells) {
@@ -440,12 +473,12 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
       for (const e of sim.enemies) {
-        if (e.dead || e.boss) continue;
+        if (e.dead || e.boss || e.kind === 'zombie' || e.orphan) continue; // zombies are already dead; orphans are on their way to PID 1
         const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
         if (!visible) continue;
         const w = e.kind === 'loopWisp' ? 18 : 14; const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));

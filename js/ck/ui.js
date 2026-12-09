@@ -183,7 +183,7 @@
       heat.querySelector('b').style.width = Math.round(P.heat) + '%'; heat.classList.toggle('hot', hot);
       heat.setAttribute('aria-label', hot ? 'Overheated' : `Heat ${Math.round(P.heat)} percent`);
       const lock = hot ? (P.overheatUntil - sim.time) / T.OVERHEAT_LOCK : 0;
-      const full = { echo: T.ECHO_CD, ls: T.LS_CD };
+      const full = { echo: T.ECHO_CD, ls: T.LS_CD, ps: T.LS_CD };
       const dashFull = (P.dashFull || T.DASH_CD) * ((sim.mods && sim.mods.dashCdMul) || 1);
       for (const c of chips) {
         const left = c.id === 'dash' ? (P.dashCd || 0) / dashFull : Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0); // overheating locks tools, not the dash

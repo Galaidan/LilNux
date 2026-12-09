@@ -167,8 +167,8 @@ body.ck-open { overflow: hidden; }
 .ck-tool::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: conic-gradient(rgba(6, 10, 28, .78) calc(var(--cd) * 360deg), transparent 0); }
 .ck-tool.busy { color: var(--c-dim); }
-.ck-tbtn-echo, .ck-tbtn-ls, .ck-tbtn-dash { --cd: 0; overflow: hidden; }
-.ck-tbtn-echo::after, .ck-tbtn-ls::after, .ck-tbtn-dash::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+.ck-tbtn-echo, .ck-tbtn-ls, .ck-tbtn-ps, .ck-tbtn-dash { --cd: 0; overflow: hidden; }
+.ck-tbtn-echo::after, .ck-tbtn-ls::after, .ck-tbtn-ps::after, .ck-tbtn-dash::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: conic-gradient(rgba(6, 10, 28, .75) calc(var(--cd) * 360deg), transparent 0); }
 
 .ck-touchpad { position: absolute; inset: 0; z-index: 2; pointer-events: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -187,6 +187,7 @@ body.ck-open { overflow: hidden; }
 .ck-tbtn-dash { width: 56px; height: 56px; right: 84px; bottom: 66px; }
 .ck-tbtn-echo { width: 44px; height: 44px; right: 14px; bottom: 112px; font-size: 18px; }
 .ck-tbtn-ls { width: 44px; height: 44px; right: 146px; bottom: 112px; font-size: 18px; }
+.ck-tbtn-ps { width: 44px; height: 44px; right: 146px; bottom: 60px; font-size: 18px; }
 
 .ck-rotate { display: none; position: absolute; inset: 0; z-index: 9; background: #060a1c; color: var(--c-ink); text-align: center;
   flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
