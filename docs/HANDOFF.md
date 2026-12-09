@@ -23,9 +23,15 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 2. **🎮 Adventure — Colonel Kernel:** a top-down 3/4 pixel action-adventure for teens and adults: walk room to
    room, fight with `kill`, `trap`, dash and tools, solve circuit puzzles. Code: `js/ck/*.js`, `css/ck.css`.
 
-## Repository state (2026-12-08)
+## Repository state (2026-12-09)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
+- **2026-12-09: Chapter 2, The Kernel Core** (branch `ck-chapter2`, cache **`lilnux-v23`**, merged and pushed on the user's request
+  so they can test it before Chapters 3 and 4). 22 kernel rooms behind a Home door that opens once Lil Tux is taken, `ps` from
+  Sched, the process tree (orphans adopted by Pip, zombies reaped), four creatures, the Runaway Process Hydra (GPU), Nice and
+  Irq, Chapter 2 rest events and clue 3, the `ck-ch2` chapter end. Also a heat rework the user asked for: echo 90 heat per
+  shot, dash 15, a landed combo finisher vents 20%. Notes and every ruling: `docs/superpowers/plans/2026-12-09-chapter-2-kernel-core-README.md`.
+  Next: Chapter 3 (systemd Station), then Chapter 4 (Filesystem Forest), per the 2026-12-08 design.
 - **2026-12-08: collisions and depth** (branch `ck-collisions-depth`, cache **`lilnux-v22`** after a review fix, merged and pushed on the user's
   "push it" for a phone test). An invisible-wall audit (`tests/e2e/ck-collisions.e2e.js`) walks every room in three states; it
   found 33 invisible solid tiles (collected crystals, Lil Tux's empty spot, capacitor-bank edges, one bloom), all fixed. The
@@ -248,8 +254,6 @@ Gotchas when writing e2e tests:
 - **Firmware map** (the user's 2026-11-27 playtest complaints): signposting, area looks and friends shipped.
   Not done: varied room silhouettes (every room still has the same plaza outline). If "feels empty" survives the
   user's next playtest, that and denser interiors are the next lever.
-- When Chapter 2 starts, remind the user about the phase-runner and phaser plugins (see Plugins), once, with the
-  caveats.
 - Small, known: on an iPhone SE in landscape the top HUD wraps to two rows (nothing overlaps; the bars sit below).
 - **To check on a real iPhone** (not testable in Chromium here): the synthwave loop starts after the first tap; battery and
   heat with the hub left open (if it is warm or janky, drop the effects layer to fewer runners or an even lower frame
@@ -257,7 +261,9 @@ Gotchas when writing e2e tests:
 - Known: on phones <= 440 px the hub top bar wraps to two rows (44 px buttons no longer fit one row).
 - **Controls round** (shipped 2026-12-06, v20): not felt on a real phone yet: hold timing on the 🛡 and echo buttons,
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
-- Next: **Chapter 2** per the 2026-12-08 design (§11 room list, §13 build order), then 3 and 4, a playtest zip after each.
+- Chapter 2 shipped (v23). Waiting on the user's test, then **Chapter 3** and **4** per the 2026-12-08 design (§11, §13).
+- Heat rework (v23) not felt on a phone yet: is 90 per echo shot too harsh, is dash heat 15 noticeable.
+- Kernel HUD memory total counts every chapter ("0 / 17"); fix when Chapter 3 adds its own memories.
 - New audit test: `node tests/e2e/ck-collisions.e2e.js` (7 tests). Run it for every new room.
 
 ## Working with this user

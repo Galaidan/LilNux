@@ -16,10 +16,10 @@
     // trap held past the parry window: a barrier in front (± ARC from where you face). Absorbs, never reflects; each
     // block costs heat (BARRIER_HEAT x the hit's damage) and overheating breaks it. SIGKILL goes straight through.
     BARRIER_ARC_DEG: 70, BARRIER_ARC_KID: 85, BARRIER_MOVE_MUL: 0.5, BARRIER_HEAT: 1.2, BARRIER_KNOCK: 12,
-    ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 9, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
+    ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 90, DASH_HEAT: 15, KILL3_VENT: 0.2, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
     // echo held: a soft-lock reticle (shown after ECHO_AIM_SHOW, so taps don't flicker) on creatures, switches, terminals
     ECHO_AIM_SHOW: 0.12, ECHO_AIM_RANGE: 190,
-    LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75,
+    LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75, ECHO_N_HEAT: 0.8, PS_TAG: 6, PS_TAG_EF: 9,
     KILL9_CHARGE: 0.6, KILL9_DMG: 40, KILL9_RANGE: 34, KILL9_ARC_DEG: 100, BREAK_REACH: 36,
     MITE: { r: 6, speed: 45, shootEvery: 2.4, orbSpeed: 80, orbDmg: 8, contactDmg: 6,
       lungeEvery: 3.5, lungeTell: 0.4, lungeSpeed: 160, lungeTime: 0.3, lungeDmg: 10 },
@@ -51,20 +51,36 @@
         parryT: 0, recoverT: 0, parryCaught: false, trapHeld: false, guard: false, guardFace: { x: 0, y: 1 }, shieldT: 0, heat: 0, overheatUntil: 0, hitsTaken: 0, moving: false, chargeT: 0, charged: false,
       },
       enemies: [],
-      orbs: [], bolts: [], cooldowns: { echo: 0, ls: 0 },
+      orbs: [], bolts: [], cooldowns: { echo: 0, ls: 0, ps: 0 },
       spawnOrb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null }); },
       step,
     };
     const P = s.player;
     const ev = (type, x, y, extra) => s.events.push(Object.assign({ type, x: x === undefined ? P.x : x, y: y === undefined ? P.y : y }, extra || {}));
-    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil);
-    const alive = () => s.enemies.filter((e) => !e.dead);
+    const Proc = CK.Proc || null; // Chapter 2's process tree (PIDs, orphans, zombies)
+    const tagged = (e) => s.time < (e.taggedUntil || 0);
+    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e));
+    // the Hydra's body shrugs hits off until `ps` shows which one is the parent
+    const guarded = (e) => !!e.needsTag && !e.dead && !tagged(e);
+    const alive = () => s.enemies.filter((e) => !e.dead && !e.orphan);
+    // a zombie whose parent lives: the hit lands on something already dead
+    const defunct = (e) => !!Proc && e.kind === 'zombie' && !e.dead && !Proc.hittable(e, s.enemies);
 
     // What foes.js may see and do.
     const foeCtx = {
       room, rng, player: P, slow, get time() { return s.time; },
       orb(o) { s.orbs.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, r: T.ORB_R, dmg: o.dmg || M.orbDmg, unparryable: !!o.unparryable, from: 'enemy', src: o.src || null }); },
       ev(type, x, y, extra) { ev(type, x, y, extra); },
+      get enemies() { return s.enemies; },
+      pip() { return { x: P.x - 14, y: P.y - 22 }; }, // where Pip floats, beside the Colonel
+      // a parent forks a child at run time: new id, next PID, the parent's PID as PPID
+      spawn(kind, x, y, parent) {
+        const m = CK.Rooms.collides(room, x, y, 6) ? { x: parent ? parent.x : x, y: parent ? parent.y : y } : { x, y };
+        const e = CK.Foes.make(kind, m, nextId++, foeCtx);
+        if (Proc) Proc.adopt(e, parent, s.enemies);
+        s.enemies.push(e); ev('fork', e.x, e.y, { id: e.id, parent: parent ? parent.id : null });
+        return e;
+      },
       // A seeded walkable spot at least minDist from the Colonel (falls back to where the foe stands).
       floorPoint(minDist, e) {
         const TL = CK.Rooms.TILE;
@@ -77,7 +93,9 @@
         return { x: e ? e.x : P.x, y: e ? e.y : P.y };
       },
     };
+    let nextId = spawnList.length;
     s.enemies = spawnList.map((sp, i) => CK.Foes.make(sp.kind, sp, i, foeCtx));
+    if (Proc) Proc.assign(s.enemies, CK.rng(((opts.seed || 1) * 7 + 3) >>> 0)); // its own stream: Chapter 1 fights play out as before
 
     function hurt(dmg, x, y) {
       if (P.dashT > 0 || P.iframes > 0 || s.outcome) return false;
@@ -94,7 +112,13 @@
     function damage(e, n) {
       if (e.dead) return;
       e.hp -= n; e.flash = 0.08; ev('hit', e.x, e.y); s.events[s.events.length - 1].n = Math.round(n);
-      if (e.hp <= 0) { e.hp = 0; e.dead = true; ev('kill', e.x, e.y); }
+      if (e.hp <= 0) {
+        e.hp = 0; e.dead = true; ev('kill', e.x, e.y);
+        if (Proc) {
+          const r = Proc.onDeath(e, s.enemies);
+          r.orphans.forEach((o) => ev('orphan', o.x, o.y, { id: o.id })); r.reaped.forEach((z) => ev('reap', z.x, z.y, { id: z.id }));
+        }
+      }
     }
 
     // ---- player actions ---------------------------------------------------------------------
@@ -112,12 +136,15 @@
         const inArc = d <= range + e.r && (d < 1e-6 || angleBetween(dir, norm(dx, dy)) <= arc);
         if (!inArc) continue;
         near = true;
+        if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); continue; }
+        if (guarded(e)) { ev('guarded', e.x, e.y, { id: e.id }); continue; }
         if (!hittable(e)) continue;
         hit = true;
         damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));
         P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT);
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
+      if (fin && hit) P.heat *= 1 - T.KILL3_VENT; // a landed finisher vents a fifth of your heat
       if (strikeScenery(dir, arcDeg)) near = true;
       if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
     }
@@ -158,13 +185,17 @@
         const reveal = upgrades.includes('ls-a') ? T.LS_REVEAL_A : T.LS_REVEAL;
         s.enemies.forEach((e) => { e.revealedUntil = s.time + reveal; });
         s.cooldowns.ls = T.LS_CD * mods.cdMul; ev('reveal'); addHeat(T.LS_HEAT);
+      } else if (id === 'ps') { // tag the process tree; `ps -ef` shows everything, cloaked ones included
+        const ef = upgrades.includes('ps-ef'); const tag = ef ? T.PS_TAG_EF : T.PS_TAG;
+        s.enemies.forEach((e) => { e.taggedUntil = s.time + tag; if (ef) e.revealedUntil = Math.max(e.revealedUntil || 0, s.time + tag); });
+        s.cooldowns.ps = T.LS_CD * mods.cdMul; ev('ps'); addHeat(T.LS_HEAT);
       } else if (id === 'echo') {
         fireEcho(aim);
       }
     }
     function fireEcho(d) {
       s.bolts.push({ x: P.x + d.x * 8, y: P.y + d.y * 8, vx: d.x * T.ECHO_SPEED, vy: d.y * T.ECHO_SPEED, r: T.BOLT_R, dmg: T.ECHO_DMG });
-      s.cooldowns.echo = T.ECHO_CD * mods.cdMul * (upgrades.includes('echo-n') ? T.ECHO_N_MUL : 1); ev('echo'); addHeat(T.ECHO_HEAT);
+      s.cooldowns.echo = T.ECHO_CD * mods.cdMul * (upgrades.includes('echo-n') ? T.ECHO_N_MUL : 1); ev('echo'); addHeat(T.ECHO_HEAT * (upgrades.includes('echo-n') ? T.ECHO_N_HEAT : 1));
     }
 
     // ---- enemies ------------------------------------------------------------------------------
@@ -173,6 +204,7 @@
     function contact(e) {
       if (e.dead || s.time < e.stunUntil) return;
       if (len(e.x - P.x, e.y - P.y) >= T.PLAYER_R + e.r) return;
+      if (!e.contactDmg && e.state !== 'lunge') return; // zombies and orphans are harmless
       if (e.state === 'lunge' && onLungeContact(e)) return;
       const dmg = e.state === 'lunge' ? e.lungeDmg : e.contactDmg;
       if (P.dashT <= 0 && P.iframes <= 0 && shielded(e.x, e.y)) { // the barrier: bounce it off, no stun
@@ -207,6 +239,7 @@
       const sp = len(o.vx, o.vy) || T.ECHO_SPEED;
       const d = src ? norm(src.x - o.x, src.y - o.y) : norm(-o.vx, -o.vy);
       o.vx = d.x * sp; o.vy = d.y * sp; o.from = 'player'; o.dmg *= T.REFLECT_MUL;
+      if (src && src.parryStun) src.stunUntil = s.time + src.parryStun; // a caught spinlock stops spinning
       P.parryCaught = true; ev('parry', o.x, o.y);
       return true;
     }
@@ -228,7 +261,7 @@
         o.x += o.vx * dt; o.y += o.vy * dt;
         if (inWall(o)) return false;
         if (o.from === 'player') {
-          for (const e of alive()) if (hittable(e) && len(e.x - o.x, e.y - o.y) < e.r + o.r) { damage(e, o.dmg); return false; }
+          for (const e of alive()) { if (len(e.x - o.x, e.y - o.y) >= e.r + o.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, o.dmg); return false; } }
           return true;
         }
         if (len(P.x - o.x, P.y - o.y) < T.PLAYER_R + o.r) {
@@ -246,7 +279,7 @@
       s.bolts = s.bolts.filter((b) => {
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (inWall(b)) { hitScenery(b); return false; }
-        for (const e of alive()) if (hittable(e) && len(e.x - b.x, e.y - b.y) < e.r + b.r) { damage(e, b.dmg); return false; }
+        for (const e of alive()) { if (len(e.x - b.x, e.y - b.y) >= e.r + b.r) continue; if (defunct(e)) { ev('defunct', e.x, e.y, { id: e.id }); return false; } if (hittable(e)) { damage(e, b.dmg); return false; } }
         return true;
       });
     }
@@ -284,6 +317,7 @@
       if (inp.dash && P.dashCd > 0 && P.dashCd <= T.DASH_BUFFER) P.dashBuf = T.DASH_BUFFER; // nearly ready: keep the press
       P.dashBuf = Math.max(0, P.dashBuf - dt);
       if ((inp.dash || P.dashBuf > 0) && free && P.dashT <= 0 && P.dashCd <= 0) {
+        if (s.time >= P.overheatUntil) addHeat(T.DASH_HEAT); // dashing warms you, but never re-locks an overheat
         P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0; P.queued = false; P.dashBuf = 0;
         if (P.guard) { P.guard = false; ev('guard-down'); } // a dash drops the barrier
         ev('dash');
@@ -330,7 +364,7 @@
       updateOrbs(dt);
       for (const e of s.enemies) contact(e);
 
-      if (!s.outcome && s.hadFoes && !alive().length) { s.outcome = 'win'; s.clean = P.hitsTaken === 0; ev('clear'); }
+      if (!s.outcome && s.hadFoes && !s.enemies.some((e) => (Proc ? Proc.counts(e) : !e.dead))) { s.outcome = 'win'; s.clean = P.hitsTaken === 0; ev('clear'); }
     }
     function startParry() {
       if (P.recoverT > 0 || P.parryT > 0) return;

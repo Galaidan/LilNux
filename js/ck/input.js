@@ -10,7 +10,7 @@
   function mapKey(key) { return (key && KEYS[String(key).toLowerCase()]) || null; }
   // Keys 1-3 fire the tools in loadout order.
   function slotTool(list, slot) { const i = Number(String(slot).replace('slot', '')); return (list && list[i]) || null; }
-  const TOOL = { echo: 1, ls: 1, cd: 1 };
+  const TOOL = { echo: 1, ls: 1, cd: 1, ps: 1 };
 
   // Thumb offset -> movement vector: zero inside the dead zone, rescaled so the zone's edge is 0, clamped to length 1.
   function stickVector(dx, dy, radius, dead) {
@@ -22,7 +22,7 @@
     return { x: (dx / l) * m, y: (dy / l) * m };
   }
 
-  const PRESS = { kill: 1, trap: 1, dash: 1, echo: 1, ls: 1, cd: 1, use: 1, lock: 1, cycle: 1, slot0: 1, slot1: 1, slot2: 1 };
+  const PRESS = { kill: 1, trap: 1, dash: 1, echo: 1, ls: 1, cd: 1, ps: 1, use: 1, lock: 1, cycle: 1, slot0: 1, slot1: 1, slot2: 1 };
   const STICK_R = 40;
   const BUTTONS = [
     { act: 'kill', label: '⚔', name: 'kill — strike' },
@@ -31,6 +31,7 @@
     { act: 'echo', label: '📣', name: 'echo — hold to aim, let go to shoot' },
     { act: 'ls', label: '🔦', name: 'ls — light pulse' },
     { act: 'cd', label: '🌀', name: 'cd — use a terminal or sign' },
+    { act: 'ps', label: '🧬', name: 'ps — tag the process tree' },
     { act: 'use', label: '✋', name: 'use' },
   ];
 
@@ -132,6 +133,7 @@
     ];
     pad.querySelector('.ck-tbtn-use').hidden = true;
     pad.querySelector('.ck-tbtn-cd').hidden = true;
+    pad.querySelector('.ck-tbtn-ps').hidden = true;
     L.forEach(([t, n, f]) => t.addEventListener(n, f, n === 'keydown' ? false : { passive: false }));
 
     function now() { return root.performance && performance.now ? performance.now() : Date.now(); }
@@ -151,7 +153,7 @@
       // Which tools fill the slots (keys 1-3, and which touch tool buttons show).
       setTools(list) {
         tools = (list || []).slice();
-        pad.querySelectorAll('.ck-tbtn-echo, .ck-tbtn-ls, .ck-tbtn-cd').forEach((b) => { b.hidden = !tools.includes(b.dataset.act); });
+        pad.querySelectorAll('.ck-tbtn-echo, .ck-tbtn-ls, .ck-tbtn-cd, .ck-tbtn-ps').forEach((b) => { b.hidden = !tools.includes(b.dataset.act); });
       },
       // The touch context button: shown with a label near something to talk to or use.
       // The lock-on toggle by the stick: shown only while there's something to fight; pressed while locked.

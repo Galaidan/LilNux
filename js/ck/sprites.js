@@ -439,7 +439,112 @@
   });
   const barrier = grid(16, 16, (x, y) => ((x + y) % 4 === 0 ? 'W' : (x + y) % 4 === 1 ? 'm' : (x - y + 32) % 6 === 0 ? 'v' : null));
 
+  // ---- Chapter 2: the Kernel Core ----------------------------------------------------------------
+  // Fork Imp (14x16): a small violet child process, two horns, darting legs.
+  const forkImp = (f) => grid(14, 16, (x, y) => {
+    if (y <= 3) return (x === 3 || x === 10) && y >= 1 ? 'm' : null;
+    if (y >= 13) return (x === 4 + f || x === 9 - f) ? 'k' : null;
+    if (!inEll(x, y, 6.5, 8, 5.5, 5)) return null;
+    if (!inEll(x, y, 6.5, 8, 4.5, 4)) return 'k';
+    if (y === 7 && (x === 4 || x === 9)) return 'g';
+    if (y === 10 && x >= 5 && x <= 8) return 'k';
+    return y < 7 ? 'm' : 'v';
+  });
+  // Forker (22x24): the parent, a domed process with a fork glyph on its belly that splits into children.
+  const forker = (f) => grid(22, 24, (x, y) => {
+    if (y >= 21) return (x === 6 || x === 7 || x === 14 || x === 15) ? (y === 23 ? 'k' : 'V') : null;
+    if (!inEll(x, y, 10.5, 12, 9.5, 9.5 + (f ? 0.5 : 0))) return null;
+    if (!inEll(x, y, 10.5, 12, 8.5, 8.5 + (f ? 0.5 : 0))) return 'k';
+    if (y === 8 && (x === 7 || x === 14)) return 'a';
+    if (y === 9 && (x === 7 || x === 14)) return 'O';
+    const fx = x - 10.5; // the fork glyph: a stem that branches in two
+    if (y >= 15 && y <= 18 && Math.abs(fx) < 1) return 'y';
+    if (y >= 12 && y < 15 && (Math.abs(fx - (15 - y)) < 0.8 || Math.abs(fx + (15 - y)) < 0.8)) return 'y';
+    if (y < 7) return 'V';
+    return inEll(x, y, 10.5, 13, 5, 4) ? 'v' : 'V';
+  });
+  // Zombie (16x20): a grey <defunct> process, X eyes, one arm out, shambling.
+  const zombie = (f) => grid(16, 20, (x, y) => {
+    if (y >= 16) return (x === 5 + f || x === 10 - f) ? (y === 19 ? 'k' : 'L') : null;
+    if (y >= 9 && y <= 10 && x >= 12 && x <= 15) return y === 9 ? 'd' : 'k';
+    if (!inEll(x, y, 7.5, 9, 6, 7.5)) return null;
+    if (!inEll(x, y, 7.5, 9, 5, 6.5)) return 'k';
+    if ((y === 6 || y === 8) && (x === 5 || x === 7 || x === 9 || x === 11)) return 'X';
+    if (y === 7 && (x === 6 || x === 10)) return 'X';
+    if (y === 11 && x >= 6 && x <= 9) return 'k';
+    return (x + y + f) % 5 === 0 ? 'L' : 'd';
+  });
+  // Spinlock (20x20): a padlock ring with four spokes that turn between frames.
+  const spinlock = (f) => grid(20, 20, (x, y) => {
+    const dx = x - 9.5; const dy = y - 10.5; const r = Math.hypot(dx, dy);
+    if (y <= 4 && r > 6 && r < 9 && Math.abs(dx) <= 5) return 'd'; // the shackle
+    if (r > 8.5) return null;
+    if (r > 7.5) return 'k';
+    if (r < 2.2) return 'W';
+    const a = Math.atan2(dy, dx) + (f ? Math.PI / 4 : 0);
+    if (Math.abs(Math.sin(a * 2)) < 0.22) return 'c';
+    return r > 6 ? 'B' : 'S';
+  });
+  // Sched (24x28): the scheduler, a violet juggler with three process balls in the air.
+  const schedSpr = grid(24, 28, (x, y) => {
+    if (y <= 4) return [[5, 2, 'g'], [11, 0, 'a'], [18, 2, 'c']].some(([bx, by]) => Math.abs(x - bx) <= 1 && Math.abs(y - by - 1) <= 1) ? ['g', 'a', 'c'][[5, 11, 18].indexOf([5, 11, 18].find((bx) => Math.abs(x - bx) <= 1))] : null;
+    if (y >= 24) return (x >= 8 && x <= 10) || (x >= 13 && x <= 15) ? (y === 27 ? 'k' : 'V') : null;
+    if (y >= 11 && y <= 13 && (x <= 3 || x >= 20)) return x === 0 || x === 23 ? 'k' : 'v';
+    if (!inEll(x, y, 11.5, 15, 8.5, 9)) return null;
+    if (!inEll(x, y, 11.5, 15, 7.5, 8)) return 'k';
+    if (y === 12 && (x === 9 || x === 14)) return 'W';
+    if (y === 16 && x >= 9 && x <= 14) return 'k';
+    return y < 14 ? 'v' : (x + y) % 6 === 0 ? 'y' : 'V';
+  });
+  // Nice (24x28): a soft mint blob with a little halo, bowing politely.
+  const niceSpr = grid(24, 28, (x, y) => {
+    if (y <= 3) return inEll(x, y, 11.5, 2, 6, 1.6) && !inEll(x, y, 11.5, 2, 4, 0.8) ? 'y' : null;
+    if (y >= 25) return (x >= 7 && x <= 9) || (x >= 14 && x <= 16) ? (y === 27 ? 'k' : 'E') : null;
+    if (!inEll(x, y, 11.5, 15, 9.5, 10)) return null;
+    if (!inEll(x, y, 11.5, 15, 8.5, 9)) return 'k';
+    if (y === 13 && (x === 8 || x === 15)) return 'k';
+    if (y === 17 && x >= 10 && x <= 13) return x === 10 || x === 13 ? 'k' : 'r';
+    return y < 10 ? 'W' : 'g';
+  });
+  // Irq (24x28): a coral interrupt, a jagged bolt shape with wide eyes, hand up.
+  const irqSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x >= 8 && x <= 10) || (x >= 13 && x <= 15) ? (y === 27 ? 'k' : 'R') : null;
+    if (x >= 19 && x <= 21 && y >= 3 && y <= 10) return x === 19 || y === 3 ? 'k' : 'r';
+    const zig = Math.abs(((y * 1.3) % 6) - 3) - 1.5;
+    if (Math.abs(x - 11.5 - zig) > 8 - Math.abs(y - 14) * 0.25 || y < 4) return null;
+    if (Math.abs(x - 11.5 - zig) > 7 - Math.abs(y - 14) * 0.25 || y === 4 || y === 24) return 'k';
+    if ((y === 11 || y === 12) && (x === 8 || x === 9 || x === 14 || x === 15)) return y === 11 ? 'W' : 'k';
+    if (y === 17 && x >= 10 && x <= 13) return 'k';
+    return y < 9 ? 'y' : 'r';
+  });
+
+  // Runaway Process Hydra body (44x40): a swollen violet process with a glowing core and stumps where heads fork from.
+  const hydraBody = (f) => grid(44, 40, (x, y) => {
+    const ry = 15 + (f ? 1 : 0);
+    if (y >= 35) return (x >= 12 && x <= 15) || (x >= 28 && x <= 31) ? (y === 39 ? 'k' : 'V') : null;
+    for (const [sx, sy] of [[6, 10], [37, 10], [21.5, 3]]) if (inEll(x, y, sx, sy, 3, 3)) return inEll(x, y, sx, sy, 2, 2) ? 'M' : 'k';
+    if (!inEll(x, y, 21.5, 20, 19, ry)) return null;
+    if (!inEll(x, y, 21.5, 20, 18, ry - 1)) return 'k';
+    if (inEll(x, y, 21.5, 21, 6, 5)) return inEll(x, y, 21.5, 21, 3, 2.5) ? 'W' : 'm';
+    if (y === 13 && (x === 15 || x === 28)) return 'a';
+    if ((x * 3 + y * 5 + f) % 11 === 0) return 'M';
+    return y < 14 ? 'v' : 'V';
+  });
+  // A Hydra head (18x18): a fanged process head on a short neck, amber eyes.
+  const hydraHead = (f) => grid(18, 18, (x, y) => {
+    if (y >= 14) return x >= 7 && x <= 10 ? (y === 17 ? 'k' : 'V') : null;
+    if (!inEll(x, y, 8.5, 8, 8, 6.5)) return null;
+    if (!inEll(x, y, 8.5, 8, 7, 5.5)) return 'k';
+    if (y === 6 && (x === 5 || x === 12)) return 'a';
+    if (y === 11 && x >= 4 && x <= 13) return (x + f) % 3 === 0 ? 'W' : 'k';
+    return y < 5 ? 'm' : 'v';
+  });
+
   const SET = {
+    hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
+    forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },
+    zombie_0: { rows: zombie(0) }, zombie_1: { rows: zombie(1) }, spinlock_0: { rows: spinlock(0) }, spinlock_1: { rows: spinlock(1) },
+    sched: { rows: schedSpr }, nice: { rows: niceSpr }, irq: { rows: irqSpr },
     bios: { rows: bios }, grub: { rows: grubSpr }, liltux: { rows: liltux }, cmos: { rows: cmosSpr }, opti: { rows: optiSpr }, acpi: { rows: acpiSpr },
     wisp_0: { rows: wisp(0) }, wisp_1: { rows: wisp(1) }, boot_0: { rows: boot(0) }, boot_1: { rows: boot(1) },
     wraith_0: { rows: wraith(0) }, wraith_1: { rows: wraith(1) },

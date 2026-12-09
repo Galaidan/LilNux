@@ -11,6 +11,8 @@
     grub: ['ck-r2', '🐛', 'Bootloader Boss'],
     clean: ['ck-clean', '🧼', 'Clean Fixer'],
     chapter: ['ck-ch1', '🎖️', 'Chapter 1: Boot Sequence'],
+    kernel: ['ck-r3', '🧬', 'Process Tamer'],
+    chapter2: ['ck-ch2', '🧬', 'Chapter 2: The Kernel Core'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -159,6 +161,8 @@
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
           if (p.kind === 'pedestal') { p.icon = typeof node.ref === 'string' ? 'mod_' + node.ref : 'bits'; p.taken = R.isCleared(state, id); }
         }
+        // Chapter 2 opens at Home: once Lil Tux is taken, a door east leads down into the Kernel Core
+        if (region.id === 'grub' && id === region.home && state.story.liltuxTaken) room.addGate(28, 7, 2, 2);
         // nothing drawn = nothing solid: a collected crystal and an empty character spot are plain floor
         const whoHere = node.friend || (node.kind === 'character' && node.ref !== 'pip' && !(node.ref === 'liltux' && state.story.liltuxTaken) ? node.ref : null);
         for (const p of room.props.slice()) if ((p.kind === 'crystal' && p.taken) || (p.kind === 'npc' && !whoHere)) room.clearTile(p.tx, p.ty);
@@ -170,7 +174,7 @@
         const who = whoHere;
         const view = { room, sim, accent: node.accent || region.accent, dark: !!node.dark, glitched: state.story.glitched.includes(id),
           npcs: npc && who ? [{ who, tx: npc.tx, ty: npc.ty }] : [], seed: CK.RoomGen.hash(id),
-          zone: node.zone, glow: !!node.hidden, powered: R.isPowered(state, id), regionPower: R.regionPowered(state), goalSide: R.goalSide(state, id) };
+          zone: node.zone, theme: region.theme || null, glow: !!node.hidden, powered: R.isPowered(state, id), regionPower: R.regionPowered(state), goalSide: R.goalSide(state, id) };
         if (!scene) {
           scene = CK.RoomScene.create(Object.assign({ engine, input, onEvent, paused, onDoor, onNear, onTouch, onUse, onCd, onFrame: (cam, v, P) => ui.signs.frame(cam, v, P) }, view));
           engine.setScene(scene); engine.start();
@@ -240,6 +244,10 @@
         if (ev.type === 'lock') sound('pop');
         if (ev.type === 'lock-none' && Date.now() - (firsts.lockNone || 0) > 4000) { firsts.lockNone = Date.now(); ui.toast('◎ Nothing in view to lock onto. Face a creature first (cloaked ones need <code>ls</code>).'); }
         if (ev.type === 'sigkill' && !firsts.sigkill) { firsts.sigkill = true; ui.toast(LINES.sigkill); }
+        if (ev.type === 'ps') { sound('pop'); procClue(); }
+        if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
+        if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
+        if (ev.type === 'orphan' && !firsts.orphan) { firsts.orphan = true; ui.toast('🧬 Orphaned! Their parent is gone, so PID 1 adopts them. Here comes Pip.'); }
         if (ev.type === 'switch' && roomId === 'f1' && !state.switches.includes('f1')) {
           state.switches.push('f1'); room.openBridge(); signsRefresh(false); save(); ui.toast('⚡ The bridge slides out across the gap.');
         }
@@ -317,14 +325,24 @@
         claim(); save();
       }
       async function exit() {
-        if (state.region !== 'firmware') return;
-        R.enterRegion(state, 'grub'); save();
-        enterRoom(state.node, null);
-        await intro();
+        const next = state.region === 'firmware' ? 'grub' : state.region === 'grub' && state.story.liltuxTaken ? 'kernel' : null;
+        if (next) { R.enterRegion(state, next); save(); enterRoom(state.node, null); await intro(); return; }
+        if (state.region === 'kernel') await chapterEnd(2);
+      }
+      // The end of a chapter: the badge and the cliffhanger the first time; after that the gate says what's next.
+      async function chapterEnd(n) {
+        const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
+        if (!first) { await say('pip', ['systemd Station is still booting up on the other side. Chapter 3 is coming, Colonel. Go explore while we wait.']); return; }
+        h.giveBadge(...BADGES.chapter2); sound('win');
+        await ui.banner('Chapter 2 Complete', 'The Kernel Core runs again', 3200);
+        await say('pip', ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
+          'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
+          'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.',
+          'systemd Station is still booting. Chapter 3 is coming. Until then, try `ps -ef` and `cat /proc/interrupts` in the real Terminal.']);
       }
       async function intro() {
         const region = reg();
-        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : 'Region 2');
+        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
         state.seenIntro = true; save();
@@ -383,7 +401,8 @@
         busy(async () => {
           const c = W.CREATURES[reg().nodes[to].ref.creature];
           const pick = await ui.choice('☠ ' + c.name, [{ label: 'Fight!', html: '⚔️ Fight!', value: 'fight', primary: true }, { label: 'Not yet', html: '↩ Not yet — step back', value: 'back' }],
-            `Pip: “That’s the ${c.name}. ${c.weakText}”` + (c.cloaked && !state.equipped.includes('ls') ? ' ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.' : ''));
+            `Pip: “That’s the ${c.name}. ${c.weakText}”` + (c.cloaked && !state.equipped.includes('ls') ? ' ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.' : '')
+            + (c.weak === 'ps' && !state.equipped.includes('ps') ? ' ⚠ You don’t have ps equipped. Its body can’t be hurt until ps tags it! Step back and equip ps in Pip → Items.' : ''));
           if (pick !== 'fight') {
             const IN = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[side];
             scene.place(sim.player.x + IN[0] * 24, sim.player.y + IN[1] * 24); return;
@@ -443,7 +462,7 @@
         const targets = R.travelTargets(state);
         if (!targets.length) { ui.toast('🌀 Nowhere to jump yet — visit more safe rooms first.'); return; }
         busy(async () => {
-          const region = reg(); const nm = (t) => region.nodes[t].label.replace(/\s+/g, '_');
+          const nm = (t) => R.regionOf(t).nodes[t].label.replace(/\s+/g, '_'); // targets can be in any region reached
           const pick = await ui.choice('🌀 cd — fast travel', targets.map((t) => ({ label: `cd ${nm(t)}`, html: `<code>cd ${nm(t)}</code>`, value: t })).concat([{ label: 'Cancel', value: null }]));
           if (pick && R.fastTravel(state, pick)) { R.reveal(state, pick); state.checkpoint = { region: state.region, node: pick }; save(); enterRoom(pick, null); sound('pop'); }
         });
@@ -498,6 +517,17 @@
         if (ev.type === 'rebreak') await say('pip', [`Huh. The ${region.nodes[ev.node].label} circuit is broken again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
+      }
+      // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
+      function procClue() {
+        const ef = state.upgrades.includes('ps-ef'); const c = S.procClue(state, { room: roomId, ef });
+        if (c) {
+          save();
+          busy(async () => {
+            ui.toast(`✦ <code>ps -ef</code> lists one process you didn’t expect:<br><code>${c.line}</code>`);
+            await say('pip', ['Owner: colonel? That’s you. You don’t own any kernel workers… do you?', 'Probably a display bug. /proc does weird things. Probably.']);
+          });
+        } else if (roomId === 'k15' && !ef && !state.story.clue3 && !firsts.procHint) { firsts.procHint = true; ui.toast('🧬 Plain <code>ps</code> only lists your own processes. <code>ps -ef</code> would show every process in /proc.'); }
       }
       async function breakReminder() {
         const who = state.story.liltuxMet && !state.story.liltuxTaken ? 'liltux' : 'pip';

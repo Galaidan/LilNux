@@ -66,7 +66,7 @@
       real: 'echo prints whatever you give it. `echo hello` prints hello. Add > to write it into a file: `echo hi > note.txt`.',
       example: 'echo "Hello, Fedora"',
       fight: { type: 'bolt', dmg: 10, cd: 0.35, heat: 9 },
-      upgrade: { id: 'echo-n', cmd: 'echo -n', cost: 30, blurb: 'no trailing newline: bolts fire 25% faster' },
+      upgrade: { id: 'echo-n', cmd: 'echo -n', cost: 30, blurb: 'no trailing newline: bolts fire 25% faster and run 20% cooler' },
     },
     ls: {
       id: 'ls', cmd: 'ls', name: 'List Scan', icon: '🔦', teacher: 'bios', learnTest: /^ls(\s|$)/,
