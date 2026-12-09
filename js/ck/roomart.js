@@ -31,14 +31,15 @@
   const isVoid = (room, tx, ty) => tileAt(room, tx, ty) === '~';
   const WALK = { '.': 1, ',': 1, P: 1, m: 1, '%': 1, w: 1, G: 1, K: 1, '>': 1 };
   // Every legend character paint() understands (rooms.js has the meanings).
-  const TILES = '#.,DPmo~&%HT=_!tcp*sb>wGKRMVQUZLCYJNifzyX';
+  const TILES = '#.,DPmo~&%HT=_!tcp*sb>wGKRMVQUZLCYJNifzyXIOBWuqhrlkS';
   // What paint() draws for each room tile: side doors are bridge ends, a retracted bridge is void,
   // props (terminal, NPC spot, pedestal, crystal, sign, switch, block, gate) stand on plain plaza.
   function artView(room) {
     const tiles = room.tiles.map((row, ty) => row.map((c) => {
       if (c === 'D' && ty > 0) return '=';
       if (c === '_') return '~';
-      if ('tcp*s!b>ifzyX'.includes(c)) return '.'; // props and Chapter 2 spawns stand on plain floor
+      if ('tcp*s!b>ifzyXuqhrlkS'.includes(c)) return '.'; // props and Chapter 2-3 spawns stand on plain floor
+      if (c === 'I') return '~'; // Chapter 3 track beds sit below the platforms; the station painter lays rails in them
       return c;
     }));
     return { cols: room.cols, rows: room.rows, w: room.w, h: room.h, tiles, landmarks: room.landmarks || [] };
@@ -67,9 +68,11 @@
     gate: { tint: ['#b6ff5c', 0.10], motif: 'gate', c: ['#8fb05a', '#b6ff5c'] }, // the exit glows GRUB lime
   };
 
-  // A chapter theme (Chapter 2 'kernel') repaints some palette slots for one paint, then puts them back.
+  // A chapter theme ('kernel', 'systemd') repaints some palette slots for one paint, then puts them back.
+  const THEME_ART = { kernel: 'KernelArt', systemd: 'StationArt' };
+  const themeArt = (theme) => (theme && THEME_ART[theme] && CK[THEME_ART[theme]]) || null;
   function paint(room, opts) {
-    const K = opts && opts.theme === 'kernel' ? CK.KernelArt : null;
+    const K = opts ? themeArt(opts.theme) : null;
     if (!K) return paintRoom(room, opts, null);
     const saved = {}; for (const k of Object.keys(K.PALETTE)) saved[k] = ART[k];
     Object.assign(ART, K.PALETTE);
@@ -78,7 +81,7 @@
 
   function paintRoom(room, opts, K) {
     opts = opts || {};
-    room = artView(room);
+    const raw = room; room = artView(room);
     const accent = opts.accent || '#ffb347';
     const R = rngOf(opts.seed || 7);
     const ground = canvasOf(room.w, room.h); const g = ground.getContext('2d');
@@ -141,7 +144,7 @@
       if (walkPx(ex, ey)) padAt(ex, ey);
     }
 
-    if (K) K.floor(g, room, R, { walkPx, dot, box }); // the chapter's own floor marks
+    if (K) K.floor(g, room, R, { walkPx, dot, box, raw }); // the chapter's own floor marks
 
     // ---- 3b. area motif: floor lines that carry the area's look (dim here; bright on the lit layer) ----
     const zoneStyle = ZONE[opts.zone] || null;
@@ -519,7 +522,7 @@
   // Everything stays darker than the cliff faces, so nothing behind a plaza looks walkable.
   function deep(w, h, seed, m, theme) {
     m = m || 0;
-    if (theme === 'kernel') return Object.assign(CK.KernelArt.deep(w, h, rngOf(seed || 3), m, canvasOf), { margin: m, theme }); const W = w + 2 * m; const H = h + 2 * m; const R = rngOf(seed || 3); const lights = [];
+    if (themeArt(theme)) return Object.assign(themeArt(theme).deep(w, h, rngOf(seed || 3), m, canvasOf), { margin: m, theme }); const W = w + 2 * m; const H = h + 2 * m; const R = rngOf(seed || 3); const lights = [];
     // far
     const far = canvasOf(W, H); let g = far.getContext('2d');
     box(g, 0, 0, W, H, ART.void0);

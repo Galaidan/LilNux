@@ -25,7 +25,7 @@
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
     let dark = !!o.dark; let glitched = !!o.glitched; let npcs = o.npcs || [];
-    let litT = 0; let flickerT = 0; let slideT = 0; let slideDir = null;
+    let litT = 0; let flickerT = 0; let visorT = 0; let slideT = 0; let slideDir = null;
     let latch = null; let near = null; let touched = new Set();
     const tells = []; // SIGKILL telegraphs
     let darkLayer = null;
@@ -131,7 +131,7 @@
       const sliding = slideT > 0; if (sliding) slideT = Math.max(0, slideT - dt); // a room slide finishes even under a dialogue
       if (o.paused && o.paused()) { if (input) input.clear(); return; }
       t += dt;
-      litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt);
+      litT = Math.max(0, litT - dt); flickerT = Math.max(0, flickerT - dt); visorT = Math.max(0, visorT - dt);
       for (const k of tells) k.life -= dt; prune(tells);
       if (sliding) { if (input) input.read(); return; }
       const P = sim.player;
@@ -182,7 +182,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -295,6 +295,13 @@
       let alpha = 1;
       if (P.iframes > 0 && P.dashT <= 0) alpha = reduced() ? 0.6 : (Math.floor(t * 15) % 2 ? 0.25 : 1);
       Pix.draw(g, s.b, P.x, P.y, { flip: s.flip, alpha, flash: hurtFlash > 0 && !reduced(), glow: 0.35 });
+      // clue 4: after a rest in the Station, standing still, his visor flickers red
+      if (visorT > 0 && !P.moving && P.attackT <= 0 && P.dashT <= 0 && P.face.y >= 0 && Math.abs(P.face.x) <= Math.abs(P.face.y)
+        && (reduced() || Math.floor(t * 7) % 3 !== 0)) {
+        const L = Math.round(P.x - 16); const T0 = Math.round(P.y - 32);
+        g.fillStyle = '#ff2a3d'; g.fillRect(L + 11, T0 + 9, 10, 3); g.fillStyle = '#ffb3ba'; g.fillRect(L + 12, T0 + 10, 2, 1); g.fillRect(L + 18, T0 + 10, 2, 1);
+        g.globalAlpha = 0.25; g.fillStyle = '#ff2a3d'; g.fillRect(L + 8, T0 + 7, 16, 7); g.globalAlpha = 1;
+      }
     }
     function drawMite(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
@@ -358,18 +365,40 @@
         case 'switch': Pix.draw(g, room.tiles.some((r) => r.includes('_')) ? spr.switch_off : spr.switch_on, fx, fy, { glow: 0.5 }); break;
         case 'block': Pix.draw(g, spr.block, fx, fy, { glow: 0.3 }); break;
         case 'gate': Pix.draw(g, spr.gate, fx, fy, { glow: 0.6 }); break;
+        case 'unit': { // a status lamp: post, hood, and the lamp in its unit's colour (green active, red failed, grey inactive)
+          const st = p.unit ? p.unit.state : 'inactive'; const col = st === 'active' ? '#6dffb0' : st === 'failed' ? '#ff5d73' : '#8a93a6';
+          const blink = st === 'failed' && !reduced() ? 0.55 + 0.45 * Math.sin(t * 6) : 1;
+          shadow(g, fx, fy - 1, 6); g.fillStyle = '#56627e'; g.fillRect(fx - 1, fy - 22, 3, 22); g.fillStyle = '#161b26'; g.fillRect(fx - 4, fy - 3, 9, 3);
+          g.fillStyle = '#36405a'; g.fillRect(fx - 5, fy - 30, 11, 4); g.globalAlpha = blink; g.fillStyle = col; g.fillRect(fx - 3, fy - 26, 7, 5);
+          g.fillStyle = '#ffffff'; g.fillRect(fx - 2, fy - 25, 3, 1); g.globalAlpha = 0.18 * blink; g.fillStyle = col; g.fillRect(fx - 8, fy - 31, 17, 13); g.globalAlpha = 1;
+          break;
+        }
+        case 'fault': { // a junction box: sparking while its unit is broken, a calm cyan LED once fixed
+          const broken = p.unit && p.unit.broken; shadow(g, fx, fy - 1, 6);
+          g.fillStyle = '#2a3242'; g.fillRect(fx - 6, fy - 14, 12, 14); g.fillStyle = '#56627e'; g.fillRect(fx - 6, fy - 14, 12, 1); g.fillStyle = '#ffd23f'; g.fillRect(fx - 4, fy - 4, 8, 2);
+          if (broken) { if (!reduced() && Math.sin(t * 17 + p.tx) > 0.3) { g.fillStyle = '#ffe9a0'; g.fillRect(fx + 3 + Math.round(Math.sin(t * 31) * 2), fy - 16, 2, 2); g.fillRect(fx - 5, fy - 17, 1, 3); } g.fillStyle = '#ff5d73'; g.fillRect(fx - 2, fy - 10, 3, 3); }
+          else { g.fillStyle = '#38f2ff'; g.fillRect(fx - 2, fy - 10, 3, 3); }
+          break;
+        }
         default: break;
       }
     }
-    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead' };
+    const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
+      faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem' };
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
       const b = spr[FOE_SPRITE[e.kind] + '_' + frame];
       shadow(g, e.x, e.y + e.r - 1, e.r * 0.8);
       const tell = e.state === 'tell' || e.sigTellT > 0;
-      const forking = e.tellT > 0 && e.kind === 'forker'; // a forker glows before it forks
-      Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha: !visible ? 0.13 : e.orphan ? 0.7 : 1, glow: visible ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
+      const forking = e.tellT > 0 && (e.kind === 'forker' || e.kind === 'timerUnit'); // a forker glows before it forks; a timer before it goes off
+      const asleep = e.kind === 'socketUnit' && !e.awake; const down = !!e.down; // a dormant socket is dim; a crashed unit flickers while it restarts
+      const alpha = !visible ? 0.13 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
+      Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
+      if (e.shielded && !e.dead) { // the Golem's armour: a cyan hex ring while its lamps aren't all green
+        g.globalAlpha = 0.35 + (reduced() ? 0 : 0.2 * Math.sin(t * 4)); g.strokeStyle = '#38f2ff'; g.lineWidth = 1;
+        g.beginPath(); for (let k = 0; k <= 6; k++) { const a = (k / 6) * Math.PI * 2 + t * 0.5; const px = e.x + Math.cos(a) * (e.r + 8); const py = e.y - 14 + Math.sin(a) * (e.r + 10); if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); g.globalAlpha = 1;
+      }
     }
     // `ps`: every tagged process shows its PID; a line runs from each child to its parent (PPID); parents wear a crown.
     function drawProcTree(g) {
@@ -475,7 +504,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
@@ -639,6 +668,7 @@
       get power() { return { k: powerK, target: powerTarget, region: regionPower, goal: goalSide }; },
       light(seconds) { litT = Math.max(litT, seconds); },
       flicker() { flickerT = 1.6; },
+      visor(sec) { visorT = sec || 8; },
       // A pickup: a burst of palette particles and a ring on the spot, plus the amount when there is one.
       celebrate(x, y, color, n) {
         burst(x, y - 8, color, 20, 90, true); burst(x, y - 8, COL.white, 6, 50, true);
@@ -664,7 +694,7 @@
         const d = g.getImageData(0, 0, room.w, room.h).data; const out = [];
         for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
           const ch = room.tiles[ty][tx];
-          if (!room.solid(tx, ty) || '~_#D'.includes(ch)) continue;
+          if (!room.solid(tx, ty) || '~_#DI'.includes(ch)) continue;
           let drawn = 0; const cols = new Set();
           for (let y = ty * TILE; y < (ty + 1) * TILE; y++) for (let x = tx * TILE; x < (tx + 1) * TILE; x++) if (d[(y * room.w + x) * 4 + 3] >= 160) { drawn++; cols.add(x); }
           out.push({ tx, ty, c: ch, drawn, span: cols.size });
