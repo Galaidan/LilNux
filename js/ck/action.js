@@ -41,7 +41,7 @@
     const mods = Object.assign({ cdMul: 1, heatMul: 1, moveMul: 1, dashCdMul: 1 }, opts.mods || {});
     const breakables = (opts.breakables || []).map((b) => ({ id: b.id, tiles: b.tiles.map((t) => t.slice()) }));
     const spawnList = opts.spawns || room.spawns;
-    const maxStability = kid ? T.KID_STABILITY : 100;
+    const maxStability = (kid ? T.KID_STABILITY : 100) + ((opts.mods && opts.mods.hp) || 0); // the PSU adds stability
 
     const s = {
       room, kid, tools, upgrades, mods, breakables, target: null, locked: false, time: 0, outcome: null, clean: false, events: [], hadFoes: spawnList.length > 0,

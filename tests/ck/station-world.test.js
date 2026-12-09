@@ -50,3 +50,11 @@ test('the PSU module, creatures and characters exist', () => {
   assert.ok(W.CHARACTERS.journald.friend && W.CHARACTERS.udev.friend);
   assert.equal(R.regionOf('s7').id, 'systemd');
 });
+test('the PSU adds 20 stability, for kids too', () => {
+  for (const f of ['rooms', 'foes', 'action']) require(`../../js/ck/${f}.js`);
+  const { State, Action, Rooms } = globalThis.CK;
+  const s = State.fresh(); assert.equal(R.stats(s).hp, 0); s.modules.push('psu'); assert.equal(R.stats(s).hp, 20);
+  const mk = (kid, mods) => Action.create({ room: Rooms.parse(Rooms.TRAINING), kid, seed: 1, tools: [], spawns: [], mods });
+  assert.equal(mk(false, R.stats(s)).player.maxStability, 120); assert.equal(mk(false, R.stats(s)).player.stability, 120);
+  assert.equal(mk(true, R.stats(s)).player.maxStability, mk(true, {}).player.maxStability + 20);
+});

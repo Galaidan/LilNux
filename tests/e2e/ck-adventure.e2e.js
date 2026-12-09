@@ -1019,8 +1019,31 @@ const tests = {
     assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'nor shown his task');
     assert.deepEqual(pg.errs, []); assert.deepEqual(ch1.errs, []);
   },
+  async 'chapter hand-offs: the Kernel exit leads to systemd Station; the Station exit ends Chapter 3'(b) {
+    const KN = Object.keys(CK_REGIONS.kernel); const SN = Object.keys(CK_REGIONS.systemd);
+    const base = { chapter: 2, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) };
+    const pg = await openWith(b, Object.assign({ region: 'kernel', node: 'k19', checkpoint: { region: 'kernel', node: 'k19' }, explored: { kernel: KN }, cleared: { kernel: KN } }, base, learnedAll));
+    await settle(pg);
+    let g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    await pg.waitForSelector('.ck-banner'); assert.match(await pg.textContent('.ck-banner'), /systemd Station/); assert.match(await pg.textContent('.ck-banner'), /Chapter 3/);
+    await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => [CK._test.main.state.region, CK._test.main.roomId, CK._test.main.state.chapter]), ['systemd', 's0', 2]);
+    assert.ok(!(await badges(pg)).includes('ck-ch3'));
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    assert.match(await pg.textContent('.ck-pip-body'), /Failed Unit Golem/); await pg.click('.ck-pip [data-ck=closepip]');
+    const end = await openWith(b, Object.assign({ region: 'systemd', node: 's19', checkpoint: { region: 'systemd', node: 's19' }, explored: { kernel: ['k0'], systemd: SN }, cleared: { systemd: SN } }, base, learnedAll));
+    await settle(end);
+    g = await end.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(end, g.x, g.y);
+    await end.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(end);
+    assert.ok((await badges(end)).includes('ck-ch3'));
+    await end.click('[data-ck=pip]'); await end.click('.ck-pip [data-tab=quests]');
+    assert.match(await end.textContent('.ck-pip-body'), /Chapter 4 is coming/);
+    assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
+// node ids per region, for saves that have explored or cleared a whole region
+const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
 
 (async () => {
   const b = await chromium.launch();

@@ -9,7 +9,7 @@ const fresh = () => State.fresh();
 const walk = (s, ...ids) => ids.forEach((id) => { const r = Rules.move(s, id); assert.ok(r.ok, `move to ${id}: ${r.reason}`); });
 
 test('stats base values', () => {
-  assert.deepEqual(Rules.stats(fresh()), { slots: 2, cdMul: 1, heatMul: 1, moveMul: 1, dashCdMul: 1, sight: 1 });
+  assert.deepEqual(Rules.stats(fresh()), { slots: 2, cdMul: 1, heatMul: 1, moveMul: 1, dashCdMul: 1, sight: 1, hp: 0 });
 });
 
 test('ram adds a slot; fan and cpu stack', () => {
