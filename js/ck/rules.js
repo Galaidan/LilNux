@@ -5,7 +5,7 @@
   const W = () => CK.World;
 
   const BLOCKING = { problem: 1, circuit: 1, boss: 1 };
-  const TOOLS = ['echo', 'ls', 'cd']; // fill loadout slots
+  const TOOLS = ['echo', 'ls', 'cd', 'ps']; // fill loadout slots
   const MOVES = ['kill', 'trap']; // always on, never take a slot
   const SAFE = { start: 1, character: 1 };
   const LOOP_DOORS = { g7: ['e', 's'] }; // GRUB boot loop: these doors loop until the path sign is set
@@ -20,6 +20,7 @@
       if (m.heatMul) s.heatMul *= m.heatMul;
       if (m.moveMul) s.moveMul *= m.moveMul;
       if (m.dashCdMul) s.dashCdMul *= m.dashCdMul;
+      if (m.sight) s.sight += m.sight;
     }
     return s;
   }
