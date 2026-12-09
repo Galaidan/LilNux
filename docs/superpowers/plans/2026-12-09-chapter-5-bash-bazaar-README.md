@@ -39,6 +39,17 @@ process and window APIs and fails if one appears. Pipe output is escaped before 
   head can land on the tail too. That only makes the fight easier.
 - Stall toasts can still be on screen when the crate menu opens (see `b8-orders-crate-menu.png`). Cosmetic, left as is.
 
+## Review fixes (one fresh review of the whole branch)
+
+- The chapter only counts once the `echo $$` scene ends: a tab closed mid-scene plays the ending again (before, the
+  save said chapter 5 first, so the reveal and the `ck-ch5` badge could be lost for good).
+- Lessons: `ls | wc -l` says ls is real but not sold here, instead of a false "command not found"; quotes are stripped
+  like bash (`grep "saffron"`); `head -n3`, `head -3` and `sort -u` work.
+- The first Bazaar rest is always the `history` line, even for a player who never rested in the Station or Forest.
+  The silhouette and visor lines have Bazaar wording.
+- The `echo $$` terminal says "Pip asks", not "New skill from Pip".
+- The Unclosed Quote's shots fly 1.2 s before turning back, so they reach the Colonel from where it hovers.
+
 ## Tests
 
 - Unit: `bash-pipes`, `bash-world`, `bash-rooms`, `bash-art`, `bash-foes`, plus pixel, story, state, chapters and wiring updates.

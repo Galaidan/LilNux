@@ -10,10 +10,16 @@
   const code = (s) => `<code>${esc(s)}</code>`;
 
   // 'head -n 3' -> { cmd: 'head', args: ['-n', '3'] }
-  function parse(s) { const w = String(s).trim().split(/\s+/); return { cmd: w[0], args: w.slice(1) }; }
+  // bash removes the quotes before the command sees its words: grep "saffron" is grep saffron
+  function parse(s) { const w = String(s).trim().split(/\s+/).map((x) => x.replace(/^(['"])(.*)\1$/, '$2')); return { cmd: w[0], args: w.slice(1) }; }
   const fmt = (st) => [st.cmd].concat(st.args).join(' ');
   const flags = (st) => st.args.filter((a) => /^-[a-z]+$/.test(a)).join('');
-  const nArg = (st, dflt) => { const i = st.args.indexOf('-n'); const n = i >= 0 ? Number(st.args[i + 1]) : dflt; return Number.isFinite(n) ? n : dflt; };
+  // head and tail count: -n 3, -n3 or the old -3 form
+  const nArg = (st, dflt) => {
+    const i = st.args.indexOf('-n'); let n = i >= 0 ? Number(st.args[i + 1]) : NaN;
+    if (!Number.isFinite(n)) { const a = st.args.find((x) => /^-n?\d+$/.test(x)); if (a) n = Number(a.replace(/^-n?/, '')); }
+    return Number.isFinite(n) ? n : dflt;
+  };
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // plain byte order, as in LC_ALL=C
 
   const COMMANDS = {
@@ -24,7 +30,7 @@
       const out = L.filter((l) => has(l) !== f.includes('v'));
       return f.includes('c') ? [String(out.length)] : out;
     },
-    sort: (L, st) => { const out = L.slice().sort(cmp); return flags(st).includes('r') ? out.reverse() : out; },
+    sort: (L, st) => { let out = L.slice().sort(cmp); if (flags(st).includes('u')) out = out.filter((l, i) => i === 0 || l !== out[i - 1]); return flags(st).includes('r') ? out.reverse() : out; },
     uniq(L, st) {
       const out = []; for (const l of L) { const last = out[out.length - 1]; if (last && last.l === l) last.n++; else out.push({ l, n: 1 }); }
       return flags(st).includes('c') ? out.map((o) => String(o.n).padStart(7) + ' ' + o.l) : out.map((o) => o.l);

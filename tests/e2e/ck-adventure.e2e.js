@@ -1185,7 +1185,10 @@ const tests = {
         learn: !!document.querySelector('.ck-learn'), ch: CK._test.main.state.chapter, busy: CK._test.main.busy() }));
       if (s.banner !== null) { banners.push(s.banner); await pg.click('.ck-banner').catch(() => {}); continue; }
       if (s.say) { await pg.click('.ck-say [data-ck=next]').catch(() => {}); continue; }
-      if (s.learn) { await pg.fill('.ck-learn input', 'echo $$'); await pg.press('.ck-learn input', 'Enter'); await wait(400);
+      if (s.learn) {
+        assert.equal(await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).players[0].ck.chapter, KEY), 4, 'mid-scene the save still says chapter 4, so a closed tab plays the ending again');
+        assert.match(await pg.textContent('.ck-learn .ck-kicker'), /Pip asks/);
+        await pg.fill('.ck-learn input', 'echo $$'); await pg.press('.ck-learn input', 'Enter'); await wait(400);
         assert.equal((await pg.textContent('.ck-learn .ck-term-out pre')).trim(), '0', 'echo $$ printed 0'); await wait(1000); continue; }
       if (s.ch === 5 && !s.busy) break;
       await wait(100);

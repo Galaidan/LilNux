@@ -582,17 +582,20 @@
           later: 'The NullNux Paradox is past this gate. Chapter 6 is coming, Colonel.' },
       };
       async function chapterEnd(n) {
-        const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
-        const e = CHAPTER_END[n]; if (!e) return;
+        const first = (state.chapter || 0) < n; const e = CHAPTER_END[n];
+        const mark = () => { state.chapter = Math.max(state.chapter || 0, n); save(); };
+        if (e && e.cliffhanger && first) { // the chapter counts only once the scene is over: a tab closed mid-scene plays it again
+          await cliffhanger(); h.giveBadge(...BADGES[e.badge]); mark(); sound('win'); await ui.banner(e.banner[0], e.banner[1], 4200); return;
+        }
+        mark(); if (!e) return;
         if (!first) { if (e.later) await say('pip', [e.later]); return; }
-        if (e.cliffhanger) { await cliffhanger(); h.giveBadge(...BADGES[e.badge]); sound('win'); await ui.banner(e.banner[0], e.banner[1], 4200); return; }
         h.giveBadge(...BADGES[e.badge]); sound('win');
         await ui.banner(e.banner[0], e.banner[1], 3200);
         const clue = (l) => Object.keys(l).find((k) => state.story[k]); // a clue line plays only if the Colonel saw that clue
         await say('pip', e.lines.filter((l) => typeof l === 'string' || clue(l)).map((l) => (typeof l === 'string' ? l : l[clue(l)])));
       }
       // The end of Chapter 5: every shell knows its own PID. The Colonel types `echo $$`, and it prints 0. Shown, never explained.
-      const ECHO_PID = { id: 'echo-pid', cmd: 'echo $$', name: 'Whose shell is this?', icon: '🐚', teacher: 'pip', learnTest: /^echo\s+\$\$\s*$/,
+      const ECHO_PID = { id: 'echo-pid', cmd: 'echo $$', name: 'Whose shell is this?', icon: '🐚', teacher: 'pip', kicker: 'Pip asks', learnTest: /^echo\s+\$\$\s*$/,
         real: 'Every shell knows its own process ID: `$$`. `echo $$` prints it. Lil Tux’s signal comes from this shell, so whose PID is it?',
         example: 'echo $$', done: '0',
         term: (v) => (/^echo\s+\$\$\s*$/.test(v) ? { ok: true, html: '<pre>0</pre>' } : { ok: false, html: '<pre># Type exactly: echo $$</pre>' }) };
@@ -788,12 +791,13 @@
           state.story.silhouette = false; save();
           if (scene && scene.silhouette() && !firsts.silSaid) {
             firsts.silSaid = true; await new Promise((r) => setTimeout(r, 2200));
-            await say('pip', ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
+            await say('pip', reg().theme === 'bash' ? ['Colonel. By that stall, under the awning. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. A shopper. Bazaars are full of shoppers. Probably.']
+              : ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
           }
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.

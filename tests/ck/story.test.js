@@ -177,13 +177,14 @@ function inBazaar(o) {
   const s = inForest({ clue4: true, clue5: true }); s.chapter = 4; s.region = 'bash'; s.node = 'b12'; s.checkpoint = { region: 'bash', node: 'b11' };
   s.cleared.bash = ['b3', 'b5', 'b8', 'b11', 'b12']; Object.assign(s.story, o || {}); return s;
 }
-test('the first rest in the Bazaar is a history line the Colonel never typed (after clue 5 if that never happened)', () => {
+test('the first rest in the Bazaar is always a history line the Colonel never typed, even before clues 4 and 5', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const s = inBazaar(); const before = keep(s);
     const ev = Story.rest(s, rng(seed));
     assert.equal(ev.type, 'oddlog'); assert.equal(ev.line, Story.ODD_LOGS_CH5[0]); assert.equal(s.story.hist5, true); assert.equal(keep(s), before);
   }
-  const s = inBazaar({ clue5: false }); assert.equal(Story.rest(s, rng(1)).type, 'silhouette', 'clue 5 still comes first');
+  const s = inBazaar({ clue4: false, clue5: false }); assert.equal(Story.rest(s, rng(1)).type, 'oddlog', 'the history line comes first in the Bazaar');
+  assert.equal(Story.rest(s, rng(1)).type, 'silhouette', 'then the missed clue 5');
 });
 test('later Bazaar rests: the silhouette, the visor, a re-broken pipe job, or the next history line', () => {
   const seen = new Set();
