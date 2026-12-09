@@ -948,6 +948,15 @@ const tests = {
     const s = await M(pg); assert.equal(s.region, 'grub');
     assert.deepEqual(pg.errs, []);
   },
+  async 'Sched teaches ps at Run Queue'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'kernel', node: 'k0', checkpoint: { region: 'kernel', node: 'k0' }, chapter: 1, chapterDone: true,
+      explored: { firmware: ['f0'], grub: ['g13'], kernel: ['k0'] }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true }) }, learnedAll));
+    await settle(pg);
+    await walk(pg, 'e', 'k1'); await settle(pg, { pick: 'Swap out ls' });
+    const st = await pg.evaluate(() => ({ learned: CK._test.main.state.learned, equipped: CK._test.main.state.equipped, friends: CK._test.main.state.friends }));
+    assert.ok(st.learned.includes('ps'), 'learned ps'); assert.ok(st.equipped.includes('ps'), 'ps in a slot');
+    assert.deepEqual(pg.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false });
 
