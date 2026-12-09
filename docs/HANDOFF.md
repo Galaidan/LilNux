@@ -168,6 +168,10 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 ## Hard rules
 
 - **Never cause or pretend real harm** to the computer, files or browser outside the game window.
+- **Every command is a simulation.** Typed text is never executed (no `eval`, `Function`, string timers), never sent
+  anywhere (no fetch/XHR/sockets/beacons; `sw.js` only caches same-origin GETs), never opens or navigates windows,
+  and is always escaped before display. No clipboard, file-picker, download or device APIs.
+  `tests/ck/sandbox.test.js` scans every shipped script and fuzzes every shell command with an HTML payload.
 - Real-Linux facts must be accurate (the family learns from them).
 - No manipulative hooks: no streaks/daily-login pressure/purchases/ads; rest corruption is story, never loss;
   break reminders are gentle and never pile up.
