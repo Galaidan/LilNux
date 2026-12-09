@@ -34,8 +34,8 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   problem rooms (Ch1 f7/g8, all of Ch2–4): creatures beaten the matching way drop the command's key tiles; the door opens
   once the command is built. New creature: Stray Pointer. API for Ch5/Ch6: `CK.Tiles`, `ui.tiles(spec)`, `CK.Drops`.
   Notes: `docs/superpowers/plans/2026-12-09-command-tiles-and-drops-README.md`.
-- **2026-12-09: Chapter 5, Bash Bazaar** (branch `claude/project-thread-rvg1jz`, cache **`lilnux-v29`** after merging main with command tiles, PR #4,
-  not merged yet). 22 bazaar rooms past the Forest exit, pipelines built stall by stall (`grep` from Shelly, `|` and `>` from
+- **2026-12-09: Chapter 5, Bash Bazaar** (branch `claude/project-thread-rvg1jz`, cache **`lilnux-v29`**, PR #4, merged and pushed on
+  the user's go-ahead after PR #5; Pages deployed 448b9c5). 22 bazaar rooms past the Forest exit, pipelines built stall by stall (`grep` from Shelly, `|` and `>` from
   Tee), clue 6 (signal traced to pid 0 on host colonel), the Pipe Serpent (Network Card), and the `echo $$` cliffhanger into
   Chapter 6, The NullNux Paradox (the final chapter, designed in its own thread). Notes and rulings:
   `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
