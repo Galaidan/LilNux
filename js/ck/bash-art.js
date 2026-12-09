@@ -10,7 +10,8 @@
   const PALETTE = {
     void0: '#07040d', void1: '#0d0818', void2: '#1a1030', void3: '#261842',
     slab: '#3b2547', slabLo: '#33203e', slabAlt: '#43294f', slabHi: '#5a3a66', seam: '#1e1226',
-    trace: '#8a5a2a', pad: '#ffcf7a', via: '#6b3e1e', crack: '#2a1832', rim: '#ffb347',
+    trace: '#2c1a35', pad: '#4a2f55', via: '#1e1226', crack: '#2a1832', rim: '#ffb347', // the shared trace painter becomes faint grout
+    body: '#4a2d16', bodyTop: '#8f5e33', bodyHi: '#c2354a', pin: '#ffcf7a', pinLo: '#b8742a', capStripe: '#ffcf7a', // its little chips become rugs with tassels
     cliff0: '#4a2f3f', cliff1: '#3b2533', cliff2: '#2d1c28', cliff3: '#20131d', cliff4: '#130b12', cliffHi: '#ff7ad9', strata: '#3a2230',
     shadow: 'rgba(0,0,0,0.45)',
   };
