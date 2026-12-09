@@ -61,3 +61,11 @@ test('Pip has no notification badge: no magenta, nothing outside his orb', () =>
   assert.ok(!rows.some((r) => r.includes('m')), 'no magenta pixels');
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7, y - 8.5) > 6.9) assert.equal(rows[y][x], '.', `${x},${y} outside the orb is empty`);
 });
+
+test('Chapter 4 creature and character sprites exist at their sizes, two frames each for creatures', () => {
+  const S = globalThis.CK.Sprites; const P = globalThis.CK.Pixel;
+  const size = { link_0: [16, 16], link_1: [16, 16], tmpmite_0: [10, 10], tmpmite_1: [10, 10], hog_0: [24, 22], hog_1: [24, 22], gremlin_0: [16, 16], gremlin_1: [16, 16],
+    king_0: [44, 48], king_1: [44, 48], files: [24, 28], prune: [24, 28], octal: [24, 28], inode: [24, 28], lost: [24, 28] };
+  for (const [k, [w, h]] of Object.entries(size)) { assert.ok(S.SET[k], k); const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
+  for (const k of ['link', 'tmpmite', 'hog', 'gremlin', 'king']) assert.notDeepEqual(S.SET[k + '_0'].rows, S.SET[k + '_1'].rows, `${k} animates`);
+});

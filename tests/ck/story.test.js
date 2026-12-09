@@ -137,3 +137,37 @@ test('clue4 and the visor flag survive a save round-trip', () => {
   const back = State.load(JSON.parse(JSON.stringify(s)));
   assert.equal(back.story.clue4, true); assert.equal(back.story.visor, true);
 });
+
+// ---- Chapter 4 ----
+require('../../js/ck/fs-world.js');
+function inForest(o) {
+  const s = inStation(); s.chapter = 3; s.region = 'fs'; s.node = 'd13'; s.checkpoint = { region: 'fs', node: 'd11' };
+  s.cleared.fs = ['d3', 'd5', 'd8', 'd11', 'd13']; Object.assign(s.story, o || {}); return s;
+}
+test('the first rest in the Forest is clue 5, the silhouette: even for a Colonel who never rested in the Station', () => {
+  for (const story of [{ clue4: true }, { clue4: false }]) for (let seed = 1; seed <= 20; seed++) {
+    const s = inForest(story); const before = keep(s);
+    const ev = Story.rest(s, rng(seed));
+    assert.equal(ev.type, 'silhouette'); assert.equal(s.story.clue5, true); assert.equal(s.story.silhouette, true); assert.equal(keep(s), before);
+  }
+});
+test('later Forest rests: the silhouette, the visor, a re-broken puzzle room, or an ls -l line about colonel-owned files', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const s = inForest({ clue4: true, clue5: true }); const before = keep(s);
+    const ev = Story.rest(s, rng(seed)); seen.add(ev.type);
+    assert.ok(['silhouette', 'visor', 'rebreak', 'oddlog'].includes(ev.type), ev.type);
+    if (ev.type === 'rebreak') { assert.ok(['d5', 'd8'].includes(ev.node), ev.node); assert.ok(s.cleared.fs.includes('d11') && s.cleared.fs.includes('d13')); }
+    if (ev.type === 'oddlog') assert.ok(Story.ODD_LOGS_CH4.includes(ev.line));
+    assert.equal(keep(s), before);
+  }
+  assert.ok(seen.has('rebreak') && seen.has('oddlog') && seen.has('silhouette'), [...seen].join());
+  assert.ok(Story.ODD_LOGS_CH4.length >= 3 && Story.ODD_LOGS_CH4.every((l) => /colonel/.test(l) && /^[-dlrwx]{10} /.test(l)));
+});
+test('clue5 and the silhouette flag survive a save round-trip; old saves load with them off', () => {
+  const s = inForest(); Story.rest(s, rng(1));
+  const back = State.load(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.story.clue5, true); assert.equal(back.story.silhouette, true);
+  const old = JSON.parse(JSON.stringify(inForest())); delete old.story.clue5; delete old.story.silhouette;
+  const o2 = State.load(old); assert.equal(o2.story.clue5, false); assert.equal(o2.story.silhouette, false);
+});

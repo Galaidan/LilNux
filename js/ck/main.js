@@ -15,6 +15,8 @@
     chapter2: ['ck-ch2', '🧬', 'Chapter 2: The Kernel Core'],
     systemd: ['ck-r4', '🚦', 'Station Master'],
     chapter3: ['ck-ch3', '🚦', 'Chapter 3: systemd Station'],
+    fs: ['ck-r5', '🌳', 'Forest Ranger'],
+    chapter4: ['ck-ch4', '🌳', 'Chapter 4: Filesystem Forest'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -78,6 +80,7 @@
       let room = null; let sim = null; let scene = null; let roomId = null; let near = null;
       let puzzle = null; let bossFight = false; let away = false; let entrySide = null;
       const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
+      let files = null; let burrows = null; // Chapter 4: this room's folders / junk / script gates, and the Gremlin King's burrows
 
       const inFight = () => !!sim && sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead);
       const ui = cur.ui = CK.UI.create(host.querySelector('.ck-ui-host'), {
@@ -150,10 +153,11 @@
         const breakables = Object.keys(ds).filter((s) => ds[s].kind === 'crack' && !brokenDoors.has(s) && room.doors[s]).map((s) => ({ id: 'door-' + s, tiles: room.doors[s].tiles }))
           .concat(room.props.filter((p) => p.kind === 'block').map((p) => ({ id: `b${p.tx},${p.ty}`, tiles: [[p.tx, p.ty]] })));
         return CK.Action.create({ room, kid: !!player.kid, seed: (Date.now() % 100000) + 1, tools: state.equipped.slice(), upgrades: state.upgrades.slice(),
-          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? units : null, lamps: lampSpots() });
+          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? (units || burrows) : null, lamps: lampSpots() });
       }
       // where each unit lamp stands, by unit id (the Golem drops its Fault Sparks there)
       function lampSpots() {
+        if (burrows) return room.props.filter((p) => p.kind === 'perm' && p.burrow).map((p) => ({ id: p.burrow.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
         if (!units) return [];
         return room.props.filter((p) => p.kind === 'unit' && p.unit).map((p) => ({ id: p.unit.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
       }
@@ -171,6 +175,7 @@
           room.props.filter((p) => p.kind === 'unit').forEach((p, i) => { p.unit = units[i]; });
           room.props.filter((p) => p.kind === 'fault').forEach((p) => { p.unit = units.find((u) => u.fault); });
         }
+        fsRoom(node, R.isCleared(state, id));
         for (const p of room.props) {
           if (p.kind === 'terminal' && node.kind === 'circuit') p.broken = !R.isCleared(state, id);
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
@@ -223,6 +228,10 @@
         else if (p && p.kind === 'sign') label = 'Read the path sign (cd)';
         else if (p && p.kind === 'unit' && p.unit) label = `Check ${p.unit.name} (systemctl)`;
         else if (p && p.kind === 'fault' && p.unit) label = p.unit.broken ? p.unit.fault.fix : 'Fixed';
+        else if (p && p.kind === 'dir' && p.dir) label = `Look in ${p.dir.path} (cp / mv)`;
+        else if (p && p.kind === 'junk' && p.item && !p.item.gone && !p.item.moved) label = `Deal with ${p.item.name} (rm)`;
+        else if (p && p.kind === 'perm' && p.gate) label = p.gate.open ? `${p.gate.name}: open` : `${p.gate.name} (chmod)`;
+        else if (p && p.kind === 'perm' && p.burrow) label = `chmod the ${p.burrow.name} burrow`;
         ui.prompt(label); input.showUse(label);
       }
       const sceneNpc = () => { const n = reg().nodes[roomId]; return n.friend || (n.kind === 'character' ? n.ref : null); };
@@ -233,6 +242,94 @@
         else if (p.kind === 'sign') pathSign();
         else if (p.kind === 'unit' && p.unit) busy(() => unitLamp(p.unit));
         else if (p.kind === 'fault' && p.unit) busy(() => faultBox(p.unit));
+        else if (p.kind === 'dir' && p.dir) busy(() => folderStump(p));
+        else if (p.kind === 'junk' && p.item) busy(() => deadWood(p));
+        else if (p.kind === 'perm' && p.gate) busy(() => scriptGate(p.gate));
+        else if (p.kind === 'perm' && p.burrow) busy(() => burrowHole(p.burrow));
+      }
+      // ---- Chapter 4: files in rooms. Puzzle state lives in the room: leaving and coming back starts it fresh. ----
+      const FP = () => CK.FsPuzzle;
+      const shell = (msg) => `<code>${String(msg).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
+      function fsRoom(node, cleared) {
+        files = null; burrows = null; const ref = node.ref || {};
+        if (ref.dirs) {
+          files = FP().makeDirs(ref);
+          if (cleared) files.dirs.forEach((d) => { d.files = (ref.goal[d.path] || []).slice(); });
+          room.props.filter((p) => p.kind === 'dir').forEach((p, i) => { p.dir = files.dirs[i]; });
+        } else if (ref.junk) {
+          files = FP().makeJunk(ref);
+          if (cleared) files.items.forEach((j) => { if (j.keep) j.moved = true; else j.gone = true; });
+          junkProps(); room.props.filter((p) => p.kind === 'junk' && (p.item.gone || p.item.moved)).forEach((p) => room.clearTile(p.tx, p.ty)); // nothing drawn = nothing solid
+        } else if (ref.gates) {
+          files = { gates: FP().makeGates(ref) };
+          if (cleared) files.gates.forEach((g) => { g.open = true; });
+          room.props.filter((p) => p.kind === 'perm').forEach((p, i) => { p.gate = files.gates[i]; });
+        } else if (ref.burrows) {
+          burrows = FP().makeBurrows(ref.burrows);
+          room.props.filter((p) => p.kind === 'perm').forEach((p, i) => { p.burrow = burrows[i]; });
+        }
+      }
+      function junkProps() { room.props.filter((p) => p.kind === 'junk').forEach((p, i) => { p.item = files.items[i]; }); }
+      const needs = (cmds, who, where) => {
+        if (cmds.some((c) => state.learned.includes(c))) return false;
+        ui.toast(`📁 That takes <code>${cmds.join('</code> / <code>')}</code>. <b>${who}</b> teaches it at the <b>${where}</b>.`); return true;
+      };
+      function fsSolved(msg) {
+        if (R.isCleared(state, roomId)) return;
+        R.clear(state, roomId); const rw = R.reward(state, 'puzzle'); xp(rw.xp);
+        reapplyDoors(); ui.toast(`${msg} +${rw.bits} bits`); sound('win'); claim(); save(); refresh();
+      }
+      async function folderStump(p) {
+        if (needs(['cp', 'mv'], 'Files', 'Library Stump')) return;
+        const node = reg().nodes[roomId]; const di = files.dirs.indexOf(p.dir);
+        if (!p.dir.files.length) { ui.toast(`${shell('$ ls ' + p.dir.path)}<br><span class="ck-dim">(empty)</span>`); sound('pop'); return; }
+        const file = await ui.choice('📁 ' + p.dir.path, p.dir.files.map((f) => ({ label: f, html: '📄 ' + shell(f), value: f })).concat([{ label: 'Cancel', value: null }]),
+          `$ ls ${p.dir.path}: ${p.dir.files.join('  ')}. ${node.ref.hint || ''}`);
+        if (!file) return;
+        const acts = FP().dirActions(files, di, file, node.ref, state.learned);
+        const op = await ui.choice('📄 ' + file, acts.map((a) => ({ label: a.label, html: a.html, value: a.op })).concat([{ label: 'Cancel', value: null }]), 'cp makes a copy. mv moves it, or renames it.');
+        if (!op) return;
+        const r = FP().applyDir(files, op); sound(r.ok ? 'good' : 'bad'); ui.toast((r.ok ? '' : '🔴 ') + shell(r.msg));
+        if (r.ok && FP().dirsSolved(files, node.ref.goal)) fsSolved('📁 Every file where it belongs! The clearing opens.');
+      }
+      async function deadWood(p) {
+        const j = p.item; if (j.gone || j.moved) return;
+        if (needs(['rm'], 'Prune', 'Groundskeeper’s Shed')) return;
+        const node = reg().nodes[roomId];
+        const acts = FP().junkActions(files, files.items.indexOf(j), state.learned);
+        const op = await ui.choice((j.dir ? '📁 ' : '📄 ') + j.name, acts.map((a) => ({ label: a.label, html: a.html, value: a.op })).concat([{ label: 'Cancel', value: null }]),
+          `${FP().lsl(j.dir ? 'rwxr-xr-x' : 'rw-r--r--', j.name, j.dir)}. ${node.ref.hint || ''}`);
+        if (!op) return;
+        const r = FP().applyJunk(files, op); sound(r.ok ? 'good' : 'bad'); ui.toast((r.ok ? '' : '🔴 ') + shell(r.msg));
+        if (r.lost) { // the safety lesson: rm has no undo, so down here Pip puts the room back
+          await say('pip', ['Colonel. That was Lil Tux’s postcard. `rm` has no undo: no Trash, no “are you sure?”. On a real machine it’s gone for good.',
+            'Down here I can put this room back the way it was. Real Linux can’t. Look first with `ls`, and `rm -i` asks before each file.']);
+          enterRoom(roomId, entrySide); return; // a fresh room: every block back, solid again
+        }
+        if (r.ok && (j.gone || j.moved)) room.clearTile(p.tx, p.ty); // gone from the ground: walk where it stood
+        if (r.ok && FP().junkSolved(files)) fsSolved('🪵 The dead wood is cleared, and the postcard is safe in ~/Pictures.');
+      }
+      async function scriptGate(g) {
+        if (g.open) { ui.toast(`🟢 ${shell(g.name)} already ran: this gate is open.`); return; }
+        if (needs(['chmod'], 'Octal', 'Owl’s Gate')) return;
+        const node = reg().nodes[roomId];
+        const acts = FP().gateActions(g, { num: state.upgrades.includes('chmod-num') });
+        const op = await ui.choice('🚪 ' + g.name, acts.map((a) => ({ label: a.label, html: a.html, value: a.op, primary: a.op.type === 'run' })).concat([{ label: 'Cancel', value: null }]),
+          `$ ls -l ${g.name}: ${FP().lsl(g.mode, g.name)}. ${node.ref.hint || ''}`);
+        if (!op) return;
+        const r = FP().applyGate(g, op); sound(r.ok ? 'good' : 'bad'); ui.toast((r.ok ? '' : '🔴 ') + shell(r.msg));
+        if (!r.ok && !firsts.permDenied) { firsts.permDenied = true; await say('pip', ['Permission denied: you need r to read the script and x to run it. `ls -l` shows the letters: r, w, x for you, then your group, then everyone else.']); }
+        if (op.type === 'run' && r.ok && FP().gatesSolved(files.gates)) fsSolved('🚪 Both scripts ran! The grove unlocks.');
+      }
+      async function burrowHole(b) {
+        if (needs(['chmod'], 'Octal', 'Owl’s Gate')) return;
+        const was = FP().writable(b);
+        const acts = FP().burrowActions(b, { num: state.upgrades.includes('chmod-num') });
+        const op = await ui.choice('🕳️ The ' + b.name + ' burrow', acts.map((a) => ({ label: a.label, html: a.html, value: a.op })).concat([{ label: 'Cancel', value: null }]),
+          `$ ls -ld ${b.name}: ${FP().lsl(b.mode, b.name, true)}. ${was ? 'The last w means anyone can write in it. That’s how the gremlins get in.' : 'Only you can write in it. Shut tight.'}`);
+        if (!op) return;
+        const r = FP().applyBurrow(b, op); sound(r.ok ? 'good' : 'bad');
+        ui.toast((r.ok ? (was ? '🔒 Closed! ' : '') : '🔴 Still world-writable: ') + shell(r.msg));
       }
       // Chapter 3: a unit lamp answers to systemctl. Status explains, restart starts the chain from the bottom up.
       async function unitLamp(u) {
@@ -295,7 +392,18 @@
         if (ev.type === 'ps') { sound('pop'); procClue(); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
-        if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) { firsts.shielded = Date.now(); ui.toast('🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.'); }
+        if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) {
+          firsts.shielded = Date.now();
+          const foe = sim && sim.enemies.find((e) => e.id === ev.id);
+          ui.toast(foe && foe.kind === 'gremlin' ? '🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'
+            : foe && foe.kind === 'gremlinKing' ? '🛡️ <code>Permission denied</code>. He’s safe while any burrow is world-writable. Walk up to the open one and <code>chmod o-w</code> it.'
+            : '🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.');
+        }
+        if (ev.type === 'perm-up') { sound(ev.phase > 0 ? 'bad' : 'pop'); ui.toast(ev.phase > 0 ? `🕳️ The King throws his burrows open: ${ev.open} now <code>drwxrwxrwx</code>. Gremlins incoming.` : '🕳️ One burrow is <code>drwxrwxrwx</code>: anyone can write in it, so gremlins pour out and the King hides behind it. <code>chmod o-w</code> that burrow!'); }
+        if (ev.type === 'perm-down') { sound('win'); ui.toast('🔒 No burrow is world-writable now. His shield is down: hit him!'); }
+        if (ev.type === 'lock-self' && !firsts.lockSelf) { firsts.lockSelf = true; ui.toast('🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'); }
+        if (ev.type === 'tmp-clean' && !firsts.tmpClean) { firsts.tmpClean = true; ui.toast('🧹 <code>/tmp</code> gets emptied now and then. That mite just got cleaned up.'); }
+        if (ev.type === 'link-blink' || ev.type === 'gremlin-in' || ev.type === 'gremlin-open') sound('pop'); // Forest-only names: blink and unlock belong to Chapters 1-3
         if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
         if (ev.type === 'shield-down') { sound('win'); ui.toast('🟢 Every lamp green: its armour is down. Hit it!'); }
         if (ev.type === 'fault-fixed' || ev.type === 'restarted' || ev.type === 'socket-wake') sound('pop');
@@ -338,12 +446,13 @@
           else if (!arriving) ui.toast('<b>Pip:</b> Still here. Still PID 1. Still not going anywhere — that’s literally my whole job.');
           return;
         }
-        const skill = Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === who);
-        const first = !state.codex.includes(skill);
+        const skills = Object.keys(W.SKILLS).filter((k) => W.SKILLS[k].teacher === who); // Files teaches two: cp and mv
+        const first = !skills.length || skills.some((k) => !state.codex.includes(k));
         if (first) await say(who, W.CHARACTERS[who].lines);
         else if (!arriving) ui.toast(`<b>${W.CHARACTERS[who].name}:</b> Back again? Go on — the machine won’t fix itself.`);
-        if (skill && !state.learned.includes(skill)) await learn(skill);
-        if (first && skill && state.learned.includes(skill) && !state.equipped.includes(skill) && R.TOOLS.includes(skill)) {
+        for (const skill of skills) {
+          if (!state.learned.includes(skill)) await learn(skill);
+          if (!first || !state.learned.includes(skill) || state.equipped.includes(skill) || !R.TOOLS.includes(skill)) continue;
           const out = await ui.choice('Your tool slots are full', state.equipped.map((s) => ({ label: `Swap out ${W.SKILLS[s].cmd}`, html: `🔁 Swap out <code>${W.SKILLS[s].cmd}</code> for <code>${W.SKILLS[skill].cmd}</code>`, value: s }))
             .concat([{ label: 'Keep my loadout', html: '✋ Keep my loadout (swap later in Pip → Items)', value: null }]),
             `You have ${state.equipped.length} slots. A RAM stick adds one. Which tool should make room for ${W.SKILLS[skill].cmd}?`);
@@ -398,8 +507,14 @@
           lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
             'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
             { clue4: 'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.' },
-            'The Forest is still growing. Chapter 4 is coming. Until then, try `systemctl status` and `journalctl -xe` in the real Terminal.'],
-          later: 'Filesystem Forest is still growing past this gate. Chapter 4 is coming, Colonel.' },
+            'Down there, folders are trees and files are leaves. Watch where you step, and try `systemctl status` and `journalctl -xe` in the real Terminal some time.'],
+          later: 'Filesystem Forest is through this gate, Colonel. Lil Tux’s signal is in there somewhere.' },
+        4: { badge: 'chapter4', banner: ['Chapter 4 Complete', 'Lil Tux’s signal: a shell'],
+          lines: ['The burrows are shut, the gremlins are locked out, and every file is back where it belongs.',
+            'Lil Tux’s signal climbed out of the roots into /bin/bash. That’s the shell: the program that reads every command you type. Down here they call it the Bash Bazaar.',
+            { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do.' },
+            'The Bazaar is still being built. Chapter 5 is coming. Until then, try `cp`, `mv` and `ls -l` in the real Terminal. Go easy on `rm`.'],
+          later: 'The Bash Bazaar is still being built past this gate. Chapter 5 is coming, Colonel.' },
       };
       async function chapterEnd(n) {
         const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
@@ -407,11 +522,12 @@
         if (!first) { if (e.later) await say('pip', [e.later]); return; }
         h.giveBadge(...BADGES[e.badge]); sound('win');
         await ui.banner(e.banner[0], e.banner[1], 3200);
-        await say('pip', e.lines.filter((l) => typeof l === 'string' || state.story.clue4).map((l) => (typeof l === 'string' ? l : l.clue4)));
+        const clue = (l) => Object.keys(l).find((k) => state.story[k]); // a clue line plays only if the Colonel saw that clue
+        await say('pip', e.lines.filter((l) => typeof l === 'string' || clue(l)).map((l) => (typeof l === 'string' ? l : l[clue(l)])));
       }
       async function intro() {
         const region = reg();
-        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter === 3 ? 'Chapter 3 · systemd Station' : 'Region 2');
+        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter >= 3 ? `Chapter ${region.chapter} · ${region.name}` : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
         state.seenIntro = true; save();
@@ -583,9 +699,16 @@
           return;
         }
         ui.toast('😴 The Colonel wakes up feeling rested.');
-        if (ev.type === 'rebreak') await say('pip', [`Huh. The ${region.nodes[ev.node].label} circuit is broken again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
+        if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
+        if (state.story.silhouette) {
+          state.story.silhouette = false; save();
+          if (scene && scene.silhouette() && !firsts.silSaid) {
+            firsts.silSaid = true; await new Promise((r) => setTimeout(r, 2200));
+            await say('pip', ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
+          }
+        }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
           if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
@@ -703,6 +826,7 @@
           place: (x, y) => scene.place(x, y),
           // jump straight into a room with the current save state (audits walk every room this way)
           enter(regionId, id) { state.region = regionId; state.node = id; enterRoom(id, null); },
+          isCleared: (id) => R.isCleared(state, id),
           playerR: CK.Action.TUNING.WALL_R,
           // put the Colonel in a doorway so the real crossing code runs
           toDoor(side) {

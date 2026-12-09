@@ -633,10 +633,131 @@
     return y < 11 ? 'c' : 'w';
   });
 
+  // ---- Chapter 4: Filesystem Forest --------------------------------------------------------------
+  // Broken Link (16x16): a chain link snapped in two, cyan and violet halves, a spark jumping the gap.
+  const link = (f) => grid(16, 16, (x, y) => {
+    const ring = (cx, cy) => { const d = ((x - cx) / 3.8) ** 2 + ((y - cy) / 3) ** 2; return d <= 1 && d >= 0.35; };
+    if (ring(4.5, 5)) return x < 3 || y < 3 ? 'c' : 'C';
+    if (ring(11, 11)) return x > 12 || y > 12 ? 'v' : 'V';
+    if (f ? (y === 8 && (x === 8 || x === 9)) : ((x === 7 && y === 8) || (x === 8 && y === 7))) return f ? 'W' : 'y'; // the spark jumps the gap
+    if ((y === 2 && x === 2) || (y === 13 && x === 13)) return 'k';
+    return null;
+  });
+  // Tmp Mite (10x10): a tiny grey bug with a cyan dot for an eye; its legs flick between frames.
+  const tmpMite = (f) => grid(10, 10, (x, y) => {
+    if (y >= 7) return (x === 2 + f || x === 7 - f) ? 'k' : null;
+    if (!inEll(x, y, 4.5, 4, 4, 3)) return null;
+    if (!inEll(x, y, 4.5, 4, 3, 2)) return 'k';
+    if (y === 3 && x === 6) return 'c';
+    return y < 3 ? 'L' : 'd';
+  });
+  // Disk Hog (24x22): a round drive-pig: a platter for a face, a full usage bar on its side, stubby legs.
+  const hog = (f) => grid(24, 22, (x, y) => {
+    if (y >= 18) return ((x >= 5 && x <= 7) || (x >= 16 && x <= 18)) ? (y === 21 ? 'k' : y === 18 + f ? 'L' : 'd') : null;
+    if (y <= 3) return (x === 5 || x === 6 || x === 17 || x === 18) && y >= 1 ? 'r' : null; // ears
+    if (!inEll(x, y, 11.5, 11, 11, 7.5)) return null;
+    if (!inEll(x, y, 11.5, 11, 10, 6.5)) return 'k';
+    if (inEll(x, y, 6, 10, 3.5, 3.5)) return inEll(x, y, 6, 10, 1, 1) ? 'k' : inEll(x, y, 6, 10, 2.5, 2.5) ? 'w' : 'L'; // the platter
+    if (y === 13 && x >= 11 && x <= 19) return x <= 18 - f ? 'r' : 'g'; // 99% full
+    if (y === 7 && (x === 14 || x === 17)) return 'k';
+    return y < 9 ? 'd' : 'L';
+  });
+  // Permission Gremlin (16x16): a green imp with pointed ears and a padlock on its belly; arms swing.
+  const gremlin = (f) => grid(16, 16, (x, y) => {
+    if (y <= 4 && ((x <= 3 && y >= 4 - x) || (x >= 12 && y >= x - 11))) return 'E'; // ears
+    if (y >= 14) return (x === 5 || x === 10) ? 'k' : null;
+    if ((x === 1 || x === 14) && y >= 8 - f * 2 && y <= 10 - f * 2) return 'E'; // arms
+    if (!inEll(x, y, 7.5, 8, 5.5, 6)) return null;
+    if (!inEll(x, y, 7.5, 8, 4.5, 5)) return 'k';
+    if (y === 5 && (x === 5 || x === 10)) return 'y';
+    if (y >= 9 && y <= 12 && x >= 6 && x <= 9) return y === 9 ? (x === 6 || x === 9 ? 'L' : null) || 'k' : x === 7 && y === 11 ? 'k' : 'a'; // padlock
+    return y < 7 ? 'l' : 'g';
+  });
+  // Permission Gremlin King (44x48): a fat gremlin in a violet robe, a gold crown, a big key for a sceptre.
+  const king = (f) => grid(44, 48, (x, y) => {
+    if (y <= 6) { const tooth = (x - 12) % 5; if (x < 12 || x > 31) return null; return y >= 4 || tooth === 0 ? (y === 6 ? 'G' : 'y') : null; } // crown
+    const ex = x < 22 ? x : 43 - x; if (ex >= 2 && ex <= 9 && Math.abs(y - 12) <= (ex - 2) * 0.55) return ex === 2 || Math.abs(y - 12) > (ex - 2) * 0.55 - 1 ? 'E' : 'l'; // pointed ears
+    if (x >= 39 && x <= 42 && y >= 15 && y <= 42) { // the big key, held up on the right
+      if (y <= 19) return inEll(x, y, 40.5, 17, 2, 2.2) ? (x === 40 && y === 17 ? null : 'y') : null;
+      return x >= 40 && x <= 41 ? 'G' : (y >= 36 && y % 3 === 0 && x === 42) ? 'y' : null;
+    }
+    if (y >= 44) return ((x >= 13 && x <= 18) || (x >= 25 && x <= 30)) ? (y === 47 ? 'k' : 'E') : null;
+    if (!inEll(x, y, 21.5, 26, 16, 19)) return (x >= 35 && x <= 39 && y >= 25 + f && y <= 28 + f) ? 'E' : null; // his arm to the key
+    if (!inEll(x, y, 21.5, 26, 15, 18)) return 'k';
+    if (y >= 9 && y <= 22) { // the head
+      if (y === 14 && (x === 16 || x === 27)) return f ? 'W' : 'r';
+      if (y === 14 && (x === 15 || x === 17 || x === 26 || x === 28)) return 'y';
+      if (y === 19 && x >= 17 && x <= 26) return x % 2 ? 'w' : 'k';
+      return y < 12 ? 'l' : 'g';
+    }
+    if (inEll(x, y, 21.5, 31, 5, 5)) return inEll(x, y, 21.5, 31, 3.6, 3.6) ? (y >= 31 && x >= 20 && x <= 23 ? 'k' : 'a') : 'k'; // padlock badge
+    return x === 21 || x === 22 ? 'M' : (x + y) % 11 === 0 ? 'M' : 'V';
+  });
+  // Files (24x28): a librarian folder: a tabbed amber folder body, round glasses, a page held out.
+  const filesSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x === 8 || x === 15) ? 'k' : null;
+    if (y <= 3) return x >= 4 && x <= 10 ? (y === 1 ? 'k' : y > 1 ? 'a' : null) : null; // the folder tab
+    if (x < 3 || x > 20 || y > 24) return x >= 20 && x <= 23 && y >= 13 && y <= 18 ? (x === 23 || y === 13 || y === 18 ? 'k' : 'w') : null;
+    if (y === 4 || y === 24 || x === 3 || x === 20) return 'k';
+    if (inEll(x, y, 8.5, 10, 2.2, 2.2) || inEll(x, y, 14.5, 10, 2.2, 2.2)) return inEll(x, y, 8.5, 10, 1.2, 1.2) || inEll(x, y, 14.5, 10, 1.2, 1.2) ? 'c' : 'k';
+    if (y === 10 && x >= 10 && x <= 13) return 'k';
+    if (y === 15 && x >= 9 && x <= 14) return 'k';
+    return y < 8 ? 'a' : 'O';
+  });
+  // Prune (24x28): the groundskeeper: a wide hat, a green apron, garden shears raised.
+  const pruneSpr = grid(24, 28, (x, y) => {
+    if (y <= 4) { if (y <= 1 && (x < 7 || x > 16)) return null; if (x < 2 || x > 21) return null; return y === 4 ? 'k' : 'A'; }
+    if (y >= 25) return (x >= 8 && x <= 10) || (x >= 13 && x <= 15) ? (y === 27 ? 'k' : 'A') : null;
+    if (x >= 19 && y >= 6 && y <= 14) return (x - 19 === y - 6 || x - 19 === 14 - y) && x <= 23 ? 'L' : null; // the shears
+    if (y <= 11) { if (!inEll(x, y, 11.5, 8, 5.5, 3.5)) return null; if (y === 8 && (x === 9 || x === 14)) return 'k'; return 'w'; }
+    if (!inEll(x, y, 11.5, 18.5, 8, 6.5)) return null;
+    if (!inEll(x, y, 11.5, 18.5, 7, 5.5)) return 'k';
+    if (x >= 8 && x <= 15) return y === 16 ? 'g' : 'E';
+    return 'O';
+  });
+  // Octal (24x28): an owl with huge eyes; its chest feathers spell out 7 5 5 in rows of dots.
+  const octalSpr = grid(24, 28, (x, y) => {
+    if (y <= 3) return (x === 5 || x === 6 || x === 17 || x === 18) && y >= 4 - (x === 5 || x === 18 ? 3 : 2) ? 'A' : null; // ear tufts
+    if (y >= 25) return (x === 9 || x === 10 || x === 13 || x === 14) ? (y === 27 ? 'k' : 'y') : null;
+    if (!inEll(x, y, 11.5, 14, 9.5, 11)) return null;
+    if (!inEll(x, y, 11.5, 14, 8.5, 10)) return 'k';
+    for (const ex of [7.5, 15.5]) if (inEll(x, y, ex, 10, 3.2, 3.2)) return inEll(x, y, ex, 10, 1.2, 1.2) ? 'k' : inEll(x, y, ex, 10, 2.3, 2.3) ? 'y' : 'w';
+    if (y >= 12 && y <= 13 && (x === 11 || x === 12)) return 'a'; // beak
+    if (y >= 16 && y <= 22 && x >= 7 && x <= 16) return (y % 2 === 0 && x % 2 === 1) ? 'O' : 'w';
+    return y < 8 ? 'O' : 'A';
+  });
+  // Inode (24x28): a small tree stump with a face, rings on top, and its number on a little tag.
+  const inodeSpr = grid(24, 28, (x, y) => {
+    if (y >= 24) return x >= 3 && x <= 20 && (x % 4 === 0 || y === 24) ? 'A' : null; // roots
+    if (x < 4 || x > 19) return null;
+    if (y <= 5) { if (!inEll(x, y, 11.5, 4, 8, 2.5)) return null; return inEll(x, y, 11.5, 4, 5, 1.4) ? (inEll(x, y, 11.5, 4, 2, 0.8) ? 'O' : 'a') : 'O'; }
+    if (x === 4 || x === 19) return 'k';
+    if (y === 12 && (x === 9 || x === 14)) return 'k';
+    if (y === 16 && x >= 10 && x <= 13) return 'k';
+    if (y >= 19 && y <= 21 && x >= 13 && x <= 18) return y === 20 && x >= 14 && x <= 17 ? 'k' : 'w'; // the number tag
+    return x < 7 ? 'O' : 'A';
+  });
+  // lost+found (24x28): a shy, patched-up file page with a folded corner and a magenta patch.
+  const lostSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x === 9 || x === 14) ? 'k' : null;
+    if (x < 4 || x > 19 || y < 1) return null;
+    if (x + (24 - y) > 37 && y < 7) return x + (24 - y) === 38 ? 'k' : null; // folded corner
+    if (x > 13 && y < 7 && x - 13 === y) return 'd';
+    if (x === 4 || x === 19 || y === 1 || y === 24) return 'k';
+    if (y === 11 && (x === 9 || x === 14)) return 'k';
+    if (y === 14 && x >= 10 && x <= 13) return x === 10 || x === 13 ? 'k' : null || 'w';
+    if (x >= 6 && x <= 9 && y >= 17 && y <= 20) return x === 6 || x === 9 || y === 17 || y === 20 ? 'k' : 'm'; // a patch
+    if (y >= 6 && y % 3 === 0 && x >= 12 && x <= 17) return 'd';
+    return 'w';
+  });
+
   const SET = {
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
     crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
     golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
+    link_0: { rows: link(0) }, link_1: { rows: link(1) }, tmpmite_0: { rows: tmpMite(0) }, tmpmite_1: { rows: tmpMite(1) }, hog_0: { rows: hog(0) }, hog_1: { rows: hog(1) },
+    gremlin_0: { rows: gremlin(0) }, gremlin_1: { rows: gremlin(1) }, king_0: { rows: king(0) }, king_1: { rows: king(1) },
+    files: { rows: filesSpr }, prune: { rows: pruneSpr }, octal: { rows: octalSpr }, inode: { rows: inodeSpr }, lost: { rows: lostSpr },
     hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
     forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },
     zombie_0: { rows: zombie(0) }, zombie_1: { rows: zombie(1) }, spinlock_0: { rows: spinlock(0) }, spinlock_1: { rows: spinlock(1) },
