@@ -50,10 +50,28 @@ Spec: `docs/superpowers/specs/2026-12-08-chapters-2-4-design.md` (Chapter 3 sect
 - `station-rooms.js` was written before its test file, and the rest e2e after the rest code (unit tests were red
   first). Both are covered, but those tests weren't watched failing first.
 
+## Final review (one fresh reviewer, whole branch)
+
+Nothing critical. Fixed, each with a test watched failing first:
+- Restarting a turret lamp again stacked another turret (a kid mashing E made fights trivial). Now one per restart.
+- Track beds blocked every shot, so turrets and echo wasted bolts on the rails. Shots now fly over `I`, like void.
+- Won rooms (boss, turret rooms) came back with red lamps. They stay green once cleared.
+- The `systemctl` lesson rejected `sudo systemctl …`, the form the lamp menu shows. Now accepted.
+- Pip's chapter-end "your visor flickered red again" played even if you never rested in the Station. Now only after
+  clue 4.
+
+Deferred minors:
+- The PSU's +20 shows on the stability bar only from the next room.
+- The Golem's phase toast says "N lamps red"; all three are red, N are broken.
+- The re-break line says "circuit" for a Station service room.
+- The Golem can skip a phase on a single burst over 140 damage (normal play can't).
+- A press of E during a hit-stop (e.g. a turret shot landing) is dropped; press again. Same as before this branch.
+
 ## Known gaps
 
 - The HUD memory total still counts every chapter ("0 /23").
 - An orphaned imp can deal contact damage for one frame (Chapter 2 deferred minor).
+- `ck-collisions` 'a door crossing doesn't jump the layers' is flaky (Chapter 1 rooms, ~1 in 4 on `main` too).
 
 ## Testing
 
