@@ -1659,6 +1659,18 @@ const tests = {
     await winRoom(pg);
     assert.deepEqual(pg.errs, []);
   },
+  async 'code lock: a 14-tile recall tray fits a small landscape phone without scrolling'(b) {
+    const codex = ['-ef', '-TERM', '1312', '19', '2048', '-9', 'restart', 'chronyd', 'list-timers', 'cups.socket', '--failed', '-l', '-h', '-sh', '*', '755'];
+    const pg = await openWith(b, { tiles: codex }, null, { viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+    await pg.evaluate(() => { const m = CK._test.main; const L = CK.Drops.lock('d17');
+      m.ui.tiles({ kicker: '🔒 Code lock · from memory', title: L.title, text: L.text, tray: CK.Drops.trayFor(L, { drops: [], codex: m.state.tiles, seed: 5, chapter: 4 }), note: '🧠 No tiles dropped here: you’ve seen this one before.', answer: CK.Tiles.split(L.cmd), test: L.test }); });
+    await wait(600);
+    const r = await pg.evaluate(() => { const c = document.querySelector('.ck-lock .ck-card'); const last = Math.max(...[...c.querySelectorAll('.ck-tray .ck-tile')].map((t) => t.getBoundingClientRect().bottom));
+      return { sh: c.scrollHeight, ch: c.clientHeight, last, bottom: c.getBoundingClientRect().bottom, n: c.querySelectorAll('.ck-tray .ck-tile').length }; });
+    assert.ok(r.n >= 12, `tray ${r.n}`); assert.ok(r.sh <= r.ch + 1, `card scrolls: ${r.sh} > ${r.ch}`); assert.ok(r.last <= r.bottom, 'last tray row visible');
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-small-phone.png') });
+    assert.deepEqual(pg.errs, []);
+  },
   async 'code lock: two wrong runs and Pip puts in the right start; typing works on desktop'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f7', prev: 'f3', checkpoint: { region: 'firmware', node: 'f7' }, switches: ['f1'], explored: { firmware: FW_SEEN }, cleared: { firmware: ['f1', 'f3', 'f5', 'f6'] }, story: Object.assign(CK_STORY(), { lockSeen: true }) }, learnedFw));
     await settle(pg); await clearFoes(pg, true);

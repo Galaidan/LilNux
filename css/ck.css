@@ -134,7 +134,11 @@ body.ck-open { overflow: hidden; }
 .ck-ui:has(.ck-learn) .ck-toasts, .ck-ui:has(.ck-learn) .ck-signs { visibility: hidden; }
 .ck-note { font-size: 14px; color: #f9e2af; margin: 4px 0; }
 .ck-learn:not(.ck-tilemode) .ck-tray, .ck-learn:not(.ck-tilemode) [data-t="back"] { display: none; }
-@media (max-height: 460px) { .ck-learn .ck-card { padding: 12px 14px; } .ck-learn .ck-card h2 { font-size: 18px; margin: 2px 0 4px; } .ck-learn .ck-card p { margin: 4px 0; font-size: 14px; } .ck-term-out { max-height: 90px; } }
+@media (max-height: 460px) { .ck-learn .ck-card { padding: 12px 14px; } .ck-learn .ck-card h2 { font-size: 18px; margin: 2px 0 4px; } .ck-learn .ck-card p { margin: 4px 0; font-size: 14px; } .ck-term-out { max-height: 90px; }
+  /* short phone screens: a 14-tile recall tray must fit without hiding its last row */
+  .ck-learn.ck-modal { padding: 8px; } .ck-learn .ck-card { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+  .ck-learn .ck-term { margin-top: 6px; padding: 6px 10px; } .ck-learn .ck-term-out:empty { display: none; }
+  .ck-learn .ck-tilebar { margin-top: 6px; gap: 6px; } .ck-learn .ck-tray { gap: 4px; } .ck-learn .ck-tile { padding: 4px 10px; } }
 
 /* Toasts and banners */
 .ck-toasts { position: absolute; top: calc(var(--hud-h, 54px) + 52px); left: 50%; transform: translateX(-50%); display: grid; gap: 6px; width: min(380px, calc(100vw - 24px)); z-index: 6; justify-items: center; }
