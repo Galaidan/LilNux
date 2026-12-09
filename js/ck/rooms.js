@@ -17,14 +17,20 @@
   // q fault box (props, solid) · spawns h Fault Spark · r Timer · l Crash Loop · k Socket · S Failed Unit Golem (walkable)
   // Filesystem Forest (Chapter 4): A folder tree · E inode stump · F fallen log (landmarks, solid) · v folder stump · j junk block ·
   // x permission gate / burrow (props, solid) · spawns a Broken Link · e Tmp Mite · g Disk Hog · d Gremlin · n Gremlin King (walkable)
+  // Bash Bazaar (Chapter 5; the letters ran out, so digits and symbols): 1 market stall · 2 lantern post · 3 crate stack
+  // (landmarks, solid) · 4 belt (a horizontal run is one prop) · 5 plinth · 6 source stall · 7 outbox · 8 notice board ·
+  // 9 limit console (props, solid) · spawns 0 Wildcard · @ While Loop · ; Pipe Worm · : Fork Bit · + Fork Bomb Swarm (walkable)
   // D doors are solid unless setDoor(side, 'open' | 'loop'); a door's side is the room edge it sits on.
-  const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, I: true, O: true, B: true, W: true, u: true, q: true, C: true, Y: true, J: true, N: true, A: true, E: true, F: true, v: true, j: true, x: true };
+  const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, I: true, O: true, B: true, W: true, u: true, q: true, C: true, Y: true, J: true, N: true, A: true, E: true, F: true, v: true, j: true, x: true,
+    1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true };
   const KNOWN = { '#': 1, '.': 1, ',': 1, D: 1, P: 1, m: 1, o: 1, '~': 1, '&': 1, '%': 1, H: 1, T: 1, R: 1, M: 1, V: 1, Q: 1, U: 1, Z: 1, L: 1,
     '=': 1, _: 1, '!': 1, t: 1, c: 1, p: 1, '*': 1, s: 1, b: 1, '>': 1, w: 1, G: 1, K: 1, C: 1, Y: 1, J: 1, N: 1, i: 1, f: 1, z: 1, y: 1, X: 1,
-    I: 1, O: 1, B: 1, W: 1, u: 1, q: 1, h: 1, r: 1, l: 1, k: 1, S: 1, A: 1, E: 1, F: 1, v: 1, j: 1, x: 1, a: 1, e: 1, g: 1, d: 1, n: 1 };
-  const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra', h: 'faultSpark', r: 'timerUnit', l: 'crashLoop', k: 'socketUnit', S: 'golem', a: 'brokenLink', e: 'tmpMite', g: 'diskHog', d: 'gremlin', n: 'gremlinKing' };
-  const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon', O: 'lamppost', B: 'signboard', W: 'gantry', A: 'foldertree', E: 'stump', F: 'log' };
-  const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate', u: 'unit', q: 'fault', v: 'dir', j: 'junk', x: 'perm' };
+    I: 1, O: 1, B: 1, W: 1, u: 1, q: 1, h: 1, r: 1, l: 1, k: 1, S: 1, A: 1, E: 1, F: 1, v: 1, j: 1, x: 1, a: 1, e: 1, g: 1, d: 1, n: 1,
+    1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 0: 1, '@': 1, ';': 1, ':': 1, '+': 1 };
+  const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra', h: 'faultSpark', r: 'timerUnit', l: 'crashLoop', k: 'socketUnit', S: 'golem', a: 'brokenLink', e: 'tmpMite', g: 'diskHog', d: 'gremlin', n: 'gremlinKing',
+    0: 'wildcard', '@': 'whileLoop', ';': 'pipeWorm', ':': 'forkBit', '+': 'forkBomb' };
+  const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon', O: 'lamppost', B: 'signboard', W: 'gantry', A: 'foldertree', E: 'stump', F: 'log', 1: 'stall', 2: 'lantern', 3: 'crates' };
+  const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate', u: 'unit', q: 'fault', v: 'dir', j: 'junk', x: 'perm', 4: 'belt', 5: 'plinth', 6: 'source', 7: 'outbox', 8: 'board', 9: 'console' };
   const OPEN_DOOR = { open: 1, loop: 1 };
 
   // Group touching landmark letters into one bounding rectangle each, in reading order.
@@ -101,8 +107,10 @@
     tiles.forEach((row, ty) => row.forEach((c, tx) => {
       if (!PROP[c]) return;
       if (c === '>' && ((tiles[ty][tx - 1] === '>') || (tiles[ty - 1] && tiles[ty - 1][tx] === '>'))) return;
+      if (c === '4' && tiles[ty][tx - 1] === '4') return; // a belt: one prop per horizontal run
       let w = 1; let h = 1;
       if (c === '>') { while (row[tx + w] === '>') w++; while (tiles[ty + h] && tiles[ty + h][tx] === '>') h++; }
+      if (c === '4') while (row[tx + w] === '4') w++;
       out.push({ kind: PROP[c], tx, ty, w, h, x: tx * TILE + (w * TILE) / 2, y: ty * TILE + (h * TILE) / 2 });
     }));
     return out;
