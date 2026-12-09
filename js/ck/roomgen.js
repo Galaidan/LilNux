@@ -12,6 +12,7 @@
 
   function build(region, nodeId) {
     if (region.theme === 'kernel') return CK.KernelRooms.build(region, nodeId); // Chapter 2 has its own shapes
+    if (region.theme === 'systemd') return CK.StationRooms.build(region, nodeId); // so does Chapter 3
     const node = region.nodes[nodeId];
     const rng = CK.rng(hash(region.id + ':' + nodeId));
     const g = Array.from({ length: ROWS }, () => Array(COLS).fill('~'));
