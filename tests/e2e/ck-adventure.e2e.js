@@ -1019,8 +1019,175 @@ const tests = {
     assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'nor shown his task');
     assert.deepEqual(pg.errs, []); assert.deepEqual(ch1.errs, []);
   },
+  async 'chapter hand-offs: the Kernel exit leads to systemd Station; the Station exit ends Chapter 3'(b) {
+    const KN = Object.keys(CK_REGIONS.kernel); const SN = Object.keys(CK_REGIONS.systemd);
+    const base = { chapter: 2, chapterDone: true, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) };
+    const pg = await openWith(b, Object.assign({ region: 'kernel', node: 'k19', checkpoint: { region: 'kernel', node: 'k19' }, explored: { kernel: KN }, cleared: { kernel: KN } }, base, learnedAll));
+    await settle(pg);
+    let g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(pg, g.x, g.y);
+    await pg.waitForSelector('.ck-banner'); assert.match(await pg.textContent('.ck-banner'), /systemd Station/); assert.match(await pg.textContent('.ck-banner'), /Chapter 3/);
+    await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => [CK._test.main.state.region, CK._test.main.roomId, CK._test.main.state.chapter]), ['systemd', 's0', 2]);
+    assert.ok(!(await badges(pg)).includes('ck-ch3'));
+    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    assert.match(await pg.textContent('.ck-pip-body'), /Failed Unit Golem/); await pg.click('.ck-pip [data-ck=closepip]');
+    const end = await openWith(b, Object.assign({ region: 'systemd', node: 's19', checkpoint: { region: 'systemd', node: 's19' }, explored: { kernel: ['k0'], systemd: SN }, cleared: { systemd: SN } }, base, learnedAll));
+    await settle(end);
+    g = await end.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); await place(end, g.x, g.y);
+    await end.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(end);
+    assert.ok((await badges(end)).includes('ck-ch3'));
+    assert.doesNotMatch(await end.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' ')), /flickered red again/, 'no visor callback without clue 4');
+    await end.click('[data-ck=pip]'); await end.click('.ck-pip [data-tab=quests]');
+    assert.match(await end.textContent('.ck-pip-body'), /Chapter 4 is coming/);
+    assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
+  },
+  async 'Systemd teaches systemctl; Platform 3 opens once the chain is green'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's0', checkpoint: { region: 'systemd', node: 's0' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: ['s0', 's3', 's10'] }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    await walk(pg, 'e', 's1'); await settle(pg);
+    const st = await pg.evaluate(() => ({ learned: CK._test.main.state.learned, equipped: CK._test.main.state.equipped }));
+    assert.ok(st.learned.includes('systemctl'), 'learned systemctl'); assert.ok(!st.equipped.includes('systemctl'), 'not a tool');
+    // straight to Platform 3 (s6)
+    await pg.evaluate(() => CK._test.main.enter('systemd', 's6')); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.room.doorKind('e')), 'sealed', 'sealed while the lamps are red');
+    const lamp = (i) => pg.evaluate((k) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === 'unit')[k]; m.place(p.x, (p.ty + p.h) * 16 + 9); }, i);
+    const use = async (pick) => { await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click(`.ck-choice button >> text=${pick}`); await wait(200); await settle(pg); };
+    await lamp(0); await use('restart');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-3).map((e) => e.html).join(' ')), /A dependency job for nginx\.service failed/);
+    await lamp(2); await use('status');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-3).map((e) => e.html).join(' ')), /cable unplugged/);
+    await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'fault'); m.place(p.x, (p.ty + p.h) * 16 + 9); });
+    await use('Plug the cable back in');
+    await lamp(0); await use('restart'); await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((x) => x.kind === 'unit').map((p) => p.unit.state)), ['active', 'active', 'active']);
+    assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 's6')), 'cleared');
+    assert.equal(await pg.evaluate(() => CK._test.main.room.doorKind('e')), 'open');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'the Failed Unit Golem: armoured until its lamps are green; drops the PSU'(b) {
+    const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17'];
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's13', checkpoint: { region: 'systemd', node: 's13' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: seen.concat(['s18']) }, cleared: { systemd: seen },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll, { learned: learnedAll.learned.concat(['systemctl']) }));
+    await settle(pg);
+    const side = await pg.evaluate(() => { const C = CK.Rules.region('systemd').cells; const dx = C.s18[0] - C.s13[0]; const dy = C.s18[1] - C.s13[1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; });
+    await toDoor(pg, side);
+    for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== 's18'; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+    await settle(pg, { pick: 'Fight!' }); await wait(300);
+    const golem = () => pg.evaluate(() => { const g = CK._test.main.sim.enemies.find((e) => e.kind === 'golem'); return { shielded: g.shielded, hp: g.hp, maxHp: g.maxHp, dead: g.dead }; });
+    assert.equal((await golem()).shielded, true, 'armoured at the start');
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'faultSpark' && !e.dead).map((e) => e.lamp)), ['disk'], 'a spark on the root lamp');
+    await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'faultSpark').forEach((e) => { e.hp = 0; e.dead = true; }));
+    await wait(200);
+    await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'unit'); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; });
+    await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click('.ck-choice button >> text=restart'); await wait(300); await settle(pg);
+    assert.equal((await golem()).shielded, false, 'armour down once the chain is green');
+    await pg.evaluate(() => { const m = CK._test.main; const g = m.sim.enemies.find((e) => e.kind === 'golem'); m.sim.bolts.push({ x: g.x, y: g.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); });
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 's18'), null, { timeout: 5000 }); await settle(pg);
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('psu')), 'the Golem dropped the PSU');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'a Station rest: the visor flickers red (clue 4); a re-broken service room goes red and can be fixed again'(b) {
+    const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's9', 's10'];
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's10', checkpoint: { region: 'systemd', node: 's10' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: seen }, cleared: { systemd: seen },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll, { learned: learnedAll.learned.concat(['systemctl']) }));
+    await settle(pg);
+    const rest = () => pg.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      CK._test.main.state.story.lastSeen = Date.now() - 6 * 60 * 1000;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await rest(); await wait(300); await settle(pg);
+    assert.equal(await pg.evaluate(() => CK._test.main.state.story.clue4), true, 'clue 4 seen');
+    assert.match(await pg.evaluate(() => CK._test.main.state.log.slice(-6).map((e) => e.html).join(' ')), /visor/);
+    // a later rest picks a re-break; force it, then walk into the service room
+    await pg.evaluate(() => { const st = CK._test.main.state; st.cleared.systemd = st.cleared.systemd.filter((x) => x !== 's6'); });
+    await pg.evaluate(() => CK._test.main.enter('systemd', 's6')); await settle(pg);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.room.props.filter((x) => x.kind === 'unit').map((p) => p.unit.state)), ['failed', 'failed', 'failed'], 'red again');
+    const at = (k, i) => pg.evaluate(([kind, n]) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === kind)[n]; m.place(p.x, (p.ty + p.h) * 16 + 9); }, [k, i]);
+    const use = async (pick) => { await wait(150); await pg.keyboard.press('e'); await pg.waitForSelector('.ck-choice'); await pg.click(`.ck-choice button >> text=${pick}`); await wait(200); await settle(pg); };
+    await at('fault', 0); await use('Plug the cable back in');
+    await at('unit', 0); await use('restart');
+    assert.ok(await pg.evaluate(() => CK.Rules.isCleared(CK._test.main.state, 's6')), 'fixed again');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'chapter 3 playthrough: Station entrance to the Root FS exit'(b) {
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's0', checkpoint: { region: 'systemd', node: 's0' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: ['s0'] }, story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll));
+    await settle(pg);
+    const route = await pg.evaluate(() => {
+      const K = CK.Rules.region('systemd'); const adj = {}; K.edges.forEach(([a, c]) => { (adj[a] = adj[a] || []).push(c); (adj[c] = adj[c] || []).push(a); });
+      const prev = { s0: null }; const q = ['s0'];
+      while (q.length) { const x = q.shift(); for (const y of adj[x] || []) if (!(y in prev) && !K.nodes[y].hidden && y !== 's19') { prev[y] = x; q.push(y); } }
+      const path = []; for (let x = 's18'; x; x = prev[x]) path.unshift(x); return path.concat(['s19']);
+    });
+    const side = (a, c) => pg.evaluate(([x, y]) => { const C = CK.Rules.region('systemd').cells; const dx = C[y][0] - C[x][0]; const dy = C[y][1] - C[x][1]; return dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n'; }, [a, c]);
+    const kind = () => pg.evaluate(() => CK.Rules.region('systemd').nodes[CK._test.main.roomId].kind);
+    const at = (k, i) => pg.evaluate(([kd, n]) => { const m = CK._test.main; const p = m.room.props.filter((x) => x.kind === kd)[n]; m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; }, [k, i]);
+    const use = async (pick) => {
+      await wait(150); await pg.keyboard.press('e');
+      for (let t = 0; t < 5 && !(await pg.$('.ck-choice')); t++) { await wait(300); await pg.keyboard.press('e'); } // a press right after arriving can be swallowed
+      await pg.click(`.ck-choice button >> text=${pick}`); await wait(200); await settle(pg);
+    };
+    for (let i = 0; i < route.length - 1; i++) {
+      const here = route[i]; const next = route[i + 1];
+      const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
+      if (k === 'problem' && !(await cleared())) {
+        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
+      }
+      if (k === 'boss' && !(await cleared())) {
+        await pg.waitForFunction(() => CK._test.main.sim.enemies.some((e) => e.kind === 'faultSpark' && !e.dead), null, { timeout: 3000 }); // the Golem fails its chain on its first step
+        await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.kind === 'faultSpark').forEach((e) => { e.hp = 0; e.dead = true; })); await wait(200);
+        await at('unit', 0); await use('restart');
+        await pg.evaluate(() => { const m = CK._test.main; const g = m.sim.enemies.find((e) => e.kind === 'golem'); m.sim.bolts.push({ x: g.x, y: g.y, vx: 0, vy: 0, r: 3, dmg: 99999 }); });
+        await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 5000 }); await settle(pg);
+      }
+      if (k === 'circuit' && !(await cleared())) {
+        const fix = await pg.evaluate(() => CK._test.main.room.props.find((x) => x.kind === 'fault').unit.fault.fix);
+        await at('fault', 0); await use(fix); await at('unit', 0); await use('restart');
+        assert.ok(await cleared(), `${here} green`);
+      }
+      await toDoor(pg, await side(here, next));
+      for (let t = 0; t < 40 && (await pg.evaluate(() => CK._test.main.roomId)) !== next; t++) { await settle(pg, { pick: 'Fight!' }); await wait(100); }
+      assert.equal(await pg.evaluate(() => CK._test.main.roomId), next, `reached ${next} from ${here}`);
+      await settle(pg, { pick: 'Fight!' });
+    }
+    assert.ok(await pg.evaluate(() => CK._test.main.state.learned.includes('systemctl')), 'Systemd taught systemctl on the way');
+    assert.ok(await pg.evaluate(() => CK._test.main.state.modules.includes('psu')), 'the Golem dropped the PSU');
+    const g = await pg.evaluate(() => CK._test.main.room.props.find((p) => p.kind === 'gate')); assert.ok(g, 'the exit gate'); await place(pg, g.x, g.y);
+    await pg.waitForFunction(() => CK._test.main.state.chapter === 3, null, { timeout: 5000 }); await settle(pg);
+    assert.ok((await badges(pg)).includes('ck-ch3'));
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'review fixes: one turret per restart; won rooms keep green lamps'(b) {
+    const seen = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17', 's18'];
+    const pg = await openWith(b, Object.assign({ region: 'systemd', node: 's4', checkpoint: { region: 'systemd', node: 's4' }, chapter: 2, chapterDone: true,
+      explored: { kernel: ['k0'], systemd: seen }, cleared: { systemd: seen.filter((x) => x !== 's5' && x !== 's18') },
+      story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, learnedAll, { learned: learnedAll.learned.concat(['systemctl']) }));
+    await settle(pg);
+    await pg.evaluate(() => CK._test.main.enter('systemd', 's5')); await settle(pg);
+    const restart = async () => {
+      await pg.evaluate(() => { const m = CK._test.main; const p = m.room.props.find((x) => x.kind === 'unit'); m.place(p.x, (p.ty + p.h) * 16 + 9); m.sim.player.iframes = 1e9; });
+      await wait(150); await pg.keyboard.press('e');
+      for (let t = 0; t < 5 && !(await pg.$('.ck-choice')); t++) { await wait(300); await pg.keyboard.press('e'); } // a press during a hit-stop (the turret's shots) is dropped
+      await pg.click('.ck-choice button >> text=restart'); await wait(200); await settle(pg);
+    };
+    await restart(); await restart(); await restart();
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.allies.length), 1, 'one turret, however often you restart it');
+    await pg.evaluate(() => { const st = CK._test.main.state; st.cleared.systemd.push('s5', 's18'); });
+    for (const id of ['s5', 's18']) {
+      await pg.evaluate((x) => CK._test.main.enter('systemd', x), id); await settle(pg);
+      const lamps = await pg.evaluate(() => CK._test.main.room.props.filter((x) => x.kind === 'unit').map((p) => p.unit.state));
+      assert.ok(lamps.length && lamps.every((s) => s === 'active'), `${id} lamps green after the win: ${lamps}`);
+    }
+    assert.deepEqual(pg.errs, []);
+  },
 };
 const CK_STORY = () => ({ liltuxMet: false, liltuxTaken: false, restUnlocked: false, rests: 0, lastSeen: 0, glitched: [], oddLogs: [], flicker: false, playMs: 0, lastReminderMs: 0, newMoves: false, clue3: false });
+// node ids per region, for saves that have explored or cleared a whole region
+const CK_REGIONS = (() => { global.window = global; const c = {}; require('../../js/ck/state.js'); require('../../js/ck/world.js'); require('../../js/ck/kernel-world.js'); require('../../js/ck/station-world.js'); for (const r of global.CK.World.REGIONS) c[r.id] = r.nodes; return c; })();
 
 (async () => {
   const b = await chromium.launch();

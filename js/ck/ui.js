@@ -378,8 +378,9 @@
       const done = W.REGIONS.filter((r) => (state.cleared[r.id] || []).includes(r.boss));
       const reached = W.REGIONS.filter((r) => (state.explored[r.id] || []).length); // only regions the Colonel has been to
       const unlearned = reached.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
-      return `<div class="ck-quest"><b>Main quest</b><p>${(state.chapter || 0) >= 2 ? 'The Kernel Core runs again. Lil Tux’s signal leads on to systemd Station. Chapter 3 is coming…'
-          : (state.story && state.story.liltuxTaken && state.region !== 'kernel') ? 'Lil Tux is missing. His signal leads down into the Kernel Core: take the new door at <b>Home</b>.'
+      return `<div class="ck-quest"><b>Main quest</b><p>${(state.chapter || 0) >= 3 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest. Chapter 4 is coming…'
+          : (state.chapter || 0) >= 2 && state.region !== 'systemd' ? 'The Kernel Core runs again. Lil Tux’s signal leads to systemd Station: take the exit past the <b>Runaway Core</b>.'
+          : (state.story && state.story.liltuxTaken && (reg.chapter || 1) < 2) ? 'Lil Tux is missing. His signal leads down into the Kernel Core: take the new door at <b>Home</b>.'
           : (state.story && state.story.liltuxMet && !state.story.liltuxTaken) ? 'Rest with 💤 (or take a real break). Lil Tux insists.'
           : (reg.home && (state.cleared[reg.id] || []).includes(reg.boss)) ? 'The machine booted! Go <b>Home</b> and meet whoever is waving.'
           : `Restore <b>${esc(reg.name)}</b>: reach <b>${esc(boss.label)}</b> and defeat the <b>${esc(W.CREATURES[boss.ref.creature].name)}</b>.`}</p></div>

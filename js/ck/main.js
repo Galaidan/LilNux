@@ -13,6 +13,8 @@
     chapter: ['ck-ch1', '🎖️', 'Chapter 1: Boot Sequence'],
     kernel: ['ck-r3', '🧬', 'Process Tamer'],
     chapter2: ['ck-ch2', '🧬', 'Chapter 2: The Kernel Core'],
+    systemd: ['ck-r4', '🚦', 'Station Master'],
+    chapter3: ['ck-ch3', '🚦', 'Chapter 3: systemd Station'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -75,7 +77,7 @@
       let remindPending = false; let reminderOpen = false; let hiddenAt = 0;
       let room = null; let sim = null; let scene = null; let roomId = null; let near = null;
       let puzzle = null; let bossFight = false; let away = false; let entrySide = null;
-      const firsts = {}; const brokenDoors = new Set(); const events = [];
+      const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
 
       const inFight = () => !!sim && sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead);
       const ui = cur.ui = CK.UI.create(host.querySelector('.ck-ui-host'), {
@@ -148,7 +150,12 @@
         const breakables = Object.keys(ds).filter((s) => ds[s].kind === 'crack' && !brokenDoors.has(s) && room.doors[s]).map((s) => ({ id: 'door-' + s, tiles: room.doors[s].tiles }))
           .concat(room.props.filter((p) => p.kind === 'block').map((p) => ({ id: `b${p.tx},${p.ty}`, tiles: [[p.tx, p.ty]] })));
         return CK.Action.create({ room, kid: !!player.kid, seed: (Date.now() % 100000) + 1, tools: state.equipped.slice(), upgrades: state.upgrades.slice(),
-          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables });
+          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? units : null, lamps: lampSpots() });
+      }
+      // where each unit lamp stands, by unit id (the Golem drops its Fault Sparks there)
+      function lampSpots() {
+        if (!units) return [];
+        return room.props.filter((p) => p.kind === 'unit' && p.unit).map((p) => ({ id: p.unit.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
       }
       function enterRoom(id, fromSide) {
         const region = reg(); const node = region.nodes[id];
@@ -156,6 +163,14 @@
         room = CK.Rooms.parse(CK.RoomGen.build(region, id));
         applyDoors();
         if (state.switches.includes(id)) room.openBridge();
+        units = null; // Chapter 3: this room's unit chain (service rooms, the boss arena) or its turret service
+        const chain = node.ref && (node.ref.units || (node.ref.turret ? [{ id: 'turret', name: node.ref.turret, desc: 'A service that guards this platform', requires: [] }] : null));
+        if (chain) {
+          units = CK.Units.make(chain);
+          if ((node.kind === 'circuit' || node.kind === 'boss' || node.ref.turret) && R.isCleared(state, id)) units.forEach((u) => { u.state = 'active'; u.broken = false; });
+          room.props.filter((p) => p.kind === 'unit').forEach((p, i) => { p.unit = units[i]; });
+          room.props.filter((p) => p.kind === 'fault').forEach((p) => { p.unit = units.find((u) => u.fault); });
+        }
         for (const p of room.props) {
           if (p.kind === 'terminal' && node.kind === 'circuit') p.broken = !R.isCleared(state, id);
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
@@ -206,6 +221,8 @@
         if (p && p.kind === 'npc') { const who = (scene && sceneNpc(p)) || reg().nodes[roomId].ref; label = W.CHARACTERS[who] ? `Talk to ${W.CHARACTERS[who].name}` : null; }
         else if (p && p.kind === 'terminal') label = p.broken ? 'Repair the circuit' : 'Use the terminal (cd)';
         else if (p && p.kind === 'sign') label = 'Read the path sign (cd)';
+        else if (p && p.kind === 'unit' && p.unit) label = `Check ${p.unit.name} (systemctl)`;
+        else if (p && p.kind === 'fault' && p.unit) label = p.unit.broken ? p.unit.fault.fix : 'Fixed';
         ui.prompt(label); input.showUse(label);
       }
       const sceneNpc = () => { const n = reg().nodes[roomId]; return n.friend || (n.kind === 'character' ? n.ref : null); };
@@ -214,6 +231,37 @@
         if (p.kind === 'npc') { const who = sceneNpc(); if (who) busy(() => meet(who)); }
         else if (p.kind === 'terminal') { if (p.broken) startPuzzle(); else cdTerminal(); }
         else if (p.kind === 'sign') pathSign();
+        else if (p.kind === 'unit' && p.unit) busy(() => unitLamp(p.unit));
+        else if (p.kind === 'fault' && p.unit) busy(() => faultBox(p.unit));
+      }
+      // Chapter 3: a unit lamp answers to systemctl. Status explains, restart starts the chain from the bottom up.
+      async function unitLamp(u) {
+        if (!state.learned.includes('systemctl')) { ui.toast('🚦 Lamps like this answer to <code>systemctl</code>. Systemd teaches it at the <b>Conductor’s Booth</b>.'); return; }
+        const pick = await ui.choice('🚦 ' + u.name, [{ label: 'status', html: `🔎 <code>systemctl status ${u.name}</code>`, value: 'status' },
+          { label: 'restart', html: `🔁 <code>sudo systemctl restart ${u.name}</code>`, value: 'restart', primary: true }, { label: 'Cancel', value: null }],
+          `${u.desc}. Lamp: ${u.state === 'active' ? '🟢 active' : u.state === 'failed' ? '🔴 failed' : '⚪ inactive'}.`);
+        if (pick === 'status') { ui.toast(CK.Units.status(units, u.id).map((l) => `<code>${l.replace(/</g, '&lt;')}</code>`).join('<br>')); sound('pop'); return; }
+        if (pick !== 'restart') return;
+        const wasActive = u.state === 'active'; const r = CK.Units.restart(units, u.id);
+        if (!r.ok) {
+          sound('bad'); ui.toast(`🔴 <code>${r.msg.replace(/</g, '&lt;')}</code>`);
+          if (!firsts.depHint) { firsts.depHint = true; await say('pip', ['Something it Requires= is broken. Follow the chain down: `systemctl status` on the next lamp along tells you what it needs.']); }
+          return;
+        }
+        sound('good'); ui.toast(`🟢 ${r.started.map((id) => `<code>${units.find((x) => x.id === id).name}</code>`).join(' → ')} active (running)`);
+        if (u.id === 'turret' && !wasActive && sim && sim.addAlly) { const p = room.props.find((x) => x.kind === 'unit'); sim.addAlly(p.x, (p.ty + p.h) * CK.Rooms.TILE); }
+        const node = reg().nodes[roomId];
+        if (node.kind === 'circuit' && CK.Units.allActive(units) && !R.isCleared(state, roomId)) {
+          R.clear(state, roomId); const rw = R.reward(state, 'puzzle'); xp(rw.xp);
+          reapplyDoors(); ui.toast(`🚦 Every lamp green! The platform is open. +${rw.bits} bits`); sound('win'); claim(); save(); refresh();
+        }
+      }
+      async function faultBox(u) {
+        if (!u.broken) { ui.toast('🔧 Already fixed. Restart the chain from its top lamp.'); return; }
+        const pick = await ui.choice('🔧 ' + u.name, [{ label: u.fault.fix, html: '🔧 ' + u.fault.fix, value: 'fix', primary: true }, { label: 'Cancel', value: null }], u.fault.text);
+        if (pick !== 'fix') return;
+        CK.Units.fix(units, u.id); sound('good');
+        ui.toast(`🔧 Fixed. Now <code>systemctl restart</code> the top of the chain: it starts everything it needs.`);
       }
       // the cd key / 🌀 button: works the terminal or path sign you're standing at
       function onCd(p) {
@@ -247,6 +295,12 @@
         if (ev.type === 'ps') { sound('pop'); procClue(); }
         if (ev.type === 'defunct' && Date.now() - (firsts.defunct || 0) > 5000) { firsts.defunct = Date.now(); ui.toast('🧟 Already dead (<code>&lt;defunct&gt;</code>). You can’t kill a zombie: kill its parent and PID 1 reaps it.'); }
         if (ev.type === 'guarded' && Date.now() - (firsts.guarded || 0) > 5000) { firsts.guarded = Date.now(); ui.toast('🧬 Your strike glances off. Which one is the parent? <code>ps</code> shows the process tree.'); }
+        if (ev.type === 'shielded' && Date.now() - (firsts.shielded || 0) > 5000) { firsts.shielded = Date.now(); ui.toast('🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.'); }
+        if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
+        if (ev.type === 'shield-down') { sound('win'); ui.toast('🟢 Every lamp green: its armour is down. Hit it!'); }
+        if (ev.type === 'fault-fixed' || ev.type === 'restarted' || ev.type === 'socket-wake') sound('pop');
+        if (ev.type === 'restart' && !firsts.crashLoop) { firsts.crashLoop = true; ui.toast('🔁 <code>Restart=on-failure</code>: it came back once, at half strength. Finish it.'); }
+        if (ev.type === 'ally' ) sound('good');
         if (ev.type === 'orphan' && !firsts.orphan) { firsts.orphan = true; ui.toast('🧬 Orphaned! Their parent is gone, so PID 1 adopts them. Here comes Pip.'); }
         if (ev.type === 'switch' && roomId === 'f1' && !state.switches.includes('f1')) {
           state.switches.push('f1'); room.openBridge(); signsRefresh(false); save(); ui.toast('⚡ The bridge slides out across the gap.');
@@ -327,22 +381,37 @@
       async function exit() {
         const next = state.region === 'firmware' ? 'grub' : state.region === 'grub' && state.story.liltuxTaken ? 'kernel' : null;
         if (next) { R.enterRegion(state, next); save(); enterRoom(state.node, null); await intro(); return; }
-        if (state.region === 'kernel') await chapterEnd(2);
+        const ch = reg().chapter;
+        if (ch >= 2) {
+          await chapterEnd(ch);
+          const after = W.REGIONS.find((r) => r.chapter === ch + 1); // the next chapter's region, if it's built yet
+          if (after) { R.enterRegion(state, after.id); save(); enterRoom(state.node, null); await intro(); }
+        }
       }
       // The end of a chapter: the badge and the cliffhanger the first time; after that the gate says what's next.
+      const CHAPTER_END = {
+        2: { badge: 'chapter2', banner: ['Chapter 2 Complete', 'The Kernel Core runs again'],
+          lines: ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
+            'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
+            'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.'] },
+        3: { badge: 'chapter3', banner: ['Chapter 3 Complete', 'The root filesystem is mounted'],
+          lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
+            'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
+            { clue4: 'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.' },
+            'The Forest is still growing. Chapter 4 is coming. Until then, try `systemctl status` and `journalctl -xe` in the real Terminal.'],
+          later: 'Filesystem Forest is still growing past this gate. Chapter 4 is coming, Colonel.' },
+      };
       async function chapterEnd(n) {
         const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
-        if (!first) { await say('pip', ['systemd Station is still booting up on the other side. Chapter 3 is coming, Colonel. Go explore while we wait.']); return; }
-        h.giveBadge(...BADGES.chapter2); sound('win');
-        await ui.banner('Chapter 2 Complete', 'The Kernel Core runs again', 3200);
-        await say('pip', ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
-          'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
-          'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.',
-          'systemd Station is still booting. Chapter 3 is coming. Until then, try `ps -ef` and `cat /proc/interrupts` in the real Terminal.']);
+        const e = CHAPTER_END[n]; if (!e) return;
+        if (!first) { if (e.later) await say('pip', [e.later]); return; }
+        h.giveBadge(...BADGES[e.badge]); sound('win');
+        await ui.banner(e.banner[0], e.banner[1], 3200);
+        await say('pip', e.lines.filter((l) => typeof l === 'string' || state.story.clue4).map((l) => (typeof l === 'string' ? l : l.clue4)));
       }
       async function intro() {
         const region = reg();
-        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : 'Region 2');
+        await ui.banner(region.name, state.region === 'firmware' ? 'Chapter 1 · Boot Sequence' : region.chapter === 2 ? 'Chapter 2 · The Kernel Core' : region.chapter === 3 ? 'Chapter 3 · systemd Station' : 'Region 2');
         if (state.region === 'firmware' && !state.seenIntro) await say('colonel', ['…where… am I? Who am I?', 'Everything’s dark. Something is humming next to me.']);
         await say('pip', region.intro);
         state.seenIntro = true; save();
@@ -517,6 +586,10 @@
         if (ev.type === 'rebreak') await say('pip', [`Huh. The ${region.nodes[ev.node].label} circuit is broken again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
+        if (state.story.visor) {
+          state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+        }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
       function procClue() {

@@ -13,13 +13,16 @@
   // spawns: m Glitch Mite · w Loop Wisp · G Corrupt Boot Glitch · K Missing Kernel Wraith
   // Kernel Core (Chapter 2): C CPU die hub · Y run-queue conveyor · J register bank · N clock pylon (landmarks, solid) ·
   // spawns i Fork Imp · f Forker · z Zombie · y Spinlock · X Runaway Process Hydra (walkable)
+  // systemd Station (Chapter 3): I track bed · O lamp post · B unit signboard · W signal gantry (solid) · u unit lamp ·
+  // q fault box (props, solid) · spawns h Fault Spark · r Timer · l Crash Loop · k Socket · S Failed Unit Golem (walkable)
   // D doors are solid unless setDoor(side, 'open' | 'loop'); a door's side is the room edge it sits on.
-  const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, C: true, Y: true, J: true, N: true };
+  const SOLID = { '#': true, o: true, '~': true, '&': true, H: true, T: true, R: true, M: true, V: true, Q: true, U: true, Z: true, L: true, _: true, '!': true, t: true, c: true, p: true, '*': true, s: true, b: true, I: true, O: true, B: true, W: true, u: true, q: true, C: true, Y: true, J: true, N: true };
   const KNOWN = { '#': 1, '.': 1, ',': 1, D: 1, P: 1, m: 1, o: 1, '~': 1, '&': 1, '%': 1, H: 1, T: 1, R: 1, M: 1, V: 1, Q: 1, U: 1, Z: 1, L: 1,
-    '=': 1, _: 1, '!': 1, t: 1, c: 1, p: 1, '*': 1, s: 1, b: 1, '>': 1, w: 1, G: 1, K: 1, C: 1, Y: 1, J: 1, N: 1, i: 1, f: 1, z: 1, y: 1, X: 1 };
-  const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra' };
-  const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon' };
-  const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate' };
+    '=': 1, _: 1, '!': 1, t: 1, c: 1, p: 1, '*': 1, s: 1, b: 1, '>': 1, w: 1, G: 1, K: 1, C: 1, Y: 1, J: 1, N: 1, i: 1, f: 1, z: 1, y: 1, X: 1,
+    I: 1, O: 1, B: 1, W: 1, u: 1, q: 1, h: 1, r: 1, l: 1, k: 1, S: 1 };
+  const SPAWN = { m: 'glitchMite', w: 'loopWisp', G: 'bootGlitch', K: 'kernelWraith', i: 'forkImp', f: 'forker', z: 'zombie', y: 'spinlock', X: 'hydra', h: 'faultSpark', r: 'timerUnit', l: 'crashLoop', k: 'socketUnit', S: 'golem' };
+  const LANDMARK = { H: 'chip', T: 'heatsink', R: 'rom', M: 'ram', V: 'coin', Q: 'crystalcan', U: 'capbank', Z: 'bioschip', L: 'slot', C: 'cpudie', Y: 'runqueue', J: 'regbank', N: 'pylon', O: 'lamppost', B: 'signboard', W: 'gantry' };
+  const PROP = { t: 'terminal', c: 'npc', p: 'pedestal', '*': 'crystal', s: 'sign', '!': 'switch', b: 'block', '>': 'gate', u: 'unit', q: 'fault' };
   const OPEN_DOOR = { open: 1, loop: 1 };
 
   // Group touching landmark letters into one bounding rectangle each, in reading order.
@@ -72,7 +75,7 @@
       // projectiles fly over the void and over retracted bridges
       blocksShots(tx, ty) {
         if (tx < 0 || ty < 0 || tx >= cols || ty >= H) return true;
-        const c = tiles[ty][tx]; return c === '~' || c === '_' ? false : room.solid(tx, ty);
+        const c = tiles[ty][tx]; return c === '~' || c === '_' || c === 'I' ? false : room.solid(tx, ty); // I: the Station's sunken track bed
       },
       setDoor(side, kind) { doorKinds[side] = kind; },
       doorKind(side) { return doorKinds[side] || 'wall'; },
