@@ -75,7 +75,7 @@
       // projectiles fly over the void and over retracted bridges
       blocksShots(tx, ty) {
         if (tx < 0 || ty < 0 || tx >= cols || ty >= H) return true;
-        const c = tiles[ty][tx]; return c === '~' || c === '_' ? false : room.solid(tx, ty);
+        const c = tiles[ty][tx]; return c === '~' || c === '_' || c === 'I' ? false : room.solid(tx, ty); // I: the Station's sunken track bed
       },
       setDoor(side, kind) { doorKinds[side] = kind; },
       doorKind(side) { return doorKinds[side] || 'wall'; },

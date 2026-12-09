@@ -23,7 +23,7 @@
 
   W.SKILLS.systemctl = {
     id: 'systemctl', cmd: 'systemctl', name: 'Service Control', icon: '🚦', teacher: 'conductor',
-    learnTest: /^systemctl\s+(status|restart|start|stop)(\s+[\w.@-]+)?$/,
+    learnTest: /^(sudo\s+)?systemctl\s+(status|restart|start|stop)(\s+[\w.@-]+)?$/,
     blurb: 'At a unit lamp: status shows why a service failed and what it Requires=; restart starts it and everything it needs.',
     real: '`systemctl status nginx.service` shows whether a service is running and why it failed. `sudo systemctl restart nginx.service` stops and starts it again, starting whatever it Requires= first.',
     example: 'systemctl status nginx.service',

@@ -75,3 +75,11 @@ test('station rooms are not plazas or rings: every room has a track bed across i
   const shapes = new Set(ids.map((id) => globalThis.CK.StationRooms.shapeOf(S, id)));
   for (const s of ['platforms', 'junction', 'hall']) assert.ok(shapes.has(s), s);
 });
+
+test('shots fly over the track beds, like the void', () => {
+  const { Rooms, StationRooms, World } = globalThis.CK; const reg = World.REGIONS.find((r) => r.id === 'systemd');
+  const room = Rooms.parse(StationRooms.build(reg, 's5'));
+  let n = 0;
+  room.tiles.forEach((row, y) => row.forEach((c, x) => { if (c === 'I') { n++; assert.equal(room.blocksShots(x, y), false, `(${x},${y})`); assert.equal(room.solid(x, y), true, 'still solid to walk'); } }));
+  assert.ok(n > 0);
+});
