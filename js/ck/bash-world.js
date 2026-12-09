@@ -26,7 +26,7 @@
     if (m[1] === 'grep') {
       const hit = (l) => (flags.includes('i') ? l.toLowerCase().includes(word.toLowerCase()) : l.includes(word));
       const out = lines.filter((l) => hit(l) !== flags.includes('v'));
-      return flags.includes('c') ? [String(out.length)] : flags.includes('n') ? out.map((l) => `${lines.indexOf(l) + 1}:${l}`) : out;
+      return flags.includes('c') ? [String(out.length)] : flags.includes('n') ? lines.map((l, i) => [l, i + 1]).filter(([l]) => hit(l) !== flags.includes('v')).map(([l, i]) => `${i}:${l}`) : out;
     }
     if (m[1] === 'sort') { const s = lines.slice().sort(); return flags.includes('r') ? s.reverse() : flags.includes('u') ? s.filter((l, i) => l !== s[i - 1]) : s; }
     if (m[1] === 'uniq') {
@@ -97,7 +97,10 @@
     real: '`sudo dnf upgrade` runs one command as root. It asks for YOUR password, shows nothing while you type, and writes every use to the journal.',
     example: 'sudo dnf upgrade',
     term: (v) => {
-      if (/\brm\s+-[a-zA-Z]*[rR][a-zA-Z]*\s+(\/|\/\*|~\/?)(\s|$)/.test(v)) return { ok: false, html: pre(['# Never. As root, that deletes the whole system or your whole home folder.', '# Try: sudo dnf upgrade']) };
+      if (/:\s*\|\s*:/.test(v)) return { ok: false, html: pre(['# Never run that one. It’s a fork bomb: it copies itself until the computer locks up.', '# Try: sudo dnf upgrade']) };
+      const rm = /(^|[\s;&|])rm\s/.test(v); const args = v.split(/\s+/);
+      const recursive = args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive'); const root = args.some((a) => /^(\/|\/\*|~\/?|~\/\*)$/.test(a));
+      if (/--no-preserve-root/.test(v) || (rm && recursive && root)) return { ok: false, html: pre(['# Never. As root, that deletes the whole system or your whole home folder.', '# Try: sudo dnf upgrade']) };
       const ok = W.SKILLS.sudo.learnTest.test(v);
       if (!ok) return { ok: false, html: pre(['usage: sudo command', 'Try: sudo dnf upgrade']) };
       return { ok, html: pre(['[sudo] password for colonel: ', '# Nothing shows while you type your password. No dots, no stars. That’s normal.', `# ${v.trim().replace(/^sudo\s+/, '')} ran as root. The journal noted who, when, and what.`]) };
@@ -209,7 +212,10 @@
       'Lil Tux’s signal is a shell, so he’s somewhere in this market. Keep your wits close. And your sudo password closer.'],
     outro: ['The swarm can’t fork past the limits now. That’s what TasksMax is for: on Fedora, systemd caps how many processes you can run.',
       'And a UPS Battery out of it: next time your stability hits zero in a fight, it keeps you going.',
-      'Colonel… Lil Tux’s shell is here. `ps` says state T: stopped. Someone sent it SIGSTOP.'],
+      'Colonel… Lil Tux’s shell is here. `ps aux` shows its STAT as T: stopped. Someone sent it SIGSTOP.'],
+    // what Pip says after a rest here (main.js wake): each stands alone, whether or not the Forest showed these first
+    wake: { silhouette: ['Colonel. Between the stalls. Someone in a cap.', 'It stood just like you do. …Gone. A customer. A customer with your posture.'],
+      visor: ['Colonel? Your visor just went red. Just for a second.', 'The lanterns here are amber, not red. …I’m writing that one down.'] },
     nodes: {
       b0: N(0, 1, 'Bazaar Gate', 'start'),
       b1: N(1, 1, 'The Shell', 'character', 'bash'),
@@ -238,9 +244,9 @@
         { board: { file: 'notices.txt', reveals: 'b21', lines: ['stall 9: closed for good', 'stash under the big rug: do not tell root', 'sudo lessons: tuesdays', 'cat: back soon'],
           picks: ['grep stall', 'grep stash', 'grep sudo'], answer: 'grep stash', hint: 'Rumour says someone hid a stash nearby. Which line gives it away?' } })),
       b18: N(8, 2, 'The Fork Pit', 'boss', { creature: 'forkBomb', drop: 'ups', consoles: [
-        { name: 'TasksMax', cmd: 'systemctl set-property user-1000.slice TasksMax=64', denied: 'Failed to set unit properties on user-1000.slice: Access denied' },
-        { name: 'nproc', cmd: "echo 'colonel hard nproc 64' | tee -a /etc/security/limits.conf", denied: 'tee: /etc/security/limits.conf: Permission denied' },
-        { name: 'pids.max', cmd: 'echo 64 | tee /sys/fs/cgroup/user.slice/pids.max', denied: 'tee: /sys/fs/cgroup/user.slice/pids.max: Permission denied' }] }),
+        { name: 'TasksMax', cmd: 'systemctl set-property --runtime user-1000.slice TasksMax=4096', denied: 'Failed to set unit properties on user-1000.slice: Access denied' },
+        { name: 'nproc', cmd: "echo 'colonel hard nproc 4096' | tee -a /etc/security/limits.conf", denied: 'tee: /etc/security/limits.conf: Permission denied' },
+        { name: 'pids.max', cmd: 'echo 4096 | tee /sys/fs/cgroup/user.slice/pids.max', denied: 'tee: /sys/fs/cgroup/user.slice/pids.max: Permission denied' }] }),
       b19: N(9, 2, 'To the Port', 'exit'),
       b20: N(0, 0, 'Hidden Stash', 'item', { bits: 40 }, { hidden: true }),
       b21: N(8, 3, 'Hidden Stash', 'item', { bits: 45 }, { hidden: true }),

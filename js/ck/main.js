@@ -397,7 +397,7 @@
         if (ok) { fsSolved('🏮 The outbox lights green! The stalls open.'); return; }
         sound('bad');
         const op = (k) => r.stages.some((s) => PP().parse(s.cmd).op === k && !PP().parse(s.cmd).sudo && s.err);
-        if (op('redirect') && !firsts.redirect) { firsts.redirect = true; await say('root', ['`> /etc/motd` failed before anything ran. Your shell opens that file, and your shell isn’t root. Even `sudo grep … > /etc/motd` fails the same way.', 'That’s what `| sudo tee` is for: tee runs as root and does the writing.']); }
+        if (op('redirect') && !firsts.redirect) { firsts.redirect = true; await say('root', ['`> /etc/motd` failed before the command in front of it even started. Your shell opens that file first, and your shell isn’t root. Even `sudo grep … > /etc/motd` fails the same way.', 'That’s what `| sudo tee` is for: tee runs as root and does the writing.']); }
         else if (op('tee') && !firsts.teeDenied) { firsts.teeDenied = true; await say('root', ['tee tried to write /etc/motd and got Permission denied. It still passed the lines along, so you saw them, but the file didn’t change.', 'The file is mine. `sudo tee` runs tee as root.']); }
       }
       function beltOutbox() {
@@ -822,13 +822,13 @@
           state.story.silhouette = false; save();
           if (scene && scene.silhouette() && !firsts.silSaid) {
             firsts.silSaid = true; await new Promise((r) => setTimeout(r, 2200));
-            await say('pip', region.theme === 'bash' ? ['Colonel. Between the stalls. Someone in a cap.', 'Same one as in the Forest. It stood just like you do. …Gone. A customer. A customer with your posture.']
+            await say('pip', region.wake && region.wake.silhouette ? region.wake.silhouette
               : ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
           }
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', region.theme === 'bash' ? ['Colonel? Your visor just went red again.', 'The lanterns are amber, not red. …I’m writing that one down.'] : region.theme === 'fs' ? ['Colonel? Your visor just went red. Just for a second.', 'Nothing in the Forest glows red. …Probably a firefly. Probably.'] : ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', region.wake && region.wake.visor ? region.wake.visor : region.theme === 'fs' ? ['Colonel? Your visor just went red. Just for a second.', 'Nothing in the Forest glows red. …Probably a firefly. Probably.'] : ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.

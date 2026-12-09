@@ -65,7 +65,10 @@
     const res = { ok: full, input: belt.lines.slice(), stages: [], out: [], err: full ? null : 'every stall needs a command', written: null, sudo: false };
     if (!full) return res;
     let lines = belt.lines.slice();
-    for (const chip of picks) {
+    const redirect = picks.findIndex((c) => parse(c).op === 'redirect'); // bash opens `> F` before the command in front of it starts
+    for (let i = 0; i < picks.length; i++) {
+      const chip = picks[i];
+      if (redirect >= 0 && i === redirect - 1) { const s = { cmd: chip, in: lines, out: [], err: null, count: false, wrote: null, skipped: true }; res.stages.push(s); lines = s.out; continue; }
       const s = stage(lines, chip, belt.target); res.stages.push(s); lines = s.out;
       if (s.err && !res.err) res.err = s.err;
       if (s.wrote) res.written = s.wrote;
