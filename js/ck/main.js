@@ -401,7 +401,8 @@
         busy(async () => {
           const c = W.CREATURES[reg().nodes[to].ref.creature];
           const pick = await ui.choice('☠ ' + c.name, [{ label: 'Fight!', html: '⚔️ Fight!', value: 'fight', primary: true }, { label: 'Not yet', html: '↩ Not yet — step back', value: 'back' }],
-            `Pip: “That’s the ${c.name}. ${c.weakText}”` + (c.cloaked && !state.equipped.includes('ls') ? ' ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.' : ''));
+            `Pip: “That’s the ${c.name}. ${c.weakText}”` + (c.cloaked && !state.equipped.includes('ls') ? ' ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.' : '')
+            + (c.weak === 'ps' && !state.equipped.includes('ps') ? ' ⚠ You don’t have ps equipped. Its body can’t be hurt until ps tags it! Step back and equip ps in Pip → Items.' : ''));
           if (pick !== 'fight') {
             const IN = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[side];
             scene.place(sim.player.x + IN[0] * 24, sim.player.y + IN[1] * 24); return;

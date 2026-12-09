@@ -34,7 +34,7 @@
     },
     forker: {
       id: 'forker', name: 'Forker', hp: 70, speed: 40, pattern: 'wander', cloaked: true, count: 1, weak: 'ps',
-      weakText: '🧬 Cloaked parent that forks Fork Imps. ps or ls finds it; kill it and the forking stops.',
+      weakText: '🧬 Cloaked parent that forks Fork Imps. ls (or ps -ef) reveals it; plain ps only shows where it is. Kill it and the forking stops.',
       real: 'Killing a parent process doesn’t kill its children. They become orphans, and PID 1 adopts them.',
     },
     zombie: {
