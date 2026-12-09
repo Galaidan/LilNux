@@ -15,6 +15,7 @@
     if (region.theme === 'systemd') return CK.StationRooms.build(region, nodeId); // so does Chapter 3
     if (region.theme === 'fs') return CK.ForestRooms.build(region, nodeId); // and Chapter 4
     if (region.theme === 'bash') return CK.BazaarRooms.build(region, nodeId); // and Chapter 5
+    if (region.theme === 'core') return CK.CoreRooms.build(region, nodeId); // and Chapter 6
     const node = region.nodes[nodeId];
     const rng = CK.rng(hash(region.id + ':' + nodeId));
     const g = Array.from({ length: ROWS }, () => Array(COLS).fill('~'));

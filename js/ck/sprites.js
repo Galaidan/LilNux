@@ -861,6 +861,28 @@
     return arrow.map((r, y) => r.split('').map((c, x) => (c === '.' && trail.some(([tx, ty]) => tx === x && ty === y) ? 'm' : c)).join(''));
   };
 
+  // ---- Chapter 6: the core --------------------------------------------------------------------------
+  // Watchdog (16x16): a squat grey hound whose body is a stopwatch, ears up, a red collar LED.
+  const watchdogSpr = (f) => grid(16, 16, (x, y) => {
+    if (y >= 14) return (x === 4 + f || x === 11 - f) ? 'k' : null; // legs trot
+    if ((x === 3 || x === 12) && y >= 1 && y <= 3) return 'k'; // ears
+    if (!inEll(x, y, 7.5, 8, 6, 5.5)) return null; if (!inEll(x, y, 7.5, 8, 5, 4.5)) return 'k';
+    if (inEll(x, y, 7.5, 8.5, 3, 2.6)) return (x === 7 || x === 8) && y >= 7 && y <= 8 ? 'k' : 'w'; // the stopwatch face
+    if (y === 12 && x >= 5 && x <= 10) return x === 7 ? 'r' : 'k'; // collar
+    return y < 6 ? 'd' : 'L';
+  });
+  // Audit Eye (16x16): a floating eye on a curled log scroll.
+  const auditSpr = (f) => grid(16, 16, (x, y) => {
+    if (y >= 12 && y <= 14 && x >= 3 && x <= 12) return y === 12 || x === 3 || x === 12 ? 'k' : (x % 3 === 0 ? 'd' : 'w'); // the log
+    if (!inEll(x, y, 7.5, 6, 6, 4.5)) return null; if (!inEll(x, y, 7.5, 6, 5, 3.5)) return 'k';
+    if (inEll(x, y, 7.5 + (f ? 1 : -1), 6, 2, 2)) return inEll(x, y, 7.5 + (f ? 1 : -1), 6, 1, 1) ? 'k' : 'r';
+    return 'w';
+  });
+  // NullNux: the Colonel himself, black cap, red visor, a cape gone dark.
+  const NN = { B: 'b', m: 'r', v: 'r', c: 'R', W: 'y', R: 'n', X: 'k', M: 'X', y: 'd', G: 'L' };
+  const nullnuxRows = (rows) => rows.map((r) => r.split('').map((c) => NN[c] || c).join(''));
+  // Root terminal (16x20): a black console with a red # prompt; green once fixed (drawn by the scene).
+
   const SET = {
     stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) },
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
@@ -872,6 +894,8 @@
     mimicbarrel_0: { rows: mimic(0, false) }, mimicbarrel_1: { rows: mimic(0, false) }, mimic_0: { rows: mimic(0, true) }, mimic_1: { rows: mimic(1, true) },
     quote_0: { rows: quoteSpr(0) }, quote_1: { rows: quoteSpr(1) }, writer_0: { rows: writer(0) }, writer_1: { rows: writer(1) }, reader_0: { rows: reader(0) }, reader_1: { rows: reader(1) },
     serpent_0: { rows: serpent(0) }, serpent_1: { rows: serpent(1) }, seg_0: { rows: seg(0, false) }, seg_1: { rows: seg(1, false) }, segtail_0: { rows: seg(0, true) }, segtail_1: { rows: seg(1, true) },
+    watchdog_0: { rows: watchdogSpr(0) }, watchdog_1: { rows: watchdogSpr(1) }, audit_0: { rows: auditSpr(0) }, audit_1: { rows: auditSpr(1) },
+    nullnux_0: { rows: nullnuxRows(down0) }, nullnux_1: { rows: nullnuxRows(front(true)) },
     shelly: { rows: shellySpr }, tee: { rows: teeSpr }, path: { rows: pathSpr }, hist: { rows: histSpr },
     files: { rows: filesSpr }, prune: { rows: pruneSpr }, octal: { rows: octalSpr }, inode: { rows: inodeSpr }, lost: { rows: lostSpr },
     hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },

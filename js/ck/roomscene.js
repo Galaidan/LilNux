@@ -25,7 +25,7 @@
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
     let dark = !!o.dark; let glitched = !!o.glitched; let npcs = o.npcs || [];
-    let litT = 0; let flickerT = 0; let visorT = 0; let sil = null; let slideT = 0; let slideDir = null; // sil: clue 5, the figure at the edge of the light
+    let nnMode = false; let litT = 0; let flickerT = 0; let visorT = 0; let sil = null; let slideT = 0; let slideDir = null; // sil: clue 5, the figure at the edge of the light
     let latch = null; let near = null; let touched = new Set();
     const tells = []; // SIGKILL telegraphs
     let darkLayer = null;
@@ -190,7 +190,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm', 'stall', 'crate']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm', 'stall', 'crate', 'root']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -318,7 +318,11 @@
       let alpha = 1;
       if (P.iframes > 0 && P.dashT <= 0) alpha = reduced() ? 0.6 : (Math.floor(t * 15) % 2 ? 0.25 : 1);
       Pix.draw(g, s.b, P.x, P.y, { flip: s.flip, alpha, flash: hurtFlash > 0 && !reduced(), glow: 0.35 });
-      // clue 4: after a rest in the Station, standing still, his visor flickers red
+      // clue 4: after a rest in the Station, standing still, his visor flickers red. In Swap Space (Chapter 6) it stays red.
+      if (nnMode && P.face.y >= 0 && Math.abs(P.face.x) <= Math.abs(P.face.y) && P.attackT <= 0 && P.dashT <= 0) {
+        const L = Math.round(P.x - 16); const T0 = Math.round(P.y - 32);
+        g.fillStyle = '#05060d'; g.fillRect(L + 9, T0 + 2, 14, 4); g.fillStyle = '#ff2a3d'; g.fillRect(L + 11, T0 + 9, 10, 3);
+      }
       if (visorT > 0 && !P.moving && P.attackT <= 0 && P.dashT <= 0 && P.face.y >= 0 && Math.abs(P.face.x) <= Math.abs(P.face.y)
         && (reduced() || Math.floor(t * 7) % 3 !== 0)) {
         const L = Math.round(P.x - 16); const T0 = Math.round(P.y - 32);
@@ -465,13 +469,22 @@
           g.fillStyle = done ? '#6dffb0' : '#ffd23f'; g.globalAlpha = done ? 0.9 : (reduced() ? 0.8 : 0.5 + 0.4 * Math.sin(t * 3)); g.fillRect(fx - 3, fy - 5, 6, 2); g.globalAlpha = 1;
           break;
         }
+        case 'root': { // a root terminal (Chapter 6 finale): a black console with a red # prompt; green once its command ran
+          const ok = p.step && p.step.done; shadow(g, fx, fy - 1, 8);
+          g.fillStyle = '#1a1424'; g.fillRect(fx - 8, fy - 20, 16, 20); g.fillStyle = '#3a2a44'; g.fillRect(fx - 8, fy - 20, 16, 2);
+          g.fillStyle = '#05030a'; g.fillRect(fx - 6, fy - 17, 12, 9);
+          g.globalAlpha = ok ? 1 : (reduced() ? 0.9 : 0.6 + 0.4 * Math.sin(t * 4 + p.tx)); g.fillStyle = ok ? '#6dffb0' : '#ff2a3d';
+          g.fillRect(fx - 4, fy - 15, 1, 5); g.fillRect(fx - 2, fy - 15, 1, 5); g.fillRect(fx - 5, fy - 14, 5, 1); g.fillRect(fx - 5, fy - 12, 5, 1); // #
+          if (!reduced() && Math.floor(t * 2) % 2) g.fillRect(fx + 1, fy - 11, 3, 1); g.globalAlpha = 1;
+          break;
+        }
         default: break;
       }
     }
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
       faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
       brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king',
-      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray' };
+      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray', watchdog: 'watchdog', auditd: 'audit', nullnux: 'nullnux', tileThief: 'stray' };
     // Chapter 5: a split glob is a globlet, a disguised mimic is just a barrel, the serpent's tail joint glows
     const foeSprite = (e) => (e.kind === 'glob' && e.small ? 'globlet' : e.kind === 'aliasMimic' && e.disguised ? 'mimicbarrel' : e.kind === 'serpentSeg' && e.tail ? 'segtail' : FOE_SPRITE[e.kind]);
     // Chapter 5: a brass pipe joins each reader to its writer, and the Pipe Serpent's joints to its head.
@@ -561,7 +574,7 @@
     }
 
     // The target reticle: corner brackets round the soft target (cyan), solid magenta when locked on.
-    const FOE_SIZE = { glitchMite: 16, loopWisp: 24, bootGlitch: 48, kernelWraith: 64 };
+    const FOE_SIZE = { glitchMite: 16, loopWisp: 24, bootGlitch: 48, kernelWraith: 64, nullnux: 32 };
     let reticle = null; let echoReticle = null;
     // Echo held: an amber ring with four ticks on what the shot will go to (creature, switch or terminal), and a dashed
     // line from the Colonel's hand. It replaces the cyan brackets while it shows.
@@ -604,7 +617,7 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14, strayPointer: 12 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14, strayPointer: 12, watchdog: 16, auditd: 16, nullnux: 32, tileThief: 12 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
@@ -770,6 +783,7 @@
       light(seconds) { litT = Math.max(litT, seconds); },
       flicker() { flickerT = 1.6; },
       visor(sec) { visorT = sec || 8; },
+      nullnux(on) { nnMode = !!on; },
       // clue 5: stand the figure on walkable floor 130-170 px from the Colonel, in view; false if there's no room for it
       silhouette() {
         const P = sim.player; const TL = CK.Rooms.TILE;
