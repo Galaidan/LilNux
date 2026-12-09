@@ -54,3 +54,13 @@ Echo was too strong: nothing used enough heat to overheat.
 - The HUD memory total counts every chapter ("0 / 17" in the kernel).
 - In the playthrough test, the first E press right after arriving in a room is sometimes swallowed; the test presses
   again. Not reproduced by hand.
+
+## Review fixes (fresh review before push)
+
+- The Hydra's door now warns when `ps` isn't equipped. Without that, Fight! sealed you in with a body you couldn't hurt.
+- The Kernel quest text names the Hydra (it said "Rest… Lil Tux insists" for the whole chapter).
+- Chapter 1 players aren't sent to Sched, and his task stays hidden until you reach the Kernel.
+- The Forker hint is accurate: `ls` or `ps -ef` reveals it; plain `ps` only shows where it is.
+- `echo -n` also makes echo 20% cooler (72 heat), so the upgrade still matters with heat at 90.
+- Deferred: an orphaned Fork Imp can deal contact damage for one frame after a bolt kills its Forker.
+- Side effect of the heat numbers: one echo followed right away by a dash, `ls` or `ps` also overheats.
