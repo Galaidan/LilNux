@@ -751,12 +751,129 @@
     return 'w';
   });
 
+
+  // ---- Chapter 5: Bash Bazaar --------------------------------------------------------------------
+  // Wildcard (16x16): an amber asterisk with a face; it turns between + and x.
+  const wild = (f) => grid(16, 16, (x, y) => {
+    const dx = x - 7.5; const dy = y - 7.5; const r = Math.hypot(dx, dy); if (r > 7.4) return null;
+    const ax = f ? Math.abs(Math.abs(dx) - Math.abs(dy)) < 1.6 : (Math.abs(dx) < 1.6 || Math.abs(dy) < 1.6);
+    const bx = f ? (Math.abs(dx) < 1.1 || Math.abs(dy) < 1.1) : Math.abs(Math.abs(dx) - Math.abs(dy)) < 1.1;
+    if (r < 3.6) return (y === 6 && (x === 6 || x === 9)) ? 'k' : (y === 9 && x >= 6 && x <= 9) ? 'k' : r > 2.8 ? 'O' : 'a';
+    if (ax) return r > 6.4 ? 'k' : 'a'; if (bx && r < 6) return 'm';
+    return null;
+  });
+  // While Loop (18x18): a cyan ring chasing its own arrowhead, two eyes in the middle.
+  const wloop = (f) => grid(18, 18, (x, y) => {
+    const dx = x - 8.5; const dy = y - 8.5; const r = Math.hypot(dx, dy); const a = Math.atan2(dy, dx);
+    const head = f ? -0.8 : 2.3;
+    if (r >= 5.6 && r <= 8.2) { const d = Math.abs(Math.atan2(Math.sin(a - head), Math.cos(a - head))); if (d < 0.45) return r > 7.6 || r < 6 ? 'k' : 'W'; if (d < 0.75 && d > 0.45) return null; return r > 7.6 || r < 6 ? 'k' : 'c'; }
+    if (y === 8 && (x === 6 || x === 11)) return 'k'; if (y === 7 && (x === 6 || x === 11)) return 'w';
+    return null;
+  });
+  // Pipe Worm reader (16x16): a green pipe segment with a wide mouth, reading.
+  const worm = (f) => grid(16, 16, (x, y) => {
+    if (y < 3 || y > 13) return null;
+    if (x >= 1 && x <= 14) {
+      if (y === 3 || y === 13 || x === 1 || x === 14) return 'k';
+      if (x <= 3) return y === 8 - f || y === 8 + f ? 'k' : 'X'; // the mouth opening and closing
+      if (x === 6 || x === 11) return 'E';
+      if (y === 6 && (x === 8 || x === 12)) return 'k';
+      return y < 6 ? 'l' : 'g';
+    }
+    return null;
+  });
+  // Pipe Writer (18x18): a grey pipe elbow bolted shut, spitting text out of its end.
+  const writer = (f) => grid(18, 18, (x, y) => {
+    const inV = x >= 3 && x <= 10 && y >= 2 && y <= 15; const inH = x >= 3 && x <= 16 && y >= 8 && y <= 15;
+    if (!inV && !inH) return (x === 17 && (y === 10 + f || y === 13 - f)) ? 'y' : null;
+    if ((inV && (x === 3 || x === 10 && y < 8 || y === 2)) || (inH && (y === 8 && x > 10 || y === 15 || x === 16))) return 'k';
+    if ((x === 5 || x === 8) && (y === 4 || y === 13)) return 'y'; // bolts
+    if (y === 5 && (x === 5 || x === 8)) return 'r';
+    return y < 9 ? 'L' : 'd';
+  });
+  // Fork Bit (10x10): a little bomb with a colon for a face and a fuse that sparks.
+  const bit = (f) => grid(10, 10, (x, y) => {
+    if (y <= 2) return x === 6 && y >= 1 ? 'a' : (y === 0 && x === 7 - f) ? 'y' : null;
+    if (!inEll(x, y, 4.5, 6, 4, 3.6)) return null;
+    if (!inEll(x, y, 4.5, 6, 3, 2.6)) return 'k';
+    if (x === 4 && (y === 5 || y === 7)) return 'a';
+    return 'Q';
+  });
+  // Fork Bomb Swarm (44x44): a big black bomb with a magenta rim, colon eyes, a pipe for a grin, a fizzing fuse.
+  const bomb = (f) => grid(44, 44, (x, y) => {
+    if (y <= 7) { if (x >= 24 && x <= 27 && y >= 3) return 'A'; if (y <= 3 && Math.abs(x - 26 - (f ? 2 : -1)) + Math.abs(y - 1) <= 2) return f ? 'y' : 'W'; return null; }
+    if (!inEll(x, y, 21.5, 25, 19, 17.5)) return null;
+    if (!inEll(x, y, 21.5, 25, 18, 16.5)) return 'k';
+    if (!inEll(x, y, 21.5, 25, 16.5, 15)) return 'm';
+    if ((x === 13 || x === 14 || x === 29 || x === 30) && (y === 18 || y === 19 || y === 23 || y === 24)) return f ? 'm' : 'a'; // : eyes
+    if (y >= 30 && y <= 33 && x >= 15 && x <= 28) return (x === 21 || x === 22) ? 'a' : y === 33 ? 'k' : 'r'; // grin, split by a pipe
+    if (inEll(x, y, 14, 15, 3, 2)) return 'S';
+    return (x + y) % 13 === 0 ? 'n' : 'Q';
+  });
+  // Bash (24x28): an orange hermit crab peeking out of a spiral shell, two big claws.
+  const bashSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x === 7 || x === 10 || x === 13 || x === 16) ? 'k' : null;
+    if (inEll(x, y, 13, 11, 9, 9)) { // the shell, a spiral
+      if (!inEll(x, y, 13, 11, 8, 8)) return 'k';
+      const r = Math.hypot(x - 13, y - 11); const a = Math.atan2(y - 11, x - 13);
+      return Math.floor(r + a * 1.3) % 4 === 0 ? 'O' : 'w';
+    }
+    if (y >= 17 && y <= 24 && x >= 3 && x <= 18) { if (y === 17 || y === 24 || x === 3 || x === 18) return 'k'; if (y === 19 && (x === 6 || x === 10)) return 'k'; return 'a'; } // body
+    if (y >= 13 && y <= 17 && (x === 6 || x === 10)) return 'k'; // eye stalks
+    if (inEll(x, y, 2.5, 20, 2.5, 3) || inEll(x, y, 21, 20, 2.5, 3)) return 'O'; // claws
+    return null;
+  });
+  // Uniq (24x28): a white unicorn head, a pink mane, a gold horn.
+  const uniqSpr = grid(24, 28, (x, y) => {
+    if (y <= 6) return (Math.abs(x - 13) <= (y - 0) * 0.4 + 0.4 && y >= 1) ? (y % 2 ? 'y' : 'G') : null; // the horn
+    if (y >= 25) return (x === 9 || x === 14) ? 'k' : null;
+    if (x <= 6 && y >= 7 && y <= 22 && (x + y) % 3 !== 0) return y % 2 ? 'm' : 'M'; // the mane
+    if (!inEll(x, y, 13, 14, 8, 8) && !(x >= 10 && x <= 21 && y >= 16 && y <= 24)) return null;
+    if (y === 12 && x === 16) return 'k';
+    if (y === 21 && (x === 19 || x === 20)) return 'k'; // nostrils
+    if (x === 21 || y === 24 || (y === 6 + 1 && x > 7)) return 'k';
+    return y > 19 ? 'T' : 'W';
+  });
+  // Root (24x28): the administrator: a grey beard, a red robe, a gold # on the chest.
+  const rootSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x >= 8 && x <= 10) || (x >= 13 && x <= 15) ? 'k' : null;
+    if (y <= 3) return x >= 8 && x <= 15 ? (y === 0 ? 'k' : 'R') : null; // a red cap
+    if (y <= 11) { if (!inEll(x, y, 11.5, 7, 4.5, 4)) return null; if (y === 6 && (x === 9 || x === 14)) return 'k'; if (y >= 9) return 'd'; return 'w'; } // face and beard
+    if (!inEll(x, y, 11.5, 18, 8, 7.5)) return null;
+    if (!inEll(x, y, 11.5, 18, 7, 6.5)) return 'k';
+    if (y <= 14 && x >= 9 && x <= 14) return 'd'; // beard on the chest
+    const hx = x - 9; const hy = y - 16; if (hx >= 0 && hx <= 5 && hy >= 0 && hy <= 5 && (hx === 1 || hx === 4 || hy === 1 || hy === 4)) return 'y'; // #
+    return 'R';
+  });
+  // Cat (24x28): a lavender cat sitting up, pointed ears, a long tail curled round.
+  const catSpr = grid(24, 28, (x, y) => {
+    if (y <= 4 && ((x >= 6 && x <= 8 && y >= 8 - x) || (x >= 15 && x <= 17 && y >= x - 13))) return 'v';
+    if (y >= 25) return (x >= 7 && x <= 16) ? 'k' : null;
+    if (y <= 11) { if (!inEll(x, y, 11.5, 7.5, 6, 4.5)) return null; if (y === 7 && (x === 9 || x === 14)) return 'g'; if (y === 9 && (x === 11 || x === 12)) return 'r'; return 'd'; }
+    if (inEll(x, y, 11.5, 18.5, 6.5, 7)) return inEll(x, y, 11.5, 18.5, 5.5, 6) ? ((x + y) % 5 === 0 ? 'L' : 'd') : 'k';
+    if (x >= 18 && x <= 21 && y >= 18 && y <= 24 && (x === 18 + Math.floor((24 - y) / 3))) return 'L'; // tail
+    return null;
+  });
+  // History (24x28): a blue-green parrot on a perch, a yellow beak.
+  const historySpr = grid(24, 28, (x, y) => {
+    if (y === 24) return x >= 3 && x <= 20 ? 'A' : null; // the perch
+    if (y >= 25) return x === 11 || x === 12 ? 'A' : null;
+    if (inEll(x, y, 12, 7, 4.5, 4.5)) { if (y === 6 && x === 13) return 'k'; if (x >= 15 && y >= 7 && y <= 9) return 'y'; return 'C'; }
+    if (x >= 16 && x <= 18 && y >= 7 && y <= 9) return y === 9 && x === 18 ? 'k' : 'y'; // beak
+    if (inEll(x, y, 11, 16, 5, 7)) return x <= 8 ? 'g' : (y > 18 ? 'E' : 'c');
+    if (x >= 9 && x <= 12 && y >= 21 && y <= 23) return 'C'; // tail
+    return null;
+  });
+
   const SET = {
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
     crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
     golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
     link_0: { rows: link(0) }, link_1: { rows: link(1) }, tmpmite_0: { rows: tmpMite(0) }, tmpmite_1: { rows: tmpMite(1) }, hog_0: { rows: hog(0) }, hog_1: { rows: hog(1) },
     gremlin_0: { rows: gremlin(0) }, gremlin_1: { rows: gremlin(1) }, king_0: { rows: king(0) }, king_1: { rows: king(1) },
+    wild_0: { rows: wild(0) }, wild_1: { rows: wild(1) }, wloop_0: { rows: wloop(0) }, wloop_1: { rows: wloop(1) }, worm_0: { rows: worm(0) }, worm_1: { rows: worm(1) },
+    writer_0: { rows: writer(0) }, writer_1: { rows: writer(1) }, bit_0: { rows: bit(0) }, bit_1: { rows: bit(1) }, bomb_0: { rows: bomb(0) }, bomb_1: { rows: bomb(1) },
+    bash: { rows: bashSpr }, uniq: { rows: uniqSpr }, root: { rows: rootSpr }, cat: { rows: catSpr }, history: { rows: historySpr },
     files: { rows: filesSpr }, prune: { rows: pruneSpr }, octal: { rows: octalSpr }, inode: { rows: inodeSpr }, lost: { rows: lostSpr },
     hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
     forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },

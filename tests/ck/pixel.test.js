@@ -69,3 +69,12 @@ test('Chapter 4 creature and character sprites exist at their sizes, two frames 
   for (const [k, [w, h]] of Object.entries(size)) { assert.ok(S.SET[k], k); const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
   for (const k of ['link', 'tmpmite', 'hog', 'gremlin', 'king']) assert.notDeepEqual(S.SET[k + '_0'].rows, S.SET[k + '_1'].rows, `${k} animates`);
 });
+
+test('Chapter 5 creature and character sprites exist at their sizes, two frames each for creatures', () => {
+  const S = globalThis.CK.Sprites; const P = globalThis.CK.Pixel;
+  const size = { wild_0: [16, 16], wloop_0: [18, 18], worm_0: [16, 16], writer_0: [18, 18], bit_0: [10, 10], bomb_0: [44, 44],
+    bash: [24, 28], uniq: [24, 28], root: [24, 28], cat: [24, 28], history: [24, 28] };
+  for (const [k, [w, h]] of Object.entries(size)) { assert.ok(S.SET[k], k); const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [w, h], k); }
+  for (const k of ['wild', 'wloop', 'worm', 'writer', 'bit', 'bomb']) assert.notDeepEqual(S.SET[k + '_0'].rows, S.SET[k + '_1'].rows, `${k} animates`);
+  for (const k of ['bash', 'uniq', 'root', 'cat', 'history']) assert.ok(S.SET[k].rows.join('').replace(/\./g, '').length > 120, `${k} has a body`);
+});
