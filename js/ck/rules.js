@@ -62,6 +62,9 @@
     return added;
   }
 
+  // Chapter 5: a notice board gives away one hidden room. Its wall shows a crack; kill opens it. True if it's news.
+  function uncover(state, nodeId) { const ex = explored(state); if (ex.includes(nodeId)) return false; ex.push(nodeId); return true; }
+
   function canMove(state, to) {
     const reg = cur(state);
     if (!neighbors(reg, state.node).includes(to)) return { ok: false, reason: 'not-adjacent' };
@@ -309,6 +312,6 @@
     reveal(state, reg.start);
   }
 
-  CK.Rules = { stats, region, neighbors, reveal, canMove, move, isCleared, clear, learn, equip, unequip, installModule, buyUpgrade, reward, useOnMap, fastTravel, taskProgress, claimTasks, enterRegion, sanitize, regionOf, BLOCKING,
+  CK.Rules = { stats, region, neighbors, reveal, uncover, canMove, move, isCleared, clear, learn, equip, unequip, installModule, buyUpgrade, reward, useOnMap, fastTravel, taskProgress, claimTasks, enterRegion, sanitize, regionOf, BLOCKING,
     TOOLS, MOVES, SAFE, LOOP_DOORS, clearRoom, sideOf, doorStates, travelTargets, goalNode, nextStep, goalSide, doorInfo, isPowered, regionPowered };
 })(typeof window !== 'undefined' ? window : globalThis);

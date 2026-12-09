@@ -17,6 +17,8 @@
     chapter3: ['ck-ch3', '🚦', 'Chapter 3: systemd Station'],
     fs: ['ck-r5', '🌳', 'Forest Ranger'],
     chapter4: ['ck-ch4', '🌳', 'Chapter 4: Filesystem Forest'],
+    bash: ['ck-r6', '🐚', 'Shell Trader'],
+    chapter5: ['ck-ch5', '🐚', 'Chapter 5: Bash Bazaar'],
   };
   const CLEAN_BADGE_AT = 3;
   const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -81,6 +83,7 @@
       let puzzle = null; let bossFight = false; let away = false; let entrySide = null;
       const firsts = {}; const brokenDoors = new Set(); const events = []; let units = null;
       let files = null; let burrows = null; // Chapter 4: this room's folders / junk / script gates, and the Gremlin King's burrows
+      let belt = null; let consoles = null; // Chapter 5: this room's belt, and the Fork Pit's limit consoles
 
       const inFight = () => !!sim && sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead);
       const ui = cur.ui = CK.UI.create(host.querySelector('.ck-ui-host'), {
@@ -153,10 +156,11 @@
         const breakables = Object.keys(ds).filter((s) => ds[s].kind === 'crack' && !brokenDoors.has(s) && room.doors[s]).map((s) => ({ id: 'door-' + s, tiles: room.doors[s].tiles }))
           .concat(room.props.filter((p) => p.kind === 'block').map((p) => ({ id: `b${p.tx},${p.ty}`, tiles: [[p.tx, p.ty]] })));
         return CK.Action.create({ room, kid: !!player.kid, seed: (Date.now() % 100000) + 1, tools: state.equipped.slice(), upgrades: state.upgrades.slice(),
-          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? (units || burrows) : null, lamps: lampSpots() });
+          mods: R.stats(state), spawns: fight ? room.spawns : [], breakables, units: node.kind === 'boss' ? (units || burrows || consoles) : null, lamps: lampSpots() });
       }
       // where each unit lamp stands, by unit id (the Golem drops its Fault Sparks there)
       function lampSpots() {
+        if (consoles) return room.props.filter((p) => p.kind === 'console' && p.console).map((p) => ({ id: p.console.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
         if (burrows) return room.props.filter((p) => p.kind === 'perm' && p.burrow).map((p) => ({ id: p.burrow.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
         if (!units) return [];
         return room.props.filter((p) => p.kind === 'unit' && p.unit).map((p) => ({ id: p.unit.id, x: (p.tx + p.w / 2) * CK.Rooms.TILE, y: (p.ty + p.h) * CK.Rooms.TILE }));
@@ -175,7 +179,7 @@
           room.props.filter((p) => p.kind === 'unit').forEach((p, i) => { p.unit = units[i]; });
           room.props.filter((p) => p.kind === 'fault').forEach((p) => { p.unit = units.find((u) => u.fault); });
         }
-        fsRoom(node, R.isCleared(state, id));
+        fsRoom(node, R.isCleared(state, id)); bashRoom(node, R.isCleared(state, id));
         for (const p of room.props) {
           if (p.kind === 'terminal' && node.kind === 'circuit') p.broken = !R.isCleared(state, id);
           if (p.kind === 'crystal') p.taken = state.memories.includes(node.ref);
@@ -232,6 +236,11 @@
         else if (p && p.kind === 'junk' && p.item && !p.item.gone && !p.item.moved) label = `Deal with ${p.item.name} (rm)`;
         else if (p && p.kind === 'perm' && p.gate) label = p.gate.open ? `${p.gate.name}: open` : `${p.gate.name} (chmod)`;
         else if (p && p.kind === 'perm' && p.burrow) label = `chmod the ${p.burrow.name} burrow`;
+        else if (p && p.kind === 'plinth' && p.belt) label = `Stall ${p.slot + 1}: ${p.belt.picks[p.slot] || 'empty'} (pick a command)`;
+        else if (p && p.kind === 'source' && p.belt) label = `Run the belt (cat ${p.belt.def.file} | …)`;
+        else if (p && p.kind === 'outbox' && p.belt) label = 'Check the outbox';
+        else if (p && p.kind === 'board' && p.board) label = 'Read the notice board (grep)';
+        else if (p && p.kind === 'console' && p.console) label = `${p.console.name}: ${p.console.limited ? 'limit set' : 'OPEN'} (sudo)`;
         ui.prompt(label); input.showUse(label);
       }
       const sceneNpc = () => { const n = reg().nodes[roomId]; return n.friend || (n.kind === 'character' ? n.ref : null); };
@@ -246,6 +255,11 @@
         else if (p.kind === 'junk' && p.item) busy(() => deadWood(p));
         else if (p.kind === 'perm' && p.gate) busy(() => scriptGate(p.gate));
         else if (p.kind === 'perm' && p.burrow) busy(() => burrowHole(p.burrow));
+        else if (p.kind === 'plinth' && p.belt) busy(() => beltStall(p));
+        else if (p.kind === 'source' && p.belt) busy(() => beltSource(p));
+        else if (p.kind === 'outbox' && p.belt) beltOutbox();
+        else if (p.kind === 'board' && p.board) busy(() => noticeBoard(p));
+        else if (p.kind === 'console' && p.console) busy(() => limitConsole(p.console));
       }
       // ---- Chapter 4: files in rooms. Puzzle state lives in the room: leaving and coming back starts it fresh. ----
       const FP = () => CK.FsPuzzle;
@@ -272,7 +286,7 @@
       function junkProps() { room.props.filter((p) => p.kind === 'junk').forEach((p, i) => { p.item = files.items[i]; }); }
       const needs = (cmds, who, where) => {
         if (cmds.some((c) => state.learned.includes(c))) return false;
-        ui.toast(`📁 That takes <code>${cmds.join('</code> / <code>')}</code>. <b>${who}</b> teaches it at the <b>${where}</b>.`); return true;
+        ui.toast(`${reg().theme === 'bash' ? '🐚' : '📁'} That takes <code>${cmds.map((c) => (W.SKILLS[c] ? W.SKILLS[c].cmd : c)).join('</code> / <code>')}</code>. <b>${who}</b> teaches it at <b>${where}</b>.`); return true;
       };
       function fsSolved(msg) {
         if (R.isCleared(state, roomId)) return;
@@ -280,7 +294,7 @@
         reapplyDoors(); ui.toast(`${msg} +${rw.bits} bits`); sound('win'); claim(); save(); refresh();
       }
       async function folderStump(p) {
-        if (needs(['cp', 'mv'], 'Files', 'Library Stump')) return;
+        if (needs(['cp', 'mv'], 'Files', 'the Library Stump')) return;
         const node = reg().nodes[roomId]; const di = files.dirs.indexOf(p.dir);
         if (!p.dir.files.length) { ui.toast(`${shell('$ ls ' + p.dir.path)}<br><span class="ck-dim">(empty)</span>`); sound('pop'); return; }
         const file = await ui.choice('📁 ' + p.dir.path, p.dir.files.map((f) => ({ label: f, html: '📄 ' + shell(f), value: f })).concat([{ label: 'Cancel', value: null }]),
@@ -294,7 +308,7 @@
       }
       async function deadWood(p) {
         const j = p.item; if (j.gone || j.moved) return;
-        if (needs(['rm'], 'Prune', 'Groundskeeper’s Shed')) return;
+        if (needs(['rm'], 'Prune', 'the Groundskeeper’s Shed')) return;
         const node = reg().nodes[roomId];
         const acts = FP().junkActions(files, files.items.indexOf(j), state.learned);
         const op = await ui.choice((j.dir ? '📁 ' : '📄 ') + j.name, acts.map((a) => ({ label: a.label, html: a.html, value: a.op })).concat([{ label: 'Cancel', value: null }]),
@@ -311,7 +325,7 @@
       }
       async function scriptGate(g) {
         if (g.open) { ui.toast(`🟢 ${shell(g.name)} already ran: this gate is open.`); return; }
-        if (needs(['chmod'], 'Octal', 'Owl’s Gate')) return;
+        if (needs(['chmod'], 'Octal', 'the Owl’s Gate')) return;
         const node = reg().nodes[roomId];
         const acts = FP().gateActions(g, { num: state.upgrades.includes('chmod-num') });
         const op = await ui.choice('🚪 ' + g.name, acts.map((a) => ({ label: a.label, html: a.html, value: a.op, primary: a.op.type === 'run' })).concat([{ label: 'Cancel', value: null }]),
@@ -322,7 +336,7 @@
         if (op.type === 'run' && r.ok && FP().gatesSolved(files.gates)) fsSolved('🚪 Both scripts ran! The grove unlocks.');
       }
       async function burrowHole(b) {
-        if (needs(['chmod'], 'Octal', 'Owl’s Gate')) return;
+        if (needs(['chmod'], 'Octal', 'the Owl’s Gate')) return;
         const was = FP().writable(b);
         const acts = FP().burrowActions(b, { num: state.upgrades.includes('chmod-num') });
         const op = await ui.choice('🕳️ The ' + b.name + ' burrow', acts.map((a) => ({ label: a.label, html: a.html, value: a.op })).concat([{ label: 'Cancel', value: null }]),
@@ -330,6 +344,89 @@
         if (!op) return;
         const r = FP().applyBurrow(b, op); sound(r.ok ? 'good' : 'bad');
         ui.toast((r.ok ? (was ? '🔒 Closed! ' : '') : '🔴 Still world-writable: ') + shell(r.msg));
+      }
+      // ---- Chapter 5: belts, notice boards, limit consoles. A belt's picks live in the room: they reset on the way back
+      // in until it has run right once; a cleared belt shows its answer on the stalls. ----
+      const PP = () => CK.Pipes;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      function bashRoom(node, cleared) {
+        belt = null; consoles = null; const ref = node.ref && typeof node.ref === 'object' ? node.ref : {};
+        if (ref.belt) {
+          belt = { def: ref.belt, hint: ref.hint || '', picks: cleared ? PP().answer(ref.belt) : Array(ref.belt.slots).fill(null), state: cleared ? 'ok' : null, last: null };
+          room.props.filter((p) => p.kind === 'plinth').sort((a, b) => a.tx - b.tx).forEach((p, i) => { p.belt = belt; p.slot = i; });
+          room.props.filter((p) => ['belt', 'source', 'outbox'].includes(p.kind)).forEach((p) => { p.belt = belt; });
+        }
+        if (ref.consoles) {
+          consoles = PP().makeConsoles(ref.consoles);
+          room.props.filter((p) => p.kind === 'console').sort((a, b) => a.tx - b.tx).forEach((p, i) => { p.console = consoles[i]; });
+        }
+        const bd = node.board || ref.board;
+        if (bd) room.props.filter((p) => p.kind === 'board').forEach((p) => { p.board = { def: bd, done: (state.explored[state.region] || []).includes(bd.reveals) }; });
+      }
+      const teachAt = (skill) => { const who = W.SKILLS[skill].teacher; const n = Object.values(reg().nodes).find((x) => x.kind === 'character' && x.ref === who); return `${W.CHARACTERS[who].name} teaches it${n ? ' at ' + n.label : ''}`; };
+      async function beltStall(p) {
+        if (needs(['pipe'], 'Bash', 'The Shell')) return;
+        const def = belt.def;
+        if (R.isCleared(state, roomId)) { ui.toast(`🟢 This belt runs right: ${shell(PP().sign(def, belt.picks))}`); sound('pop'); return; }
+        const opts = PP().chips(def, state.learned, state.upgrades, p.slot);
+        const missing = [...new Set(def.chips.map((c) => PP().parse(c).skill).filter((s) => s && !state.learned.includes(s)))];
+        const now = belt.picks[p.slot];
+        const pick = await ui.choice(`🏮 Stall ${p.slot + 1} of ${def.slots}`, opts.map((c) => ({ label: c, html: `${shell(c)} <span class="ck-dim">${PP().explain(c)}</span>`, value: c, primary: c === now }))
+          .concat(now ? [{ label: 'Empty this stall', html: '🧺 Empty this stall', value: '' }] : []).concat([{ label: 'Cancel', value: null }]),
+          `${PP().sign(def, belt.picks)}. ${belt.hint}${missing.length ? ' Missing: ' + missing.map((s) => `${W.SKILLS[s].cmd} (${teachAt(s)})`).join(', ') + '.' : ''}`);
+        if (pick === null || pick === undefined) return;
+        belt.picks[p.slot] = pick || null; belt.state = null; sound('pop');
+        ui.toast(`🏮 ${shell(PP().sign(def, belt.picks))}`);
+      }
+      async function beltSource(p) {
+        if (needs(['pipe'], 'Bash', 'The Shell')) return;
+        const def = belt.def;
+        const pick = await ui.choice(`📜 ${def.file}`, [{ label: 'Run the belt', html: `▶ ${shell(PP().sign(def, belt.picks))}`, value: 'run', primary: true },
+          { label: `cat ${def.file}`, html: `📄 ${shell('cat ' + def.file)} <span class="ck-dim">prints the file</span>`, value: 'cat' }, { label: 'Cancel', value: null }], belt.hint);
+        if (pick === 'cat') { ui.toast(`${shell('$ cat ' + def.file)}<br>${def.lines.map(shell).join('<br>')}`); sound('pop'); return; }
+        if (pick !== 'run') return;
+        const r = PP().run(def, belt.picks);
+        if (!r.ok) { sound('bad'); ui.toast(`🧺 ${r.err}: walk up to each stall and pick a command.`); return; }
+        if (r.sudo && !firsts.sudoPw) { firsts.sudoPw = true; await say('root', ['[sudo] password for colonel: … Type it and nothing shows. No dots, no stars. That’s normal: it’s still listening.']); }
+        belt.last = r; const bp = room.props.find((q) => q.kind === 'belt');
+        if (bp && scene && scene.runBelt) await wait(scene.runBelt(bp, r) * 1000);
+        if (!belt) return; // left the room mid-run (a reboot): nothing to score
+        const ok = PP().solved(def, r); belt.state = ok ? 'ok' : 'bad';
+        ui.toast(`${shell('$ ' + PP().sign(def, belt.picks))}<br>${r.out.length ? r.out.map(shell).join('<br>') : '<span class="ck-dim">(nothing came out)</span>'}`
+          + (r.stages.filter((s) => s.err).map((s) => '<br>🔴 ' + shell(s.err)).join('')) + (r.written ? `<br>✍ ${shell(def.target)} now says: ${r.written.map(shell).join(' ')}` : ''));
+        if (ok) { fsSolved('🏮 The outbox lights green! The stalls open.'); return; }
+        sound('bad');
+        const op = (k) => r.stages.some((s) => PP().parse(s.cmd).op === k && !PP().parse(s.cmd).sudo && s.err);
+        if (op('redirect') && !firsts.redirect) { firsts.redirect = true; await say('root', ['`> /etc/motd` failed before anything ran. Your shell opens that file, and your shell isn’t root. Even `sudo grep … > /etc/motd` fails the same way.', 'That’s what `| sudo tee` is for: tee runs as root and does the writing.']); }
+        else if (op('tee') && !firsts.teeDenied) { firsts.teeDenied = true; await say('root', ['tee tried to write /etc/motd and got Permission denied. It still passed the lines along, so you saw them, but the file didn’t change.', 'The file is mine. `sudo tee` runs tee as root.']); }
+      }
+      function beltOutbox() {
+        const def = belt.def; const want = def.want.map(shell).join('<br>');
+        const got = belt.last ? (def.target ? (belt.last.written ? belt.last.written.map(shell).join('<br>') : '<span class="ck-dim">(unchanged)</span>') : (belt.last.out.length ? belt.last.out.map(shell).join('<br>') : '<span class="ck-dim">(nothing)</span>')) : '<span class="ck-dim">Nothing has come down the belt yet.</span>';
+        ui.toast(`📤 ${def.target ? shell(def.target) + ' should say' : 'The outbox wants'}:<br>${want}<br>${def.target ? 'It says' : 'Last run'}:<br>${got}`); sound('pop');
+      }
+      async function noticeBoard(p) {
+        const b = p.board; const def = b.def;
+        if (b.done) { ui.toast(`📌 ${shell(`$ ${def.answer} ${def.file}`)}<br>${def.lines.filter((l) => l.includes(def.answer.slice(5))).map(shell).join('<br>')}`); sound('pop'); return; }
+        if (needs(['grep'], 'Bash', 'The Shell')) return;
+        const pick = await ui.choice(`📌 ${def.file}`, def.picks.map((c) => ({ label: c, html: shell(`${c} ${def.file}`), value: c })).concat([{ label: `cat ${def.file}`, html: shell(`cat ${def.file}`) + ' <span class="ck-dim">every line</span>', value: 'cat' }, { label: 'Cancel', value: null }]), def.hint);
+        if (!pick) return;
+        const out = pick === 'cat' ? def.lines : def.lines.filter((l) => l.includes(pick.slice(5)));
+        ui.toast(`${shell(`$ ${pick} ${def.file}`)}<br>${out.length ? out.map(shell).join('<br>') : '<span class="ck-dim">(no lines match)</span>'}`); sound('pop');
+        if (pick !== def.answer) return;
+        b.done = true; R.uncover(state, def.reveals); reapplyDoors();
+        const side = R.sideOf(reg(), roomId, def.reveals);
+        if (side && room.doors[side] && sim && !sim.breakables.some((x) => x.id === 'door-' + side)) sim.breakables.push({ id: 'door-' + side, tiles: room.doors[side].tiles.map((t) => t.slice()) });
+        save(); sound('good'); ui.toast('📌 That note gives it away: a cracked wall, right here. <code>kill</code> should open it.');
+      }
+      async function limitConsole(c) {
+        if (c.limited) { ui.toast(`🟢 ${shell(c.name)}: the limit holds.`); sound('pop'); return; }
+        if (needs(['sudo'], 'Root', 'Root’s Tower')) return;
+        const acts = PP().consoleActions(c).slice().reverse();
+        const op = await ui.choice(`🖥️ ${c.name}`, acts.map((a) => ({ label: a.label, html: shell(a.label), value: a.op })).concat([{ label: 'Cancel', value: null }]), `The swarm opened ${c.name}. The setting belongs to root.`);
+        if (!op) return;
+        const r = PP().applyConsole(c, op); sound(r.ok ? 'good' : 'bad'); ui.toast((r.ok ? '🟢 ' : '🔴 ') + shell(r.msg));
+        if (r.ok && inFight() && sim && sim.heat) { sim.heat(60); if (!firsts.sudoHeat) { firsts.sudoHeat = true; ui.toast('🔥 Typing a sudo password mid-fight takes a moment: your heat jumped.'); } }
       }
       // Chapter 3: a unit lamp answers to systemctl. Status explains, restart starts the chain from the bottom up.
       async function unitLamp(u) {
@@ -397,11 +494,19 @@
           const foe = sim && sim.enemies.find((e) => e.id === ev.id);
           ui.toast(foe && foe.kind === 'gremlin' ? '🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'
             : foe && foe.kind === 'gremlinKing' ? '🛡️ <code>Permission denied</code>. He’s safe while any burrow is world-writable. Walk up to the open one and <code>chmod o-w</code> it.'
+            : foe && foe.kind === 'pipeWriter' ? '🪱 The writer is armoured while it writes. Kill the reader at the other end of the pipe: the writer gets SIGPIPE.'
+            : foe && foe.kind === 'forkBomb' ? '💣 It keeps forking while any limit is open. Walk up to a red console and use <code>sudo</code> on it.'
             : '🛡️ It shrugs that off. Its armour holds while any lamp is red: kill the Fault Sparks, then <code>systemctl restart</code> the top lamp.');
         }
         if (ev.type === 'perm-up') { sound(ev.phase > 0 ? 'bad' : 'pop'); ui.toast(ev.phase > 0 ? `🕳️ The King throws his burrows open: ${ev.open} now <code>drwxrwxrwx</code>. Gremlins incoming.` : '🕳️ One burrow is <code>drwxrwxrwx</code>: anyone can write in it, so gremlins pour out and the King hides behind it. <code>chmod o-w</code> that burrow!'); }
         if (ev.type === 'perm-down') { sound('win'); ui.toast('🔒 No burrow is world-writable now. His shield is down: hit him!'); }
         if (ev.type === 'lock-self' && !firsts.lockSelf) { firsts.lockSelf = true; ui.toast('🔒 That gremlin locked itself (think <code>chmod 000</code>): nothing gets in. Wait for it to open up.'); }
+        if (ev.type === 'glob-split' && !firsts.glob) { firsts.glob = true; ui.toast('✳️ It expanded! The shell turns <code>*</code> into every name it matches. Finish the halves.'); }
+        if (ev.type === 'sigpipe') { sound('good'); if (!firsts.sigpipe) { firsts.sigpipe = true; ui.toast('🪱 <code>Broken pipe</code>: the reader died, so the writer got SIGPIPE and stopped.'); } }
+        if (ev.type === 'bit-fork') sound('pop');
+        if (ev.type === 'limit-up') { sound(ev.phase > 0 ? 'bad' : 'pop'); ui.toast(ev.phase > 0 ? `💣 The swarm has root too: it raised ${ev.open} limits. Fork bits incoming.` : '💣 The swarm raised a process limit, so it can fork without end and hide behind its copies. <code>sudo</code> at the red console!'); }
+        if (ev.type === 'limit-down') { sound('win'); ui.toast('🟢 Every limit is set: the swarm can’t fork. Hit its core!'); }
+        if (ev.type === 'ups') { sound('win'); ui.toast('🔋 Stability hit zero, and the <b>UPS Battery</b> took over. Once per fight. Make it count.'); }
         if (ev.type === 'tmp-clean' && !firsts.tmpClean) { firsts.tmpClean = true; ui.toast('🧹 <code>/tmp</code> gets emptied now and then. That mite just got cleaned up.'); }
         if (ev.type === 'link-blink' || ev.type === 'gremlin-in' || ev.type === 'gremlin-open') sound('pop'); // Forest-only names: blink and unlock belong to Chapters 1-3
         if (ev.type === 'shield-up' && ev.phase > 0) { sound('bad'); ui.toast(`🔴 The Golem fails its chain again: ${ev.phase + 1} lamps red. Sparks on the broken ones.`); }
@@ -436,8 +541,12 @@
       }
       async function meet(who, arriving) {
         if (who === 'liltux') return meetLilTux();
-        if (W.CHARACTERS[who] && W.CHARACTERS[who].friend) { // an optional Firmware neighbour: a voice and a true fact, no new command
-          if (!state.friends.includes(who)) { state.friends.push(who); save(); await say(who, W.CHARACTERS[who].lines); xp(5); }
+        if (W.CHARACTERS[who] && W.CHARACTERS[who].friend) { // an optional neighbour: a voice and a true fact, no new command
+          const fr = W.CHARACTERS[who];
+          if (!state.friends.includes(who)) {
+            state.friends.push(who); if (fr.flag) state.story[fr.flag] = true; save(); // a friend can carry a story clue (History: the parrot)
+            await say(who, fr.lines); if (fr.pip) await say('pip', fr.pip); xp(5);
+          }
           else ui.toast(`<b>${W.CHARACTERS[who].name}:</b> ${W.CHARACTERS[who].toast}`);
           return;
         }
@@ -513,8 +622,15 @@
           lines: ['The burrows are shut, the gremlins are locked out, and every file is back where it belongs.',
             'Lil Tux’s signal climbed out of the roots into /bin/bash. That’s the shell: the program that reads every command you type. Down here they call it the Bash Bazaar.',
             { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do.' },
-            'The Bazaar is still being built. Chapter 5 is coming. Until then, try `cp`, `mv` and `ls -l` in the real Terminal. Go easy on `rm`.'],
-          later: 'The Bash Bazaar is still being built past this gate. Chapter 5 is coming, Colonel.' },
+            'Try `cp`, `mv` and `ls -l` in the real Terminal some time. Go easy on `rm`.'],
+          later: 'The Bash Bazaar is through this gate, Colonel. Lil Tux’s signal is in there.' },
+        5: { badge: 'chapter5', banner: ['Chapter 5 Complete', 'Lil Tux came in a package'],
+          lines: ['The swarm’s gone, the belts run, and every limit holds. The Bazaar’s trading again.',
+            'Lil Tux’s shell is still here, stopped. And next to it, a receipt: `dnf install ./nullnux-1.0-1.fc44.noarch.rpm`. 03:14. As root.',
+            { parrot: 'History said it at the perch, Colonel. This account. 03:14. `sudo kill -STOP`. I keep saying “probably”. I’m running out of probably.' },
+            'Whatever NullNux is, it came in a package. Packages come from the Package Port. That’s where the trail goes.',
+            'The Port is still being built. Chapter 6 is coming. Until then, try `grep`, `sort | uniq` and `history` in the real Terminal.'],
+          later: 'The Package Port is still being built past this gate. Chapter 6 is coming, Colonel.' },
       };
       async function chapterEnd(n) {
         const first = (state.chapter || 0) < n; state.chapter = Math.max(state.chapter || 0, n); save();
@@ -699,19 +815,20 @@
           return;
         }
         ui.toast('😴 The Colonel wakes up feeling rested.');
-        if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
+        if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'bash' ? 'jammed' : region.theme === 'fs' ? 'a mess' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
         if (state.story.silhouette) {
           state.story.silhouette = false; save();
           if (scene && scene.silhouette() && !firsts.silSaid) {
             firsts.silSaid = true; await new Promise((r) => setTimeout(r, 2200));
-            await say('pip', ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
+            await say('pip', region.theme === 'bash' ? ['Colonel. Between the stalls. Someone in a cap.', 'Same one as in the Forest. It stood just like you do. …Gone. A customer. A customer with your posture.']
+              : ['Colonel. Over there, at the edge of the trees. Someone in a cap.', 'It was looking right at you. It stood just like you do. …It’s gone. I’m sure it was a stump. A stump with a hat.']);
           }
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', region.theme === 'bash' ? ['Colonel? Your visor just went red again.', 'The lanterns are amber, not red. …I’m writing that one down.'] : region.theme === 'fs' ? ['Colonel? Your visor just went red. Just for a second.', 'Nothing in the Forest glows red. …Probably a firefly. Probably.'] : ['Colonel? Your visor just went red. Just for a second.', 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.

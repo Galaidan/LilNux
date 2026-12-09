@@ -215,7 +215,7 @@
       b1: N(1, 1, 'The Shell', 'character', 'bash'),
       b2: N(1, 0, 'Lantern Row', 'memory', '[    3.104512] systemd[1]: Started getty@tty1.service - Getty on tty1.', { board: { file: 'notices.txt', reveals: 'b20',
         lines: ['spice: half price till dawn', 'lost: one penguin plush (ask cat)', 'rugs: no refunds', 'back door behind the lantern stall: knock twice', 'tea: ask for the good stuff'],
-        picks: ['grep door', 'grep spice', 'grep tea'], hint: 'Somebody pinned up a note about a door. Which line is it?' } }),
+        picks: ['grep door', 'grep spice', 'grep tea'], answer: 'grep door', hint: 'Somebody pinned up a note about a door. Which line is it?' } }),
       b3: N(2, 1, 'Wildcard Alley', 'problem', problem('Wildcards everywhere', 'wildcard', { wildcard: 3 }, '`*` matches any name. The shell swaps it for the real file names before the command even runs.')),
       b4: N(1, 2, 'Spice Crates', 'item', { bits: 40 }),
       b5: N(3, 1, 'Order Belt', 'circuit', { belt: belt('orders.log', { slots: 1, chips: ['grep paid', 'grep owed', 'head -3', 'sort'], want: FILES['orders.log'].filter((l) => l.endsWith('paid')) }),
@@ -236,7 +236,7 @@
       b16: N(6, 0, 'Night Market', 'memory', '[    3.301144] systemd[1]: Reached target multi-user.target - Multi-User System.', { dark: true }),
       b17: N(7, 3, 'Busy Square', 'problem', Object.assign(problem('Everything at once', 'forkBit', { forkBit: 3, wildcard: 1, whileLoop: 1 }, 'A fork bomb stops at the process limit. Without one it takes the whole machine.'),
         { board: { file: 'notices.txt', reveals: 'b21', lines: ['stall 9: closed for good', 'stash under the big rug: do not tell root', 'sudo lessons: tuesdays', 'cat: back soon'],
-          picks: ['grep stall', 'grep stash', 'grep sudo'], hint: 'Rumour says someone hid a stash nearby. Which line gives it away?' } })),
+          picks: ['grep stall', 'grep stash', 'grep sudo'], answer: 'grep stash', hint: 'Rumour says someone hid a stash nearby. Which line gives it away?' } })),
       b18: N(8, 2, 'The Fork Pit', 'boss', { creature: 'forkBomb', drop: 'ups', consoles: [
         { name: 'TasksMax', cmd: 'systemctl set-property user-1000.slice TasksMax=64', denied: 'Failed to set unit properties on user-1000.slice: Access denied' },
         { name: 'nproc', cmd: "echo 'colonel hard nproc 64' | tee -a /etc/security/limits.conf", denied: 'tee: /etc/security/limits.conf: Permission denied' },
