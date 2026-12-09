@@ -26,8 +26,8 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-09)
 
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, not merged or pushed yet: waiting on
-  the user's "push it"). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
+- **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, merged and pushed on the user's
+  "push it"; live `sw.js` confirmed serving v26 the same day). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
   ending on the Chapter 5 (Bash Bazaar) hook. 22 forest rooms past the Station exit, `cp`/`mv` (Files), `rm` (Prune) and `chmod`
   (Octal) as context actions on folder stumps, junk and script gates, four creatures (broken link, tmp mite, disk hog, gremlin),
   the Permission Gremlin King (shielded while a burrow is `drwxrwxrwx`; NVMe SSD), clue 5 (a capped silhouette after a Forest
