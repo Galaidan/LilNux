@@ -380,8 +380,9 @@
       const reached = W.REGIONS.filter((r) => (state.explored[r.id] || []).length); // only regions the Colonel has been to
       const unlearned = reached.flatMap((r) => Object.values(r.nodes)).filter((n) => n.kind === 'character' && W.SKILLS[Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)] && !state.learned.includes(Object.keys(W.SKILLS).find((k) => W.SKILLS[k].teacher === n.ref)));
       const ch = state.chapter || 0;
-      return `<div class="ck-quest"><b>Main quest</b><p>${ch >= 4 ? 'The Forest is restored. Lil Tux’s signal leads up into /bin/bash: the Bash Bazaar. Chapter 5 is coming…'
-          : ch >= 3 && reg.chapter !== 4 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest: take the exit past the <b>Failed Unit Golem</b>.'
+      return `<div class="ck-quest"><b>Main quest</b><p>${ch >= 5 ? 'Lil Tux’s signal came from pid 0 on host colonel: from inside your own core. Chapter 6, The NullNux Paradox, is coming…'
+          : ch === 4 && reg.chapter !== 5 ? 'The Forest is restored. Lil Tux’s signal leads up into /bin/bash: take the exit past the <b>Permission Gremlin King</b> into the Bash Bazaar.'
+          : ch === 3 && reg.chapter !== 4 ? 'The root filesystem is mounted. Lil Tux’s signal leads into Filesystem Forest: take the exit past the <b>Failed Unit Golem</b>.'
           : ch === 2 && state.region !== 'systemd' ? 'The Kernel Core runs again. Lil Tux’s signal leads to systemd Station: take the exit past the <b>Runaway Core</b>.'
           : (state.story && state.story.liltuxTaken && (reg.chapter || 1) < 2) ? 'Lil Tux is missing. His signal leads down into the Kernel Core: take the new door at <b>Home</b>.'
           : (state.story && state.story.liltuxMet && !state.story.liltuxTaken) ? 'Rest with 💤 (or take a real break). Lil Tux insists.'
