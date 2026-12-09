@@ -59,6 +59,24 @@
       title: 'Lock it right', text: 'run.sh must run for everyone, but only you may change it. Use the number the gremlins dropped.',
       mean: { 755: '7 = rwx for you, 5 = r-x for group and others: everyone runs it, only you write it.' } },
     d17: { recall: 'd13', title: 'The warren’s script', text: 'Same script, same rule. Set its mode, from memory.' },
+    // Chapter 5: the Bazaar. No pipes before Tee teaches them (b7); after that, every lock is a pipeline or a quoting rule.
+    b3: { cmd: 'echo *.txt', test: /^(echo|ls)\s+\*\.txt$/, keys: { '*.txt': 'glob' },
+      title: 'What does the star match?', text: 'Before you trust a glob, look at what it expands into. echo the pattern the globs dropped.',
+      mean: { '*.txt': '*.txt matches every name ending in .txt. The shell swaps in the list before echo even runs.' } },
+    b6: { cmd: 'type ll', test: /^(type|alias)\s+ll$/, keys: { ll: 'aliasMimic', type: 'glob' },
+      title: 'What is ll, really?', text: 'A friendly name can hide any command. Ask bash what ll really runs.',
+      mean: { ll: 'll is a common alias. On Fedora it runs ls -l.', type: 'type tells you what a name is: an alias, a builtin, or a file on $PATH.' } },
+    b10: { cmd: 'grep "12 tins" spices.txt', test: /^(grep\s+(-\w+\s+)*("12 tins"|'12 tins'|12\\ tins)\s+spices\.txt|cat\s+spices\.txt\s*\|\s*grep\s+(-\w+\s+)*("12 tins"|'12 tins'))$/,
+      keys: { '"12 tins"': 'quote', grep: 'bgJob' },
+      title: 'Two words, one pattern', text: 'Find the line with 12 tins in spices.txt. The pattern has a space in it: quote it, and close the quote.',
+      mean: { '"12 tins"': 'Quotes keep 12 tins together as one word. Without them grep looks for 12 in a file called tins.', grep: 'grep prints the lines that contain the pattern.' } },
+    b12: { cmd: 'yes | head -n 3', test: /^yes(\s+\w+)?\s*\|\s*head\s+(-n\s*3|-3)$/, keys: { yes: 'pipeWriter', head: 'pipeReader' },
+      title: 'A writer that never stops', text: 'yes prints y forever. Pipe it into head for three lines: when head quits, SIGPIPE stops yes.',
+      mean: { yes: 'yes prints y (or any word you give it) over and over, forever.', head: 'head -n 3 reads three lines and quits. Its writer gets SIGPIPE.' } },
+    b17: { cmd: 'sort orders.txt | uniq -c', test: /^(sort\s+orders\.txt|cat\s+orders\.txt\s*\|\s*sort)\s*\|\s*uniq\s+-c$/,
+      keys: { sort: 'glob', uniq: 'aliasMimic', '-c': 'quote' },
+      title: 'How many of each?', text: 'Count every item in orders.txt. Remember what Tee said about uniq.',
+      mean: { sort: 'sort puts the repeats next to each other.', uniq: 'uniq drops a repeat only when it sits next to the same line.', '-c': 'uniq -c writes how many times each line came, in front of it.' } },
   };
 
   function lock(id) {
@@ -80,10 +98,18 @@
     faultSpark: melee, brokenLink: melee, gremlin: melee,
     diskHog: (h, e, t, up) => h === 'kill9' || (h === 'kill' && !(up || []).includes('kill-9')), // no kill -9 yet: any strike will do
     strayPointer: () => true,
+    glob: (h, e) => !!e.small, // let it expand, then finish a piece
+    aliasMimic: (h, e, t) => t < (e.revealedUntil || 0), // ls shows what it really is
+    quote: (h) => h === 'reflect',
+    pipeReader: (h) => melee(h) || h === 'echo' || h === 'reflect', // not 'eof': its writer went first
+    pipeWriter: (h) => h === 'sigpipe', // its reader quit
+    bgJob: () => true, // it can only be hit in the foreground anyway
   };
   const HOW = { glitchMite: 'any hit', loopWisp: 'an echo bolt', forker: 'a hit while ps shows it', forkImp: 'a hit while ps shows it', zombie: 'reaping (kill its parent)',
     spinlock: 'a hit while trap has it stunned, or its own reflected signal', timerUnit: 'its own signal sent back with trap', crashLoop: 'killing it again after it restarts',
-    socketUnit: 'an echo bolt', tmpMite: 'an echo bolt', faultSpark: 'a kill strike', brokenLink: 'a kill strike', gremlin: 'a kill strike', diskHog: 'a charged kill -9', strayPointer: 'any hit' };
+    socketUnit: 'an echo bolt', tmpMite: 'an echo bolt', faultSpark: 'a kill strike', brokenLink: 'a kill strike', gremlin: 'a kill strike', diskHog: 'a charged kill -9', strayPointer: 'any hit',
+    glob: 'finishing a piece after it expands (not one big blow)', aliasMimic: 'a hit while ls shows what it is', quote: 'its own quote sent back with trap',
+    pipeReader: 'a hit before its writer dies', pipeWriter: 'killing its reader (SIGPIPE)', bgJob: 'a hit while it’s in the foreground' };
   function matched(e, how, time, upgrades) { const f = MATCH[e.kind]; return f ? !!f(how, e, time, upgrades) : true; }
   const how = (kind, upgrades) => (kind === 'diskHog' && !(upgrades || []).includes('kill-9') ? 'a kill strike (or a charged kill -9, once you have it)' : HOW[kind] || 'a kill strike');
 

@@ -10,7 +10,7 @@
   const CK = (root.CK = root.CK || {});
 
   const COLS = 30; const ROWS = 17;
-  const LETTER = { glob: '7', aliasMimic: '8', quote: '9', pipeWriter: '$', pipeReader: '^', serpent: '@' };
+  const LETTER = { glob: '7', aliasMimic: '8', quote: '9', pipeWriter: '$', pipeReader: '^', serpent: '@', bgJob: '+' };
   const LANDMARKS = '1234';
   const LETTER_SET = Object.values(LETTER).join('');
 

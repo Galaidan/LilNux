@@ -103,6 +103,12 @@
       weakText: '🐍 Only its tail can be hurt: the last command in the pipe. Kill the tail and SIGPIPE runs up its body. Then hit the head while it’s open.',
       real: 'In `cat | grep | sort | head`, every command runs at once, each reading what the one before it writes. When the last one quits, the ones before it get SIGPIPE and stop too.',
     },
+    bgJob: {
+      id: 'bgJob', name: 'Background Job', hp: 30, speed: 70, pattern: 'job', cloaked: false, count: 1, weak: 'kill',
+      shoots: { every: 1.5, speed: 95, dmg: 7 },
+      weakText: '⏯️ Fades into the background, out of reach, and shoots from there. Wait for it to come to the foreground, then hit it.',
+      real: 'Put & after a command and it runs in the background while you keep typing: `sleep 60 &`. `jobs` lists them, `fg %1` brings job 1 back to the foreground, Ctrl+Z then `bg` sends one away again.',
+    },
     serpentSeg: {
       id: 'serpentSeg', name: 'Serpent Segment', hp: 40, speed: 55, pattern: 'seg', cloaked: false, count: 1, weak: 'kill',
       real: 'Each segment is one command in the pipeline, busy writing into the next. Only the last reader can be stopped.',
@@ -181,7 +187,7 @@
         job: 'Make stock.txt: every item once, in order.', hint: 'uniq only drops a repeat that sits next to the same line. Sort first, then uniq, then > stock.txt.',
       }),
       b9: n(1000, 300, '$PATH Signpost', 'memory', 'PATH=/home/colonel/.local/bin:/home/colonel/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin', { friend: 'path' }),
-      b10: n(820, 300, 'Quote Market', 'problem', problem('Quotes nobody closed', 'quote', { quote: 3 }, 'An open quote makes bash wait at the `>` prompt for the rest. Close it, or press Ctrl+C to start the line again.')),
+      b10: n(820, 300, 'Quote Market', 'problem', problem('Quotes nobody closed', 'quote', { quote: 2, bgJob: 1, glob: 1 }, 'An open quote makes bash wait at the `>` prompt for the rest. Close it, or press Ctrl+C to start the line again.')),
       b11: n(1000, 500, 'Signal Exchange', 'circuit', {
         file: 'signal.log', lines: SIGNAL, goal: ['03:14:07 liltux: SOS. traced to pid 0. host: colonel'], clue: 6,
         stalls: ['grep liltux', 'grep sched', 'head -n 1', 'tail -n 1', 'wc -l'], answer: ['grep liltux', 'tail -n 1'],
@@ -192,7 +198,7 @@
       b14: n(460, 700, 'Tab Garden', 'item', { bits: 45 }),
       b15: n(820, 120, '.bashrc Shrine', 'memory', 'if [ -f /etc/bashrc ]; then . /etc/bashrc; fi'),
       b16: n(1000, 120, 'Here-Doc Steps', 'memory', 'systemd-logind[701]: New session 1 of user colonel.'),
-      b17: n(1180, 700, 'The Grand Pipeline', 'problem', problem('Every stall at once', 'glob', { glob: 2, quote: 1, aliasMimic: 1 }, 'Small commands that each do one thing well, joined with pipes: that is the whole idea of the Unix shell.')),
+      b17: n(1180, 700, 'The Grand Pipeline', 'problem', problem('Every stall at once', 'glob', { glob: 2, quote: 1, aliasMimic: 1, bgJob: 1 }, 'Small commands that each do one thing well, joined with pipes: that is the whole idea of the Unix shell.')),
       b18: n(1360, 500, 'Serpent’s Bazaar', 'boss', { creature: 'serpent', drop: 'nic' }),
       b19: n(1540, 500, 'To the Core', 'exit'),
       b20: n(460, 300, 'Hidden Cache', 'item', { bits: 40 }, { hidden: true }),

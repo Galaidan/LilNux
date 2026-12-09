@@ -24,6 +24,8 @@
     ['renice', 'nice', 'kill', 'top'], ['systemctl', 'journalctl', 'service'], ['chmod', 'chown', 'cp', 'mv'],
     ['df', 'du', 'free', 'ls'], ['du', 'df', 'ls', 'rm'], ['echo', 'cat', 'printf'], ['~', '/', '.', '..'],
     ['|', '>', '>>', '&&'], ['grep', 'sort', 'wc', 'head'], ['-l', '-a', '-h', '-d'],
+    ['*.txt', '*.log', '*', '?.txt'], ['type', 'alias', 'which', 'echo'], ['ll', 'ls', 'la', 'l'], ['"12 tins"', '12', 'tins', '"12'],
+    ['yes', 'cat', 'echo', 'tee'], ['head', 'tail', 'sort', 'wc'], ['sort', 'uniq', 'head', 'grep'], ['uniq', 'sort', 'wc', 'tail'], ['-c', '-u', '-i', '-v'],
   ];
   function decoysFor(token) {
     const out = [];

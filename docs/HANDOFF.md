@@ -25,6 +25,10 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: Bazaar code locks** (branch `claude/project-thread-2zlt7l`, cache **`lilnux-v30`**). Every Ch5 problem room
+  (b3, b6, b10, b12, b17) has a code lock; b12's `yes` tile drops only when its writer dies of SIGPIPE (kill the reader).
+  New creature: Background Job (`bgJob`, letter `+`), faded and untouchable while backgrounded. Ch5 exit/save fields
+  unchanged. Table and rulings: the "Code locks" section of `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
 - **2026-12-09: flaky button test fixed** (test-only, no `VERSION` bump). ck-ui's "buttons look embossed and pop when
   clicked" failed about 1 run in 5: `:active` applied, but the press transition hadn't ticked 120 ms later. It now waits
   for the button's transitions to finish (30/30 passes; still fails if the press transform is removed).
