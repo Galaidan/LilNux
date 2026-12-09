@@ -16,7 +16,7 @@
     // trap held past the parry window: a barrier in front (± ARC from where you face). Absorbs, never reflects; each
     // block costs heat (BARRIER_HEAT x the hit's damage) and overheating breaks it. SIGKILL goes straight through.
     BARRIER_ARC_DEG: 70, BARRIER_ARC_KID: 85, BARRIER_MOVE_MUL: 0.5, BARRIER_HEAT: 1.2, BARRIER_KNOCK: 12,
-    ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 9, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
+    ECHO_SPEED: 260, ECHO_DMG: 10, ECHO_CD: 0.35, ECHO_HEAT: 90, DASH_HEAT: 15, KILL3_VENT: 0.2, OVERHEAT_LOCK: 1.5, HEAT_DECAY: 25, BOLT_R: 3, ORB_R: 3,
     // echo held: a soft-lock reticle (shown after ECHO_AIM_SHOW, so taps don't flicker) on creatures, switches, terminals
     ECHO_AIM_SHOW: 0.12, ECHO_AIM_RANGE: 190,
     LS_CD: 3, LS_HEAT: 15, LS_REVEAL: 4, LS_REVEAL_A: 7, ECHO_N_MUL: 0.75, PS_TAG: 6, PS_TAG_EF: 9,
@@ -144,6 +144,7 @@
         P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT);
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
+      if (fin && hit) P.heat *= 1 - T.KILL3_VENT; // a landed finisher vents a fifth of your heat
       if (strikeScenery(dir, arcDeg)) near = true;
       if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
     }
@@ -316,6 +317,7 @@
       if (inp.dash && P.dashCd > 0 && P.dashCd <= T.DASH_BUFFER) P.dashBuf = T.DASH_BUFFER; // nearly ready: keep the press
       P.dashBuf = Math.max(0, P.dashBuf - dt);
       if ((inp.dash || P.dashBuf > 0) && free && P.dashT <= 0 && P.dashCd <= 0) {
+        if (s.time >= P.overheatUntil) addHeat(T.DASH_HEAT); // dashing warms you, but never re-locks an overheat
         P.dashT = T.DASH_TIME; P.dashDir = mv.x || mv.y ? norm(mv.x, mv.y) : P.face; P.attackT = 0; P.queued = false; P.dashBuf = 0;
         if (P.guard) { P.guard = false; ev('guard-down'); } // a dash drops the barrier
         ev('dash');
