@@ -63,3 +63,25 @@ process and window APIs and fails if one appears. Pipe output is escaped before 
 The command tiles thread (branch `claude/project-thread-qnjix2`) also touches ui.js, state.js, action.js, main.js,
 index.html, the harness and `sw.js` VERSION. Whoever merges second rebases and takes the next cache number.
 Its `ui.learn` builds a tile tray from `example`, so the `echo $$` step works with tiles without changes.
+
+## Code locks and the Background Job (2026-12-09, polish thread, cache `lilnux-v30`)
+
+Every Bazaar problem room now has a code lock (`CK.Drops.LOCKS`), same system as Chapters 1-4. No pipes before Tee
+teaches them at b7, so b3 and b6 are single commands; after that every lock is a pipeline or a quoting rule.
+
+| Room | Command | Keys (carrier) | Matching way |
+|---|---|---|---|
+| b3 Glob Alley | `echo *.txt` (or `ls`) | `*.txt` (glob) | let the glob expand, then finish a piece; one big blow is the wrong way |
+| b6 Alias Arcade | `type ll` (or `alias ll`) | `ll` (alias mimic), `type` (glob) | hit the mimic while `ls` shows it |
+| b10 Quote Market | `grep "12 tins" spices.txt` | `"12 tins"` (quote), `grep` (background job) | trap the quote's own orb back |
+| b12 Broken Pipe Row | `yes \| head -n 3` | `yes` (pipe writer), `head` (pipe reader) | kill the reader: its writer dies of SIGPIPE and drops `yes`; killing the writer directly is the wrong way |
+| b17 Grand Pipeline | `sort orders.txt \| uniq -c` | `sort` (glob), `uniq` (mimic), `-c` (quote) | as above |
+
+- b10 uses spices.txt, not signal.log, so it doesn't spoil clue 6 next door at b11.
+- A Bazaar creature that dies on its own now says how (`e.diedBy`: `sigpipe`, `eof`), and `settle` uses it, so a
+  SIGPIPE death can be the matching way.
+- New creature, **Background Job** (`bgJob`, spawn letter `+`, 14x16 ampersand): it alternates 2.6 s foreground
+  (rushes, any hit) and 3 s background (faded, can't be hit or touched, backs off and shoots). In b10 and b17.
+  Real fact: `cmd &`, `jobs`, `fg %1`, Ctrl+Z and `bg`.
+- No lock repeats a token, because tile mode can't place the same tile twice (unit test guards it).
+- Save: nothing new. Rooms already cleared in an old save never ask for a lock.

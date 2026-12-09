@@ -43,7 +43,7 @@
 
 **Fading tiles** (`level` on each Reclaim lock): c11–c13 level 1 (answer tiles only), c14–c16 level 2 (answer + 3 decoys), c17–c19 level 3 (answer + the player's codex + 3 decoys, max 14). Two wrong runs: Pip places tiles (existing `answer` hint). The 📜 history line is in the lock's note.
 
-**Swap creatures:** `watchdog` (letter `(`): chases, bites, `kill` matches. `auditd` (letter `)`): keeps distance, shoots log orbs, `trap` reflect matches. Boss `nullnux` (letter `+`), adds `tileThief` (spawned). Root terminal prop: letter `0`, kind `root`. Core landmark: `{` PID pillar.
+**Swap creatures:** `watchdog` (letter `(`): chases, bites, `kill` matches. `auditd` (letter `)`): keeps distance, shoots log orbs, `trap` reflect matches. Boss `nullnux` (letter `}`; `+` went to Chapter 5's Background Job), adds `tileThief` (spawned). Root terminal prop: letter `0`, kind `root`. Core landmark: `{` PID pillar.
 
 **Finale** (`c20`): 3 phases by HP (`phaseCheck`). Phase 2 start → `ck-glitch` class on the root for 6 s (no animation under reduced motion) and NullNux speaks to the player by profile name. Phase 3 → four root terminals; boss `shielded` while any is undone; spawns a `tileThief` every 6 s (max 3). Each living thief removes one answer tile from a terminal's tray when opened; killing one returns tiles and shows a fragment of the next command. Terminals: `ps -ef | grep nullnux`, `sudo mv /dev/shm/.cage /home/liltux`, `sudo chmod 755 /home/liltux`, `sudo systemctl start liltux.service`. Terminal tray: answer + codex + 3 decoys, no Pip hint; a `↩ Back` button closes it. `kill -9 0` at any terminal: real behaviour text, Colonel staggers, Pip line.
 

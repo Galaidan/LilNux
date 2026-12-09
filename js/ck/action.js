@@ -59,7 +59,7 @@
     const ev = (type, x, y, extra) => s.events.push(Object.assign({ type, x: x === undefined ? P.x : x, y: y === undefined ? P.y : y }, extra || {}));
     const Proc = CK.Proc || null; // Chapter 2's process tree (PIDs, orphans, zombies)
     const tagged = (e) => s.time < (e.taggedUntil || 0);
-    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded && !e.disguised; // Chapter 5: a disguised Alias Mimic is just a barrel
+    const hittable = (e) => !e.dead && (!e.cloaked || s.time < e.revealedUntil || s.time < e.stunUntil) && (!Proc || Proc.hittable(e, s.enemies)) && (!e.needsTag || tagged(e)) && !e.down && !e.shielded && !e.disguised && !e.bg; // Chapter 5: a disguised Alias Mimic is just a barrel; a backgrounded job is out of reach
     // the Hydra's body shrugs hits off until `ps` shows which one is the parent
     const guarded = (e) => !!e.needsTag && !e.dead && !tagged(e);
     const alive = () => s.enemies.filter((e) => !e.dead && !e.orphan);
@@ -218,7 +218,7 @@
     function updateEnemy(e, dt) { CK.Foes.update(e, dt, foeCtx); }
 
     function contact(e) {
-      if (e.dead || e.down || s.time < e.stunUntil) return;
+      if (e.dead || e.down || e.bg || s.time < e.stunUntil) return;
       if (len(e.x - P.x, e.y - P.y) >= T.PLAYER_R + e.r) return;
       if (!e.contactDmg && e.state !== 'lunge') return; // zombies and orphans are harmless
       if (e.state === 'lunge' && onLungeContact(e)) return;
@@ -393,7 +393,7 @@
       updateParry(dt);
 
       for (const e of s.enemies) updateEnemy(e, dt);
-      for (const e of s.enemies) if (e.dead && e.carry && e.carry.length) settle(e, 'expire'); // gone without a hit (/tmp emptied, a fizzle): its tile moves on
+      for (const e of s.enemies) if (e.dead && e.carry && e.carry.length) settle(e, e.diedBy || 'expire'); // SIGPIPE or EOF (Chapter 5) say so; else gone without a hit (/tmp emptied, a fizzle): its tile moves on
       updateAllies(dt);
       updateOrbs(dt);
       for (const e of s.enemies) contact(e);

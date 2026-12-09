@@ -11,7 +11,7 @@
   const CK = (root.CK = root.CK || {});
 
   const COLS = 30; const ROWS = 17;
-  const LETTER = { watchdog: '(', auditd: ')', nullnux: '+', glitchMite: 'm', loopWisp: 'w', forkImp: 'i', forker: 'f', spinlock: 'y',
+  const LETTER = { watchdog: '(', auditd: ')', nullnux: '}', glitchMite: 'm', loopWisp: 'w', forkImp: 'i', forker: 'f', spinlock: 'y',
     faultSpark: 'h', timerUnit: 'r', crashLoop: 'l', brokenLink: 'a', tmpMite: 'e', gremlin: 'd', glob: '7', aliasMimic: '8' };
   const LETTER_SET = Object.values(LETTER).join('');
   // Borrowed landmarks per echo: [letter, w, h].

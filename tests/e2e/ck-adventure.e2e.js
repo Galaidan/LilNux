@@ -1664,9 +1664,7 @@ const tests = {
     for (let i = 0; i < route.length - 1; i++) {
       const here = route[i]; const next = route[i + 1];
       const k = await kind(); const cleared = () => pg.evaluate((id) => CK.Rules.isCleared(CK._test.main.state, id), here);
-      if (k === 'problem' && !(await cleared())) {
-        await clearFoes(pg, true); await pg.waitForFunction((id) => CK.Rules.isCleared(CK._test.main.state, id), here, { timeout: 4000 }); await settle(pg);
-      }
+      if (k === 'problem' && !(await cleared())) await winRoom(pg); // Bazaar problem rooms have code locks now
       if (k === 'circuit' && !(await cleared())) { for (const c of JOBS[here][0]) await stallAdd(pg, c); await crate(pg, JOBS[here][1]); assert.ok(await cleared(), `${here} solved`); }
       if (k === 'boss' && !(await cleared())) {
         await pg.evaluate(() => { CK._test.main.sim.player.iframes = 1e9; CK._test.main.place(40, 40); }); await wait(2000);
@@ -1736,6 +1734,38 @@ const tests = {
     await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 'f7'), null, { timeout: 4000 });
     await settle(pg);
     assert.equal(await pg.evaluate(() => CK._test.main.state.typeMode), '', 'no mode saved unless the player switches');
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Bazaar lock: kill a reader and its writer drops yes by SIGPIPE; tiles build yes | head -n 3 on a phone'(b) {
+    const phone = Object.assign({}, devices['iPhone 13 landscape']);
+    const seen = ['b0', 'b1', 'b3', 'b5', 'b6', 'b7', 'b8', 'b9', 'b10', 'b11'];
+    const pg = await openWith(b, Object.assign(BAZAAR('b12'), { prev: 'b11', explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: seen.concat('b12') }, cleared: { bash: seen } }, learnedBash), null, phone);
+    await settle(pg); await pg.evaluate(() => { CK._test.main.sim.player.iframes = 1e9; }); await wait(300); // readers join their writers
+    const carry = await pg.evaluate(() => CK._test.main.sim.enemies.filter((e) => e.carry && e.carry.length).map((e) => [e.kind, e.carry.join()]).sort());
+    assert.deepEqual(carry, [['pipeReader', 'head'], ['pipeWriter', 'yes']]);
+    const killReaderOf = (k) => pg.evaluate((kind) => { const s = CK._test.main.sim; const c = s.enemies.find((e) => e.carry && e.carry.length && e.kind === kind);
+      const r = kind === 'pipeReader' ? c : s.enemies.find((e) => e.id === c.reader); s.bolts.push({ x: r.x, y: r.y, vx: 0, vy: 0, r: 3, dmg: 999 }); }, k);
+    await killReaderOf('pipeReader'); await pg.waitForFunction(() => CK._test.main.roomDrops.includes('head'), null, { timeout: 3000 });
+    if (!(await pg.evaluate(() => CK._test.main.roomDrops.includes('yes')))) await killReaderOf('pipeWriter');
+    await pg.waitForFunction(() => CK._test.main.roomDrops.includes('yes'), null, { timeout: 3000 });
+    await clearFoes(pg, true);
+    for (let i = 0; i < 40 && !(await pg.$('.ck-lock')); i++) { if (await pg.$('.ck-say')) await pg.click('.ck-say [data-ck=next]'); else await wait(100); }
+    assert.ok(await pg.$('.ck-lock.ck-tilemode'));
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-bazaar-b12.png') });
+    for (const t of ['yes', '|', 'head', '-n', '3']) await pg.click(`.ck-lock .ck-tray .ck-tile >> text="${t}"`);
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-lock-bazaar-b12-built.png') });
+    await pg.click('.ck-lock [data-t=run]');
+    await pg.waitForFunction(() => CK.Rules.isCleared(CK._test.main.state, 'b12'), null, { timeout: 4000 });
+    assert.deepEqual(pg.errs, []);
+  },
+  async 'Bazaar: a Background Job fades out of reach and comes back'(b) {
+    const seen = ['b0', 'b1', 'b3', 'b5', 'b6', 'b7', 'b8'];
+    const pg = await openWith(b, Object.assign(BAZAAR('b10'), { prev: 'b8', explored: { kernel: ['k0'], systemd: ['s0'], fs: ['d0'], bash: seen.concat('b10') }, cleared: { bash: seen } }, learnedBash));
+    await settle(pg); await pg.evaluate(() => { CK._test.main.sim.player.iframes = 1e9; });
+    await pg.waitForFunction(() => CK._test.main.sim.enemies.some((e) => e.kind === 'bgJob' && e.bg), null, { timeout: 6000 });
+    await pg.screenshot({ path: path.join(SHOTS, 'ck-bazaar-bgjob.png') });
+    await pg.waitForFunction(() => CK._test.main.sim.enemies.some((e) => e.kind === 'bgJob' && !e.bg), null, { timeout: 6000 });
+    await winRoom(pg);
     assert.deepEqual(pg.errs, []);
   },
   async 'code lock: two wrong runs and Pip puts in the right start; typing works on desktop'(b) {

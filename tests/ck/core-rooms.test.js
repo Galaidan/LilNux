@@ -57,3 +57,8 @@ test('Home Again (the exit) has no corruption: it comes after the end', () => {
   const g = CK.CoreRooms.build(CK.Rules.region('core'), 'c21');
   assert.equal(g.join('').replace(/[^%&]/g, ''), '');
 });
+
+test('NullNux spawns from its own letter, not Chapter 5\'s Background Job', () => {
+  const g = CK.CoreRooms.build(CK.Rules.region('core'), 'c20').join('');
+  assert.ok(g.includes('}')); assert.ok(!g.includes('+'));
+});

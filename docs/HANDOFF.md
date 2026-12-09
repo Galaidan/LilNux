@@ -26,10 +26,14 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 ## Repository state (2026-12-09)
 
 - **2026-12-09: Chapter 6, The NullNux Paradox, the final chapter** (branch `claude/project-thread-82qs3c`, cache
-  **`lilnux-v30`**, design PR #2). Region `core`, c0-c21: Swap Space (the player is NullNux, unaware), History Hall
+  **`lilnux-v32`**, PR #2; merges after the Ch1-5 polish PR #7, v31). NullNux spawns from `}` (`+` is Chapter 5's Background Job). Region `core`, c0-c21: Swap Space (the player is NullNux, unaware), History Hall
   (`history` reveal), Reclaim (code locks want each act's real inverse, newest first, fading tiles), NullNux boss with four
   root terminals and Tile Thieves, `systemctl suspend` finale, Home Again ending. Story flags `nnActs`, `nnRevealed`,
   `liltuxFreed`, `ended`. Notes: `docs/superpowers/plans/2026-12-09-chapter-6-nullnux-paradox-README.md`.
+- **2026-12-09: Bazaar code locks** (branch `claude/project-thread-2zlt7l`, cache **`lilnux-v30`**). Every Ch5 problem room
+  (b3, b6, b10, b12, b17) has a code lock; b12's `yes` tile drops only when its writer dies of SIGPIPE (kill the reader).
+  New creature: Background Job (`bgJob`, letter `+`), faded and untouchable while backgrounded. Ch5 exit/save fields
+  unchanged. Table and rulings: the "Code locks" section of `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
 - **2026-12-09: flaky button test fixed** (test-only, no `VERSION` bump). ck-ui's "buttons look embossed and pop when
   clicked" failed about 1 run in 5: `:active` applied, but the press transition hadn't ticked 120 ms later. It now waits
   for the button's transitions to finish (30/30 passes; still fails if the press transform is removed).
@@ -236,7 +240,7 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (`lilnux-v30` with Chapter 6; the wiring test asserts the number, so update it there too).
+change** (`lilnux-v32` with Chapter 6; the wiring test asserts the number, so update it there too).
 
 ## How we work (this PC)
 
