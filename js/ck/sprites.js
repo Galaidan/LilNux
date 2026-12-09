@@ -854,6 +854,12 @@
     if (y >= 14 && y <= 20 && y % 2 === 0) return x <= 6 ? 'a' : x <= 16 ? 'd' : null;
     return 'w';
   });
+  // Background Job (14x16): an ampersand on two stubby feet, a little "%1" job tag on its loop; its eye blinks.
+  const jobRows = (f) => {
+    const amp = ['....kkkk......', '...kvvvvk.....', '..kvvkkvvk....', '..kvvk.kvk....', '..kvvkkvvk....', '...kvvvvk..kk.', '..kvvvvvk.kvk.',
+      '.kvvkkvvvkvvk.', 'kvvk..kvvvvk..', 'kvvk...kvvk...', 'kvvk..kvvvvk..', '.kvvvvvvkkvvk.', '..kvvvvk..kvvk', '...kkkk....kk.', '...kk....kk...', '..kkk....kkk..'];
+    return amp.map((r, y) => r.split('').map((c, x) => (y === 2 && (x === 5 || x === 6) ? (f ? 'k' : 'W') : c === '.' ? '.' : c)).join(''));
+  };
   // Stray Pointer (12x12): a mouse-pointer arrow gone feral, trailing the bytes it grabbed (code drops, all chapters)
   const strayRows = (f) => {
     const arrow = ['k...........', 'kk..........', 'kWk.........', 'kWyk........', 'kWyyk.......', 'kWyyyk......', 'kWyyyyk.....', 'kWyykkkk....', 'kWkkyk......', 'kk..kyk.....', 'k....kk.....', '............'];
@@ -884,7 +890,7 @@
   // Root terminal (16x20): a black console with a red # prompt; green once fixed (drawn by the scene).
 
   const SET = {
-    stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) },
+    stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) }, job_0: { rows: jobRows(0) }, job_1: { rows: jobRows(1) },
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
     crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
     golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },

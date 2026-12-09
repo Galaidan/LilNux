@@ -1,7 +1,7 @@
 # Chapter 6, The NullNux Paradox: build notes
 
 Spec: `docs/superpowers/specs/2026-12-09-chapter-6-nullnux-paradox-design.md` (approved). Plan: `2026-12-09-chapter-6-nullnux-paradox.md`.
-Cache `lilnux-v30`. The final chapter.
+Cache `lilnux-v32` (after PR #6 v30 and the polish PR #7 v31). The final chapter. NullNux spawns from `}`.
 
 ## What shipped
 

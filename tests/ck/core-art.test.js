@@ -21,7 +21,7 @@ test('every core room paints: borrowed landmarks and PID pillars all get an imag
   }
   for (const k of ['pidpillar', 'chip', 'awning', 'foldertree', 'lamppost']) assert.ok(kinds.has(k), k);
   assert.equal(JSON.stringify(RoomArt.ART), before);
-  for (const c of '()+{0') assert.ok(RoomArt.TILES.includes(c), c);
+  for (const c of '()+}{0') assert.ok(RoomArt.TILES.includes(c), c);
 });
 test('core depth layers come from CoreArt', () => {
   const d = RoomArt.deep(480, 272, 3, 30, 'core');
