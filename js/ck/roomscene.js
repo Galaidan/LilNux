@@ -116,6 +116,10 @@
         case 'burst': rings.push({ x: ev.x, y: ev.y - 8, r0: 6, r1: 30, life: 0.3, max: 0.3, color: COL.violet }); break;
         case 'phase': rings.push({ x: ev.x, y: ev.y - 16, r0: 10, r1: 60, life: 0.5, max: 0.5, color: COL.magenta }); burst(ev.x, ev.y - 16, COL.magenta, 20, 110); shake(); break;
         case 'sigkill-tell': tells.push({ x: ev.x, y: ev.y, r: ev.r || 20, life: 0.8, max: 0.8 }); break;
+        case 'glob-split': burst(ev.x, ev.y - 6, COL.gold, 10, 70); break; // Chapter 5
+        case 'sigpipe': case 'eof': burst(ev.x, ev.y - 6, COL.amber, 12, 80); rings.push({ x: ev.x, y: ev.y - 6, r0: 4, r1: 22, life: 0.3, max: 0.3, color: COL.amber }); break;
+        case 'serpent-open': rings.push({ x: ev.x, y: ev.y - 12, r0: 30, r1: 8, life: 0.4, max: 0.4, color: COL.mint }); shake(); break;
+        case 'mimic-reveal': burst(ev.x, ev.y - 8, COL.coral, 10, 60); break;
         default: break;
       }
       if (o.onEvent) o.onEvent(ev);
@@ -186,7 +190,7 @@
         if (o.onDoor) o.onDoor(side);
         if (room !== before) return; // we walked into another room: P belongs to the old one
       }
-      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm']);
+      const n = CK.Rooms.nearestProp(room, P.x, P.y, 20, ['npc', 'terminal', 'sign', 'unit', 'fault', 'dir', 'junk', 'perm', 'stall', 'crate']);
       if (n !== near) { near = n; if (o.onNear) o.onNear(n); }
       for (const p of room.props) {
         if (touched.has(p) || !['pedestal', 'crystal', 'gate'].includes(p.kind)) continue;
@@ -252,6 +256,7 @@
       }
       shadow(g, pip.x, P.y - 2, 4);
 
+      drawPipes(g);
       // y-sorted: the Colonel, mites, landmarks, capacitors, blooms, Pip
       const list = [];
       list.push({ y: P.y, draw: () => drawColonel(g, P) });
@@ -436,23 +441,51 @@
           g.fillStyle = opened ? '#6dffb0' : run ? '#ffd166' : '#ff5d73'; g.fillRect(fx - 1, fy - 21, 2, 2);
           break;
         }
+        case 'stall': { // a command stall: a small striped canopy over a counter; its sign glows gold when it's in your pipeline
+          const used = p.inPipe; shadow(g, fx, fy - 1, 8);
+          g.fillStyle = '#4e331f'; g.fillRect(fx - 8, fy - 10, 16, 10); g.fillStyle = '#7a5233'; g.fillRect(fx - 8, fy - 10, 16, 2);
+          for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#2bb5a8' : '#ffd23f'; g.fillRect(fx - 9 + k * 5, fy - 24, 5, 6); }
+          g.fillStyle = '#4e331f'; g.fillRect(fx - 9, fy - 18, 2, 8); g.fillRect(fx + 7, fy - 18, 2, 8);
+          g.globalAlpha = used ? (reduced() ? 1 : 0.7 + 0.3 * Math.sin(t * 5)) : 0.85; g.fillStyle = used ? '#ffd23f' : '#38f2ff'; g.fillRect(fx - 4, fy - 15, 8, 3); g.globalAlpha = 1;
+          break;
+        }
+        case 'crate': { // the order crate: a wooden crate with a brass funnel on top; green once the order is filled
+          const done = p.done; shadow(g, fx, fy - 1, 8);
+          g.fillStyle = '#7a5233'; g.fillRect(fx - 8, fy - 12, 16, 12); g.fillStyle = '#a0714a'; g.fillRect(fx - 8, fy - 12, 16, 2); g.fillStyle = '#4e331f'; g.fillRect(fx - 8, fy - 7, 16, 1); g.fillRect(fx - 1, fy - 12, 2, 12);
+          g.fillStyle = '#c9a24f'; g.fillRect(fx - 4, fy - 18, 8, 3); g.fillRect(fx - 2, fy - 15, 4, 3);
+          g.fillStyle = done ? '#6dffb0' : '#ffd23f'; g.globalAlpha = done ? 0.9 : (reduced() ? 0.8 : 0.5 + 0.4 * Math.sin(t * 3)); g.fillRect(fx - 3, fy - 5, 6, 2); g.globalAlpha = 1;
+          break;
+        }
         default: break;
       }
     }
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
       faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
-      brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king' };
+      brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king',
+      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg' };
+    // Chapter 5: a split glob is a globlet, a disguised mimic is just a barrel, the serpent's tail joint glows
+    const foeSprite = (e) => (e.kind === 'glob' && e.small ? 'globlet' : e.kind === 'aliasMimic' && e.disguised ? 'mimicbarrel' : e.kind === 'serpentSeg' && e.tail ? 'segtail' : FOE_SPRITE[e.kind]);
+    // Chapter 5: a brass pipe joins each reader to its writer, and the Pipe Serpent's joints to its head.
+    function drawPipes(g) {
+      const byId = (id) => sim.enemies.find((x) => x.id === id);
+      const pipe = (a, b, col) => { g.globalAlpha = 0.8; g.strokeStyle = '#2e2420'; g.lineWidth = 4; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; };
+      for (const e of sim.enemies) {
+        if (e.dead) continue;
+        if (e.kind === 'pipeReader' && e.writer) { const w = byId(e.writer); if (w && !w.dead) pipe(e, w, '#c9a24f'); }
+        if (e.kind === 'serpentSeg' && e.master && !e.master.dead) { const prev = e.idx === 0 ? e.master : sim.enemies.find((x) => !x.dead && x.kind === 'serpentSeg' && x.master === e.master && x.idx === e.idx - 1); if (prev) pipe(e, prev, '#c9a24f'); }
+      }
+    }
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
-      const b = spr[FOE_SPRITE[e.kind] + '_' + frame];
+      const b = spr[foeSprite(e) + '_' + frame];
       shadow(g, e.x, e.y + e.r - 1, e.r * 0.8);
       const tell = e.state === 'tell' || e.sigTellT > 0;
       const forking = e.tellT > 0 && (e.kind === 'forker' || e.kind === 'timerUnit'); // a forker glows before it forks; a timer before it goes off
       const asleep = e.kind === 'socketUnit' && !e.awake; const down = !!e.down; // a dormant socket is dim; a crashed unit flickers while it restarts
       const alpha = !visible ? 0.13 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
       Pix.draw(g, b, e.x, e.y + e.r + 2, { alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) });
-      if (e.shielded && !e.dead) { // the Golem's armour: a cyan hex ring while its lamps aren't all green
+      if (e.shielded && !e.dead && e.kind !== 'serpentSeg') { // the Golem's armour: a cyan hex ring while its lamps aren't all green
         g.globalAlpha = 0.35 + (reduced() ? 0 : 0.2 * Math.sin(t * 4)); g.strokeStyle = '#38f2ff'; g.lineWidth = 1;
         g.beginPath(); for (let k = 0; k <= 6; k++) { const a = (k / 6) * Math.PI * 2 + t * 0.5; const px = e.x + Math.cos(a) * (e.r + 8); const py = e.y - 14 + Math.sin(a) * (e.r + 10); if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); g.globalAlpha = 1;
       }
@@ -561,12 +594,12 @@
     }
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
-    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48 };
+    const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14 };
     let bars = [];
     function drawBars(g, sx, sy) {
       bars = [];
       for (const e of sim.enemies) {
-        if (e.dead || e.boss || e.kind === 'zombie' || e.orphan) continue; // zombies are already dead; orphans are on their way to PID 1
+        if (e.dead || e.boss || e.kind === 'zombie' || e.orphan || e.disguised || (e.kind === 'serpentSeg' && !e.tail)) continue; // a barrel has no health bar; only the serpent's tail can be hurt // zombies are already dead; orphans are on their way to PID 1
         const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
         if (!visible) continue;
         const w = e.kind === 'loopWisp' ? 18 : 14; const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));

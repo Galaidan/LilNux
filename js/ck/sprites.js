@@ -751,12 +751,121 @@
     return 'w';
   });
 
+  // ---- Chapter 5: the Bash Bazaar --------------------------------------------------------------------
+  // Glob (16x16): a gold star-blob with a * on its belly; it wobbles. The small copy (10x10) after it splits.
+  const glob = (f) => grid(16, 16, (x, y) => {
+    const dx = x - 7.5; const dy = y - 8; const a = Math.atan2(dy, dx); const rr = 5.2 + Math.cos(a * 5 + f * 0.6) * 1.8;
+    const d = Math.hypot(dx, dy); if (d > rr + 0.6) return null; if (d > rr - 0.6) return 'k';
+    if ((x === 7 || x === 8) && y >= 6 && y <= 10) return 'k'; if (y === 8 && x >= 5 && x <= 10) return 'k'; // *
+    if (y === 5 && (x === 5 || x === 10)) return 'k';
+    return y < 7 ? 'y' : 'G';
+  });
+  const globlet = (f) => grid(10, 10, (x, y) => {
+    const dx = x - 4.5; const dy = y - 5; const a = Math.atan2(dy, dx); const rr = 3.3 + Math.cos(a * 5 + f * 0.6) * 1.1;
+    const d = Math.hypot(dx, dy); if (d > rr + 0.6) return null; if (d > rr - 0.6) return 'k';
+    if (y === 4 && (x === 3 || x === 6)) return 'k';
+    return y < 5 ? 'y' : 'G';
+  });
+  // Alias Mimic (16x16): the barrel it pretends to be; revealed, the lid gapes open on teeth and an eye.
+  const mimic = (f, open) => grid(16, 16, (x, y) => {
+    if (x < 2 || x > 13) return null;
+    if (open && y <= 4) return y <= 1 - f ? null : (x === 2 || x === 13 || y === 4 - f) ? 'k' : 'A'; // the lid, lifted
+    if (y < 3) return null;
+    if (x === 2 || x === 13 || y === 3 || y === 15) return 'k';
+    if (y === 6 || y === 12) return 'G';
+    if (open && y >= 4 && y <= 6) return x % 2 ? 'w' : 'k'; // teeth
+    if (open && y === 9 && (x === 6 || x === 9)) return 'r';
+    return x < 5 ? 'O' : 'A';
+  });
+  // Unclosed Quote (16x16): a big violet opening quote mark with one eye, waiting for its partner.
+  const quoteSpr = (f) => grid(16, 16, (x, y) => {
+    for (const cx of [4.5, 10.5]) {
+      if (inEll(x, y, cx, 5, 3, 3)) return inEll(x, y, cx, 5, 2, 2) ? (x === Math.round(cx) && y === 4 ? (f ? 'W' : 'y') : 'v') : 'k';
+      const tx = Math.round(cx) + 1; if (y >= 7 && y <= 12 && (x === tx || x === tx + 1) && x - tx <= (12 - y) / 3) return x === tx + 1 ? 'k' : 'V';
+    }
+    return null;
+  });
+  // Pipe Writer (20x20): a squat brass boiler with a spout, steam puffing; Pipe Reader (14x14): a funnel mouth on legs.
+  const writer = (f) => grid(20, 20, (x, y) => {
+    if (y <= 3) return (x === 14 + f && y <= 2) || (x === 15 - f && y === 1) ? 'w' : null; // steam
+    if (x >= 13 && x <= 17 && y >= 4 && y <= 7) return x === 13 || x === 17 || y === 4 ? 'k' : 'y'; // spout
+    if (y >= 18) return (x === 5 || x === 13) ? 'k' : null;
+    if (!inEll(x, y, 9, 12, 8, 6)) return null; if (!inEll(x, y, 9, 12, 7, 5)) return 'k';
+    if (y === 10 && (x === 6 || x === 11)) return 'k';
+    if (y === 14) return 'a';
+    return y < 11 ? 'y' : 'G';
+  });
+  const reader = (f) => grid(14, 14, (x, y) => {
+    if (y <= 6) { const w = 6 - y * 0.7; if (Math.abs(x - 6.5) > w + 0.5) return null; return Math.abs(x - 6.5) > w - 0.5 || y === 0 ? 'k' : y < 2 ? 'C' : 'c'; } // the funnel
+    if (y >= 11) return (x === 4 + f || x === 9 - f) ? 'k' : null;
+    if (x < 4 || x > 9) return null; if (x === 4 || x === 9 || y === 10) return 'k';
+    if (y === 8 && (x === 5 || x === 8)) return 'k';
+    return 'c';
+  });
+  // Pipe Serpent head (32x28): a brass snake head with gold eyes and a forked red tongue; segments (16x14) are pipe
+  // joints, the tail joint glows cyan (the only one that can be hurt).
+  const serpent = (f) => grid(32, 28, (x, y) => {
+    if (y >= 22 && x >= 14 && x <= 17) return f && y > 24 ? null : (x === 14 || x === 17) && y > 24 ? 'r' : y <= 24 ? 'r' : null; // tongue
+    if (!inEll(x, y, 15.5, 12, 14, 10)) return null; if (!inEll(x, y, 15.5, 12, 13, 9)) return 'k';
+    for (const ex of [9, 22]) if (inEll(x, y, ex, 9, 2.5, 2.5)) return inEll(x, y, ex, 9, 1, 1.4) ? 'k' : 'y';
+    if (y === 17 && x >= 8 && x <= 23) return 'k';
+    if ((x + y) % 6 === 0 && y < 14) return 'G';
+    return y < 8 ? 'a' : y < 15 ? 'O' : 'A';
+  });
+  const seg = (f, tail) => grid(16, 14, (x, y) => {
+    if (!inEll(x, y, 7.5, 7, 7, 6)) return null; if (!inEll(x, y, 7.5, 7, 6, 5)) return 'k';
+    if (x === 3 || x === 12) return tail ? 'c' : 'G'; // the pipe joint's flanges
+    if (tail && y === 7 && (x === 6 || x === 9)) return f ? 'W' : 'C';
+    return tail ? (y < 6 ? 'c' : 'C') : (y < 6 ? 'a' : 'O');
+  });
+  // Shelly (24x28): a conch shell with a $ prompt glowing in its spiral, and a market-keeper's scarf.
+  const shellySpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x === 9 || x === 14) ? 'k' : null;
+    if (!inEll(x, y, 11.5, 13, 10, 11)) return null; if (!inEll(x, y, 11.5, 13, 9, 10)) return 'k';
+    const a = Math.atan2(y - 11, x - 12.5); const r = Math.hypot(x - 12.5, y - 11); if (Math.abs(r - (2 + ((a + Math.PI) / (2 * Math.PI)) * 5)) < 0.7) return 'G'; // the spiral
+    if (y >= 18 && y <= 19) return 'r'; // scarf
+    if (y === 22 && (x === 9 || x === 14)) return 'k';
+    if (x >= 11 && x <= 13 && y >= 9 && y <= 13) return x === 12 || y === 9 || y === 11 || y === 13 ? 'c' : null; // $
+    return y < 12 ? 'w' : 'y';
+  });
+  // Tee (24x28): a pipefitter shaped like a T-joint of brass pipe, goggles and a wrench.
+  const teeSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return (x === 9 || x === 14) ? 'k' : null;
+    if (y >= 3 && y <= 10 && x >= 1 && x <= 22) { if (y === 3 || y === 10 || x === 1 || x === 22) return 'k'; if (y === 6 && (x === 8 || x === 15)) return 'c'; if (y >= 5 && y <= 7 && (x === 7 || x === 9 || x === 14 || x === 16)) return 'k'; return y < 5 ? 'y' : 'G'; }
+    if (x >= 7 && x <= 16 && y > 10 && y <= 24) { if (x === 7 || x === 16 || y === 24) return 'k'; if (y === 16) return 'a'; return x < 10 ? 'y' : 'G'; }
+    if (x >= 18 && x <= 21 && y >= 12 && y <= 20) return x === 19 ? 'L' : (y === 12 || y === 13) ? 'L' : null; // wrench
+    return null;
+  });
+  // Path (24x28): a signpost with three arrows (folders) and a little face on the post.
+  const pathSpr = grid(24, 28, (x, y) => {
+    if (y >= 25) return x >= 8 && x <= 15 ? 'k' : null;
+    if (x >= 10 && x <= 13 && y >= 3) { if (x === 10 || x === 13) return 'k'; if (y === 18 && (x === 11 || x === 12)) return 'k'; return 'A'; }
+    for (const [ay, dir] of [[4, 1], [9, -1], [14, 1]]) if (y >= ay && y <= ay + 3) { const tip = dir > 0 ? 22 : 1; const base = dir > 0 ? 4 : 19; const lo = Math.min(base, tip); const hi = Math.max(base, tip); if (x >= lo && x <= hi) { const fromTip = Math.abs(x - tip); if (fromTip < 2 && (y === ay || y === ay + 3)) return null; return y === ay || y === ay + 3 ? 'k' : 'l'; } }
+    return null;
+  });
+  // Hist (24x28): a scroll of numbered lines, curled at top and bottom, with sleepy eyes.
+  const histSpr = grid(24, 28, (x, y) => {
+    if (x < 3 || x > 20) return null;
+    if (y <= 3 || (y >= 22 && y <= 25)) return x === 3 || x === 20 || y === 0 || y === 25 ? 'k' : 'O';
+    if (y > 25) return null;
+    if (x === 4 || x === 19) return 'k';
+    if (y === 7 && x >= 8 && x <= 10) return 'k'; if (y === 7 && x >= 13 && x <= 15) return 'k';
+    if (y === 11 && x >= 10 && x <= 13) return 'k';
+    if (y >= 14 && y <= 20 && y % 2 === 0) return x <= 6 ? 'a' : x <= 16 ? 'd' : null;
+    return 'w';
+  });
+
   const SET = {
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
     crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
     golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
     link_0: { rows: link(0) }, link_1: { rows: link(1) }, tmpmite_0: { rows: tmpMite(0) }, tmpmite_1: { rows: tmpMite(1) }, hog_0: { rows: hog(0) }, hog_1: { rows: hog(1) },
     gremlin_0: { rows: gremlin(0) }, gremlin_1: { rows: gremlin(1) }, king_0: { rows: king(0) }, king_1: { rows: king(1) },
+    glob_0: { rows: glob(0) }, glob_1: { rows: glob(1) }, globlet_0: { rows: globlet(0) }, globlet_1: { rows: globlet(1) },
+    mimicbarrel_0: { rows: mimic(0, false) }, mimicbarrel_1: { rows: mimic(0, false) }, mimic_0: { rows: mimic(0, true) }, mimic_1: { rows: mimic(1, true) },
+    quote_0: { rows: quoteSpr(0) }, quote_1: { rows: quoteSpr(1) }, writer_0: { rows: writer(0) }, writer_1: { rows: writer(1) }, reader_0: { rows: reader(0) }, reader_1: { rows: reader(1) },
+    serpent_0: { rows: serpent(0) }, serpent_1: { rows: serpent(1) }, seg_0: { rows: seg(0, false) }, seg_1: { rows: seg(1, false) }, segtail_0: { rows: seg(0, true) }, segtail_1: { rows: seg(1, true) },
+    shelly: { rows: shellySpr }, tee: { rows: teeSpr }, path: { rows: pathSpr }, hist: { rows: histSpr },
     files: { rows: filesSpr }, prune: { rows: pruneSpr }, octal: { rows: octalSpr }, inode: { rows: inodeSpr }, lost: { rows: lostSpr },
     hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
     forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },
