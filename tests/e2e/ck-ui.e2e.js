@@ -232,9 +232,15 @@ const tests = {
     const up = await st();
     assert.match(up.shadow, /inset/, 'a lit top edge and a shaded bottom edge'); assert.match(up.bg, /gradient/);
     const bx = await pg.$eval('[data-ck=pip]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
-    await pg.mouse.move(bx[0], bx[1]); await pg.mouse.down(); await wait(120);
+    // Wait for the button's own transitions to finish, not a fixed sleep: on a fresh headless page the
+    // animation clock can sit at 0 for over 100 ms after :active applies, so a timed read saw full size.
+    // A transition cut short by the next state rejects with AbortError and is replaced, so loop until none run.
+    const settle = () => pg.$eval('[data-ck=pip]', async (e) => {
+      for (let n = 0; n < 20 && e.getAnimations().length; n++) await Promise.allSettled(e.getAnimations().map((a) => a.finished));
+    });
+    await pg.mouse.move(bx[0], bx[1]); await settle(); await pg.mouse.down(); await settle();
     const down = await st(); assert.ok(down.a < 0.97, 'sinks in: ' + down.a); assert.notEqual(down.shadow, up.shadow, 'pressed look');
-    await pg.mouse.up(); await wait(400);
+    await pg.mouse.up(); await settle();
     assert.ok(Math.abs((await st()).a - 1) < 0.01, 'springs back');
   },
   async 'with reduced motion, buttons change shade but do not move'(b) {

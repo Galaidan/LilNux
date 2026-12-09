@@ -25,6 +25,9 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: flaky button test fixed** (test-only, no `VERSION` bump). ck-ui's "buttons look embossed and pop when
+  clicked" failed about 1 run in 5: `:active` applied, but the press transition hadn't ticked 120 ms later. It now waits
+  for the button's transitions to finish (30/30 passes; still fails if the press transform is removed).
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
 - **2026-12-09: command tiles and code drops** (branch `claude/project-thread-qnjix2`, cache **`lilnux-v28`**, PR, not merged yet).
   Phone players tap command tiles instead of typing (default on touch; ⌨ switches, saved as `typeMode`). 18 code locks in
@@ -173,6 +176,10 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 ## Hard rules
 
 - **Never cause or pretend real harm** to the computer, files or browser outside the game window.
+- **Every command is a simulation.** Typed text is never executed (no `eval`, `Function`, string timers), never sent
+  anywhere (no fetch/XHR/sockets/beacons; `sw.js` only caches same-origin GETs), never opens or navigates windows,
+  and is always escaped before display. No clipboard, file-picker, download or device APIs.
+  `tests/ck/sandbox.test.js` scans every shipped script and fuzzes every shell command with an HTML payload.
 - Real-Linux facts must be accurate (the family learns from them).
 - No manipulative hooks: no streaks/daily-login pressure/purchases/ads; rest corruption is story, never loss;
   break reminders are gentle and never pile up.
@@ -264,7 +271,10 @@ Gotchas when writing e2e tests:
 - The hub stays rendered under the Adventure, so wait for `#ck-root` to disappear, not for `.hub`.
 - Input is dropped during the 0.25 s room slide: use `waitRoom()` (it waits for the slide to finish).
 - Never `assert.equal` a Playwright handle (it prints a huge object and can hang); compare booleans.
-- A locked problem room asks for its command after `clearFoes()`: call `settle()` (it types `lock.cmd`) before waiting for `isCleared`.
+- A locked problem room asks for its command after `clearFoes()`: use `winRoom()` (it settles, which types `lock.cmd`, until the room is cleared).
+- Don't read a CSS transition's end state after a fixed sleep: on a fresh headless page the animation clock can
+  sit at 0 for 100+ ms. Wait on the element's own transitions (`getAnimations()` + `finished`, with `allSettled`,
+  since a cut-short transition rejects with AbortError). See `settle()` in ck-ui's embossed-button test.
 
 ## Plugins (reviewed 2026-11-26)
 
