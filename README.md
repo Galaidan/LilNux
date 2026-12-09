@@ -60,6 +60,7 @@ node tests/e2e/ck-chapter.e2e.js && node tests/e2e/lilnux-regression.e2e.js
 ```
 
 The browser tests use Playwright with Chromium.
+Tests that check an animated look wait for the animation to finish rather than sleeping a fixed time, so they don't flake on a busy machine.
 
 ## What’s inside
 

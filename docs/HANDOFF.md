@@ -25,8 +25,16 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-09: flaky button test fixed** (test-only, no `VERSION` bump). ck-ui's "buttons look embossed and pop when
+  clicked" failed about 1 run in 5: `:active` applied, but the press transition hadn't ticked 120 ms later. It now waits
+  for the button's transitions to finish (30/30 passes; still fails if the press transform is removed).
 - GitHub `Galaidan/LilNux`. **`main` = the live site** (GitHub Pages): https://galaidan.github.io/LilNux/
-- **2026-12-09: Chapter 5, Bash Bazaar** (branch `claude/project-thread-rvg1jz`, cache **`lilnux-v27`**, delivered as a PR,
+- **2026-12-09: command tiles and code drops** (branch `claude/project-thread-qnjix2`, cache **`lilnux-v28`**, PR #5, merged).
+  Phone players tap command tiles instead of typing (default on touch; ⌨ switches, saved as `typeMode`). 18 code locks in
+  problem rooms (Ch1 f7/g8, all of Ch2–4): creatures beaten the matching way drop the command's key tiles; the door opens
+  once the command is built. New creature: Stray Pointer. API for Ch5/Ch6: `CK.Tiles`, `ui.tiles(spec)`, `CK.Drops`.
+  Notes: `docs/superpowers/plans/2026-12-09-command-tiles-and-drops-README.md`.
+- **2026-12-09: Chapter 5, Bash Bazaar** (branch `claude/project-thread-rvg1jz`, cache **`lilnux-v29`** after merging main with command tiles, PR #4,
   not merged yet). 22 bazaar rooms past the Forest exit, pipelines built stall by stall (`grep` from Shelly, `|` and `>` from
   Tee), clue 6 (signal traced to pid 0 on host colonel), the Pipe Serpent (Network Card), and the `echo $$` cliffhanger into
   Chapter 6, The NullNux Paradox (the final chapter, designed in its own thread). Notes and rulings:
@@ -173,6 +181,10 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 ## Hard rules
 
 - **Never cause or pretend real harm** to the computer, files or browser outside the game window.
+- **Every command is a simulation.** Typed text is never executed (no `eval`, `Function`, string timers), never sent
+  anywhere (no fetch/XHR/sockets/beacons; `sw.js` only caches same-origin GETs), never opens or navigates windows,
+  and is always escaped before display. No clipboard, file-picker, download or device APIs.
+  `tests/ck/sandbox.test.js` scans every shipped script and fuzzes every shell command with an HTML payload.
 - Real-Linux facts must be accurate (the family learns from them).
 - No manipulative hooks: no streaks/daily-login pressure/purchases/ads; rest corruption is story, never loss;
   break reminders are gentle and never pile up.
@@ -205,6 +217,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/input.js` | keyboard, mouse, touch stick and buttons (tool slots, use, lock toggle, hold J to charge) |
 | `js/ck/pixengine.js` | low-res buffer (~480×270), integer scale, fixed 60 Hz step |
 | `js/ck/roomscene.js`, `puzzlescene.js` | drawing: rooms, effects, health bars, reticle, darkness, slides; the pixel puzzle |
+| `js/ck/tiles.js`, `drops.js` | command tiles (pure: split, decoys, trays, hints) and code drops/locks (lock table, matching way per creature, carriers, the Stray Pointer) |
 | `js/ck/ui.js` | HUD, action bar, boss bar, use prompt, rotate screen, Pip panel (Quests/Items/Map/Tasks; remembers tab, scroll and map view per player; the map is a CSS 3D schematic), dialogue, learning terminal, log |
 | `js/ck/main.js` | room-based chapter flow, pause menu, sounds, rest/wake, bridge to `game.js` (`CK.open` / `CK.close`) |
 | `js/ck/<chapter>-world.js`, `-rooms.js`, `-art.js`, `-foes.js` | one set per chapter after Chapter 1: `kernel-` (Ch2, plus `kernel-proc.js`), `station-` (Ch3, plus `station-units.js`), `fs-` (Ch4, plus `fs-files.js`: the cp/mv/rm/chmod puzzle rules), `bash-` (Ch5, plus `bash-pipes.js`: the simulated pipeline commands). Each adds its region, skills, creatures and characters to `CK.World`, its room shapes to `RoomGen`, its look to `RoomArt` by `region.theme`, its foes to `CK.Foes` |
@@ -263,6 +276,10 @@ Gotchas when writing e2e tests:
 - The hub stays rendered under the Adventure, so wait for `#ck-root` to disappear, not for `.hub`.
 - Input is dropped during the 0.25 s room slide: use `waitRoom()` (it waits for the slide to finish).
 - Never `assert.equal` a Playwright handle (it prints a huge object and can hang); compare booleans.
+- A locked problem room asks for its command after `clearFoes()`: use `winRoom()` (it settles, which types `lock.cmd`, until the room is cleared).
+- Don't read a CSS transition's end state after a fixed sleep: on a fresh headless page the animation clock can
+  sit at 0 for 100+ ms. Wait on the element's own transitions (`getAnimations()` + `finished`, with `allSettled`,
+  since a cut-short transition rejects with AbortError). See `settle()` in ck-ui's embossed-button test.
 
 ## Plugins (reviewed 2026-11-26)
 
