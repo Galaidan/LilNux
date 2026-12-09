@@ -171,3 +171,38 @@ test('clue5 and the silhouette flag survive a save round-trip; old saves load wi
   const old = JSON.parse(JSON.stringify(inForest())); delete old.story.clue5; delete old.story.silhouette;
   const o2 = State.load(old); assert.equal(o2.story.clue5, false); assert.equal(o2.story.silhouette, false);
 });
+
+require('../../js/ck/bash-world.js');
+function inBazaar(o) {
+  const s = inForest({ clue4: true, clue5: true }); s.chapter = 4; s.region = 'bash'; s.node = 'b12'; s.checkpoint = { region: 'bash', node: 'b11' };
+  s.cleared.bash = ['b3', 'b5', 'b8', 'b11', 'b12']; Object.assign(s.story, o || {}); return s;
+}
+test('the first rest in the Bazaar is always a history line the Colonel never typed, even before clues 4 and 5', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = inBazaar(); const before = keep(s);
+    const ev = Story.rest(s, rng(seed));
+    assert.equal(ev.type, 'oddlog'); assert.equal(ev.line, Story.ODD_LOGS_CH5[0]); assert.equal(s.story.hist5, true); assert.equal(keep(s), before);
+  }
+  const s = inBazaar({ clue4: false, clue5: false }); assert.equal(Story.rest(s, rng(1)).type, 'oddlog', 'the history line comes first in the Bazaar');
+  assert.equal(Story.rest(s, rng(1)).type, 'silhouette', 'then the missed clue 5');
+});
+test('later Bazaar rests: the silhouette, the visor, a re-broken pipe job, or the next history line', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const s = inBazaar({ hist5: true }); s.story.oddLogs.push(Story.ODD_LOGS_CH5[0]); const before = keep(s);
+    const ev = Story.rest(s, rng(seed)); seen.add(ev.type);
+    assert.ok(['silhouette', 'visor', 'rebreak', 'oddlog'].includes(ev.type), ev.type);
+    if (ev.type === 'rebreak') assert.ok(['b5', 'b8'].includes(ev.node), ev.node);
+    if (ev.type === 'oddlog') assert.ok(Story.ODD_LOGS_CH5.slice(1).includes(ev.line));
+    assert.equal(keep(s), before);
+  }
+  assert.ok(seen.has('rebreak') && seen.has('oddlog'), [...seen].join());
+  assert.ok(Story.ODD_LOGS_CH5.length >= 3 && Story.ODD_LOGS_CH5.every((l) => /^ {0,4}\d+ {2}\S/.test(l)), 'history format: number, two spaces, command');
+});
+test('clue6 and hist5 survive a save round-trip; old saves load with them off', () => {
+  const s = inBazaar({ clue6: true }); Story.rest(s, rng(1));
+  const back = State.load(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.story.clue6, true); assert.equal(back.story.hist5, true);
+  const old = JSON.parse(JSON.stringify(inBazaar())); delete old.story.clue6; delete old.story.hist5;
+  const o2 = State.load(old); assert.equal(o2.story.clue6, false); assert.equal(o2.story.hist5, false);
+});
