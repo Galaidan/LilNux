@@ -130,10 +130,10 @@
     function settle(e, how) {
       const D = CK.Drops; if (!D || !e.carry || !e.carry.length) return;
       const toks = e.carry; e.carry = [];
-      if (how !== 'orphan' && D.matched(e, how, s.time)) { toks.forEach((token) => ev('drop', e.x, e.y, { token, kind: e.kind })); return; }
+      if (how !== 'orphan' && how !== 'expire' && D.matched(e, how, s.time, upgrades)) { toks.forEach((token) => ev('drop', e.x, e.y, { token, kind: e.kind })); return; }
       const h = D.heir(e, s.enemies);
-      if (h) { (h.carry = h.carry || []).push(...toks); ev('hop', h.x, h.y, { from: e.kind, to: h.kind, id: h.id, tokens: toks.slice() }); return; }
-      const st = foeCtx.spawn('strayPointer', e.x, e.y, null); st.carry = toks.slice(); ev('stray', st.x, st.y, { id: st.id, from: e.kind, tokens: toks.slice() });
+      if (h) { (h.carry = h.carry || []).push(...toks); ev('hop', h.x, h.y, { from: e.kind, to: h.kind, id: h.id, tokens: toks.slice(), why: how }); return; }
+      const st = foeCtx.spawn('strayPointer', e.x, e.y, null); st.carry = toks.slice(); ev('stray', st.x, st.y, { id: st.id, from: e.kind, tokens: toks.slice(), why: how });
     }
 
     // ---- player actions ---------------------------------------------------------------------
@@ -392,6 +392,7 @@
       updateParry(dt);
 
       for (const e of s.enemies) updateEnemy(e, dt);
+      for (const e of s.enemies) if (e.dead && e.carry && e.carry.length) settle(e, 'expire'); // gone without a hit (/tmp emptied, a fizzle): its tile moves on
       updateAllies(dt);
       updateOrbs(dt);
       for (const e of s.enemies) contact(e);

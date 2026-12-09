@@ -32,13 +32,24 @@ drops."
   tile codex.
 - The lock opens automatically on the win (no door prop to walk to): fewer new art pieces, no way to miss it.
 - A wrong-way kill never loses a tile: it hops, or a Stray Pointer runs off with it. Cost is time and risk, not progress.
-- Disk Hog wants a charged `kill -9`, which needs the CPU + upgrade. Without it the tile hops to a Tmp Mite (echo).
+- Disk Hog wants a charged `kill -9`, but only once the player owns that upgrade (it's optional, 50 bits); before that a
+  plain strike matches, and the toast says so.
 - Commands are real on Fedora 44: `chronyd` and `cups.socket` ship on Workstation.
 - Nothing runs: lines are pattern-matched against each lock's regex (hard rule).
 
+## Review (one fresh review, 2026-12-09) and what changed
+
+- HIGH, fixed: a carrier that died without a hit (a Tmp Mite emptied from /tmp after 20 s, a fizzled spark or link)
+  kept its tile. `step()` now settles every dead carrier (`'expire'`), so the tile hops or a Stray Pointer takes it.
+- MEDIUM, fixed: Disk Hog's key needed an optional upgrade (see Calls).
+- Fixed: wins/fights counted after the lock (a reload during the lock no longer double-counts); the lesson prompt
+  updates after `cd` again; a parent's tile never goes to its own child (orphaned the same moment); `plan` never gives a
+  tile to a zombie unless the key is a zombie's; the Fork Yard lock only accepts listings with a PPID column.
+- Test hook `clearFoes()` empties carries too, so it never spawns a Stray Pointer.
+
 ## Tests
 
-- Unit: `tiles.test.js`, `drops.test.js`, state/pixel/wiring additions. 379 pass.
+- Unit: `tiles.test.js`, `drops.test.js`, state/pixel/wiring additions. 384 pass.
 - e2e (`ck-adventure`): phone lock flow in f7 (drop → tiles → door), desktop typing + Pip hint, phone lesson + mode switch.
   The four chapter playthroughs now `settle()` after `clearFoes()` so the lock gets answered. Full suite passes.
 - `ck-collisions` "a door crossing doesn't jump the layers" fails in the cloud container on `main` too (6 px); not
