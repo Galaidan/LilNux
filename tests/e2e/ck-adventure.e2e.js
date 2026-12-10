@@ -783,7 +783,7 @@ const tests = {
     const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw));
     await settle(pg); await wait(1200);
     const v = () => pg.evaluate(() => Object.assign({}, CK._test.main.scene.fx.vitals));
-    let r = await v(); assert.equal(r.on, 10); assert.equal(r.tone, 'ok'); assert.ok(r.ring < 0.4, 'full: translucent ' + r.ring); assert.equal(r.heat, 0); assert.equal(r.glitch, 0);
+    let r = await v(); assert.equal(r.on, 10); assert.equal(r.tone, 'ok'); assert.ok(r.ring < 0.7, 'full: quieter ' + r.ring); assert.equal(r.heat, 0); assert.equal(r.glitch, 0);
     await pg.evaluate(() => { const P = CK._test.main.sim.player; P.stability = P.maxStability * 0.5; }); await wait(1200);
     r = await v(); assert.equal(r.tone, 'warn'); assert.equal(r.on, 5); assert.ok(r.ring > 0.8, 'hurt: solid ' + r.ring);
     await pg.evaluate(() => { const P = CK._test.main.sim.player; P.stability = P.maxStability * 0.15; P.heat = 80; }); await wait(100);
@@ -792,6 +792,11 @@ const tests = {
     await pg.evaluate(() => CK._test.main.sim.events.push({ type: 'vent', x: CK._test.main.sim.player.x, y: CK._test.main.sim.player.y, amount: 8 })); await wait(80);
     assert.ok((await v()).steam > 0, 'steam puffs');
     assert.equal(await pg.evaluate(() => CK._test.main.sim.player.stability), hb, 'the glitch is drawing only');
+    await pg.evaluate(() => { const P = CK._test.main.sim.player; P.stability = P.maxStability * 0.6; P.heat = 0; }); await wait(400);
+    await pg.keyboard.down('1'); await pg.waitForFunction(() => CK._test.main.scene.fx.vitals.cost > 0);
+    assert.equal((await v()).cost, 90, 'aiming echo previews its 90 heat on the ring');
+    await pg.keyboard.up('1'); await pg.waitForFunction(() => CK._test.main.scene.fx.vitals.gain);
+    assert.equal((await v()).cost, 0, 'the preview goes once it fires, and the heat it added flashes');
     await pg.click('[data-ck=menu]'); const t0 = await pg.evaluate(() => CK._test.main.sim.time); await wait(400);
     assert.equal(await pg.evaluate(() => CK._test.main.sim.time), t0, 'the open drawer pauses the room');
     await pg.click('.ck-drawer [data-ck=closemenu]'); await wait(300);

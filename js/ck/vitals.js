@@ -13,7 +13,7 @@
     const on = Math.max(0, Math.ceil(f * SECTIONS - 1e-9));
     const tone = f <= 0.25 ? 'low' : f <= 0.5 ? 'warn' : 'ok';
     const full = f >= 0.999;
-    return { f, on, tone, color: COLORS[tone], full, alpha: full ? 0.3 : 0.9 };
+    return { f, on, tone, color: COLORS[tone], full, alpha: full ? 0.6 : 1 };
   }
   // 0 at 25% or more, up to 1 at zero
   function glitch(cur, max) { const f = max > 0 ? clamp(cur / max, 0, 1) : 0; return f >= 0.25 ? 0 : (0.25 - f) / 0.25; }
@@ -34,5 +34,22 @@
     return { k, alpha: clamp(alpha, 0, 1), color: `rgb(${r},${g},${b})` };
   }
 
-  CK.Vitals = { SECTIONS, COLORS, stability, glitch, heat };
+  // the heat ring's 10 segments (10 heat each), filled clockwise from the top; the last one partly
+  function heatSegs(h) { const v = clamp(h, 0, 100) / 10; const out = []; for (let i = 0; i < SECTIONS; i++) out.push(clamp(v - i, 0, 1)); return out; }
+  // how much heat each ability adds (action.js TUNING, upgrades and the heat modifier)
+  function costs(T, o) {
+    o = o || {}; const up = o.upgrades || []; const mul = (o.mods && o.mods.heatMul) || 1;
+    return { dash: T.DASH_HEAT * mul, echo: T.ECHO_HEAT * (up.includes('echo-n') ? T.ECHO_N_HEAT : 1) * mul, ls: T.LS_HEAT * mul, ps: T.LS_HEAT * mul };
+  }
+  const overheats = (h, cost) => cost > 0 && h + cost >= 100 - 1e-9;
+  // emboss: light from the top left. (nx, ny) is the outward normal of the pixel's edge; 1 is flat.
+  const bevel = (nx, ny) => 1 + 0.8 * ((-nx - ny) / Math.SQRT2);
+  function shade(c, f) {
+    let r; let g; let b;
+    if (c[0] === '#') { const n = parseInt(c.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; } else [r, g, b] = c.match(/\d+/g).map(Number);
+    const q = (v) => Math.round(clamp(v * f, 0, 255));
+    return `rgb(${q(r)},${q(g)},${q(b)})`;
+  }
+
+  CK.Vitals = { SECTIONS, COLORS, stability, glitch, heat, heatSegs, costs, overheats, bevel, shade };
 })(typeof window !== 'undefined' ? window : globalThis);

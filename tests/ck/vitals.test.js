@@ -14,7 +14,7 @@ test('stability ring: 10 sections, cyan above half, yellow at 50%, red at 25%', 
 test('stability ring: translucent when full, solid otherwise', () => {
   const full = V.stability(100, 100); const hurt = V.stability(90, 100);
   assert.ok(full.full && !hurt.full);
-  assert.ok(full.alpha <= 0.35 && full.alpha > 0, 'faint but still there');
+  assert.ok(full.alpha >= 0.5 && full.alpha <= 0.7, 'quieter when full, but still readable on pale floors');
   assert.ok(hurt.alpha >= 0.85);
 });
 test('glitch: none at 25% or more, grows as stability falls below it', () => {
@@ -36,4 +36,28 @@ test('heat ring: overheated is full red; venting lowers the red', () => {
   assert.ok(V.heat(100, { t: 0, hot: true, reduced: true }).alpha >= 0.9);
   const base = V.heat(70, { t: 0, reduced: true }); const vent = V.heat(70, { t: 0, reduced: true, vent: 1 });
   assert.ok(vent.alpha < base.alpha && vent.k < base.k);
+});
+
+test('heat ring: 10 segments of 10 heat each, filled clockwise, the last one partly', () => {
+  assert.deepEqual(V.heatSegs(0), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(V.heatSegs(35).map((x) => +x.toFixed(2)), [1, 1, 1, 0.5, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(V.heatSegs(100), [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(V.heatSegs(140), V.heatSegs(100));
+});
+test('heat costs: what each ability adds, with upgrades and the heat modifier', () => {
+  const T = { DASH_HEAT: 15, ECHO_HEAT: 90, ECHO_N_HEAT: 0.8, LS_HEAT: 15 };
+  assert.deepEqual(V.costs(T, {}), { dash: 15, echo: 90, ls: 15, ps: 15 });
+  assert.equal(V.costs(T, { upgrades: ['echo-n'] }).echo, 72);
+  assert.equal(V.costs(T, { mods: { heatMul: 0.5 } }).dash, 7.5);
+});
+test('overheats: true when an ability would take heat to 100', () => {
+  assert.equal(V.overheats(5, 90), false); assert.equal(V.overheats(10, 90), true);
+  assert.equal(V.overheats(84, 15), false); assert.equal(V.overheats(85, 15), true);
+  assert.equal(V.overheats(99, 0), false, 'a free move never overheats');
+});
+test('emboss: lit from the top left, shaded bottom right', () => {
+  assert.ok(V.bevel(-0.7, -0.7) > 1 && V.bevel(0.7, 0.7) < 1 && Math.abs(V.bevel(0, 0) - 1) < 1e-9);
+  assert.equal(V.shade('#808080', 1), 'rgb(128,128,128)');
+  assert.equal(V.shade('#808080', 2), 'rgb(255,255,255)');
+  assert.equal(V.shade('rgb(100,50,0)', 0.5), 'rgb(50,25,0)');
 });
