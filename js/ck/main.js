@@ -118,7 +118,7 @@
 
       // ---- pause: rotate screen, unfocused window, any overlay, a running story beat -------------
       const portrait = root.matchMedia ? root.matchMedia('(orientation: portrait) and (pointer: coarse)') : null;
-      const paused = () => away || !!(portrait && portrait.matches) || lock > 0 || ui.busy() || ui.pipOpen() || !!puzzle;
+      const paused = () => away || !!(portrait && portrait.matches) || lock > 0 || ui.busy() || ui.pipOpen() || ui.menuOpen() || !!puzzle;
       const onBlur = () => { away = true; input.clear(); };
       const onFocus = () => { away = false; };
       root.addEventListener('blur', onBlur); root.addEventListener('focus', onFocus); host.addEventListener('pointerdown', onFocus);
