@@ -25,6 +25,9 @@ A Stop hook (`.claude/settings.json`) runs the unit tests when you finish and se
   Set at the start of the build (`docs/HANDOFF.md` "Hard rules"); `tests/ck/sandbox.test.js` guards it.
 - New shipped files go in `index.html`, in `tests/e2e/ck-harness.html` if tests need them, and in `FILES` in `sw.js`.
 - Bump `VERSION` in `sw.js` whenever a shipped file changes, and update the number in `tests/ck/wiring.test.js`.
+- Dialogue lives in the code; `docs/script/lilnux-script.md` is generated from it. After changing any player-facing text,
+  run `node tools/script/build.js` (the storyline test fails until the script matches). Edits to the script go back
+  with `node tools/script/apply.js` (see `docs/script/README.md`).
 - Saves use the `localStorage` key `lilnux.save.v1`. Never rename it: players would lose their progress.
 - Flow: branch off `main`, tests first (watch them fail), change, run every suite, commit, build a playtest zip.
 - Never push without the user's OK. "push it" means `git merge --no-ff` into `main`, push, then confirm the

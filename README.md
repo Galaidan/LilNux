@@ -70,7 +70,7 @@ don't pile into each other or cover a doorway, and on a 667x375 phone the room c
 The browser tests use Playwright with Chromium.
 Tests that check an animated look wait for the animation to finish rather than sleeping a fixed time, so they don't flake on a busy machine.
 
-### Look notes (v37)
+### Look notes (v38)
 
 Light comes from the top left everywhere: north and west plaza lips catch it, east lips sit in a shade band, shadows fall
 down and to the right and fade out in soft rings, cliff faces sink into shade and drop a long soft shadow on the void.
