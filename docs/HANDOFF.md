@@ -54,6 +54,12 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   Tee), clue 6 (signal traced to pid 0 on host colonel), the Pipe Serpent (Network Card), and the `echo $$` cliffhanger into
   Chapter 6, The NullNux Paradox (the final chapter, designed in its own thread). Notes and rulings:
   `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
+- **2026-12-09: HUD → rings and a ☰ drawer** (branch `ck-chapter5`, cache **`lilnux-v34`**; built on the user's machine over an unmerged local Chapter 5, ported onto main). The user: "most of the HUD is superfluous". The top
+  HUD is now only ☰ and ⏸; ☰ slides out region, bits, memories, Pip, Messages and Rest (and pauses the room). Stability is a
+  10-section ring around the Colonel (`js/ck/vitals.js` + `drawVitals` in roomscene): translucent when full, yellow at 50%,
+  red at 25%; below 25% his sprite glitches (drawing only). Heat is a red ring outside it that pulses harder as it builds;
+  `kill` cooling him emits `vent` and puffs steam. The old bars are screen-reader-only (`.ck-sr`). Design:
+  `docs/superpowers/specs/2026-12-09-hud-rings-design.md`. Tests open Pip via ☰ now (`openPip` helper in ck-ui).
 - **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, merged and pushed on the user's
   "push it"; live `sw.js` confirmed serving v26 the same day). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
   ending on the Chapter 5 (Bash Bazaar) hook. 22 forest rooms past the Station exit, `cp`/`mv` (Files), `rm` (Prune) and `chmod`
@@ -319,6 +325,8 @@ Gotchas when writing e2e tests:
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
 - Chapter 2 shipped (v23). Chapter 3 pushed (v24), waiting on the user's test; then
   **Chapter 4** (Filesystem Forest) per the 2026-12-08 design.
+- HUD rings playtest questions: is the heat ring readable on the pale Chapter 1 floors; is the glitch too strong; does
+  Pip (the orb) sitting on the ring's left edge bother anyone.
 - Chapter 3 playtest questions: does the lamp menu pausing the Golem fight feel soft; are the service-room chains clear
   without reading the toast text.
 - Heat rework (v23) not felt on a phone yet: is 90 per echo shot too harsh, is dash heat 15 noticeable.
