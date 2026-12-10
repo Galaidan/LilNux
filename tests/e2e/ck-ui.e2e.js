@@ -278,6 +278,29 @@ const tests = {
     await pg.evaluate(() => H.ui.toast('hello'));
     assert.equal(await pg.$eval('.ck-menubtn .ck-unread', (e) => e.hidden), false, 'unread messages show on ☰');
   },
+  async 'each ability chip shows the heat it adds, and turns red when it would overheat'(b) {
+    const pg = await page(b);
+    await learnAll(pg, ['echo', 'ls']);
+    const tick = (heat) => pg.evaluate((h) => H.ui.actionTick({ time: 0, cooldowns: {}, upgrades: [], player: { stability: 50, maxStability: 100, heat: h, overheatUntil: 0 } }), heat);
+    await pg.evaluate(() => H.ui.action(true)); await tick(5);
+    assert.deepEqual(await pg.$$eval('.ck-act .ck-tool .ck-cost', (e) => e.map((x) => x.textContent)), ['🔥15', '🔥90', '🔥15']);
+    assert.deepEqual(await pg.$$eval('.ck-act .ck-tool.over', (e) => e.map((x) => x.dataset.tool)), []);
+    await tick(20);
+    assert.deepEqual(await pg.$$eval('.ck-act .ck-tool.over', (e) => e.map((x) => x.dataset.tool)), ['echo'], 'echo at 20 heat would overheat');
+    assert.match(await pg.getAttribute('.ck-act [data-tool=echo]', 'aria-label'), /adds 90 heat/);
+    await tick(90);
+    assert.deepEqual(await pg.$$eval('.ck-act .ck-tool.over', (e) => e.map((x) => x.dataset.tool)), ['dash', 'echo', 'ls']);
+  },
+  async 'the open drawer sits above toasts on a small phone'(b) {
+    const pg = await page(b, { viewport: { width: 667, height: 375 } });
+    await pg.evaluate(() => { H.ui.hud(H.state, {}); H.ui.toast('Pip: Welcome back, Colonel. A long line that reaches under the drawer.'); });
+    await pg.click('[data-ck=menu]');
+    await pg.waitForFunction(() => document.querySelector('.ck-drawer').getAnimations().every((x) => x.playState === 'finished')); // wait for the slide, not a fixed time
+    // toasts ignore the pointer; let them take it for this check, so hit-testing shows which one paints on top
+    const top = await pg.evaluate(() => { document.querySelectorAll('.ck-toasts, .ck-toast').forEach((t) => { t.style.pointerEvents = 'auto'; });
+      const q = document.querySelector('.ck-toast').getBoundingClientRect(); const e = document.elementFromPoint(q.right - 4, q.top + q.height / 2); return !!(e && e.closest('.ck-drawer')); });
+    assert.ok(top, 'the drawer covers the toast where they overlap');
+  },
   async 'portrait is pixel art'(b) {
     const pg = await page(b);
     await pg.evaluate(() => { H.ui.say('bios', ['Hello.']); });

@@ -45,8 +45,8 @@ body.ck-open { overflow: hidden; }
 /* the ☰ drawer (everything the HUD used to show except ☰ and ⏸) */
 .ck-menubtn { position: relative; min-width: 44px; font-size: 18px; }
 .ck-menubtn .ck-unread, .ck-drawer .ck-unread { position: absolute; top: -6px; right: -6px; }
-.ck-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; margin: 0; background: rgba(2, 4, 14, .35); cursor: default; }
-.ck-drawer { position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: min(300px, 82vw); display: flex; flex-direction: column; gap: 12px;
+.ck-scrim { position: absolute; inset: 0; z-index: 7; border: 0; padding: 0; margin: 0; background: rgba(2, 4, 14, .35); cursor: default; }
+.ck-drawer { position: absolute; z-index: 8; top: 0; right: 0; bottom: 0; width: min(300px, 82vw); display: flex; flex-direction: column; gap: 12px;
   padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 14px; overflow-y: auto;
   background: rgba(8, 12, 32, .94); border-left: 1px solid var(--edge); box-shadow: -20px 0 50px rgba(0, 0, 0, .5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   animation: ck-slide-in .2s ease-out; }
@@ -208,7 +208,15 @@ body.ck-open { overflow: hidden; }
 .ck-tool::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: conic-gradient(rgba(6, 10, 28, .78) calc(var(--cd) * 360deg), transparent 0); }
 .ck-tool.busy { color: var(--c-dim); }
-.ck-tbtn-echo, .ck-tbtn-ls, .ck-tbtn-ps, .ck-tbtn-dash { --cd: 0; overflow: hidden; }
+/* the heat an ability adds: on its chip and touch button; red when using it now would overheat */
+.ck-tool .ck-cost { font: 800 10px var(--mono); color: #ffb35c; }
+.ck-tool.over { border-color: #ff3b4e; box-shadow: 0 0 10px rgba(255, 59, 78, .45); }
+.ck-tool.over .ck-cost { color: #ff6b78; }
+.ck-tbtn .ck-cost { position: absolute; left: 50%; bottom: -7px; translate: -50% 0; min-width: 20px; padding: 0 4px; border-radius: 7px; font: 800 9px/13px var(--mono); font-style: normal;
+  color: #ffd9a8; background: #3a1a10; border: 1px solid #ff9c28; pointer-events: none; }
+.ck-tbtn.over { border-color: #ff3b4e; }
+.ck-tbtn.over .ck-cost { color: #fff; background: #b3172a; border-color: #ff6b78; }
+.ck-tbtn-echo, .ck-tbtn-ls, .ck-tbtn-ps, .ck-tbtn-dash { --cd: 0; overflow: visible; } /* the ::after sweep is already round; visible lets the heat badge hang below */
 .ck-tbtn-echo::after, .ck-tbtn-ls::after, .ck-tbtn-ps::after, .ck-tbtn-dash::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: conic-gradient(rgba(6, 10, 28, .75) calc(var(--cd) * 360deg), transparent 0); }
 
