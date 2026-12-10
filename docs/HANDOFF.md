@@ -61,7 +61,7 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   Tee), clue 6 (signal traced to pid 0 on host colonel), the Pipe Serpent (Network Card), and the `echo $$` cliffhanger into
   Chapter 6, The NullNux Paradox (the final chapter, designed in its own thread). Notes and rulings:
   `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
-- **2026-12-10: rings v2** (branch `claude/project-thread-x9yjct`, cache **`lilnux-v35`**, not merged). The user, after playing v34: "the rings
+- **2026-12-10: rings v2** (branch `claude/project-thread-x9yjct`, cache **`lilnux-v36`**: PR #10 merged 2026-12-10 alongside PR #9 which also used v35, so the bump to v36 makes phones pick up both). The user, after playing v34: "the rings
   need work. more defined, 3d embossed, better segments, especially heat. there needs to be a way to tell quickly how much heat you
   have and how much it costs for abilities". Both rings are now embossed tubes (lit top left, white rim highlight, dark outline,
   recessed empty slots), drawn pixel by pixel into a cached sprite (`buildRings` in roomscene, rebuilt only when what it shows
