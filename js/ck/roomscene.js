@@ -70,6 +70,10 @@
     const PIP_DX = 36; const PIP_DY = 34; // Pip floats up and left, outside the rings
     const pip = { x: sim.player.x - PIP_DX, y: sim.player.y - PIP_DY };
     const cam = { x: 0, y: 0 };
+    // where the Colonel is drawn: a spring after the sim (CK.Motion), so dashes, stops and sword steps glide and settle
+    const body = CK.Motion.body(sim.player.x, sim.player.y);
+    // the player as drawn: the sim's player, but at the body's position (the sim itself is never moved)
+    function shown() { const P = sim.player; if (body.x === P.x && body.y === P.y) return P; const V = Object.create(P); V.x = body.x; V.y = body.y; return V; }
 
     function burst(x, y, color, n, speed, big) {
       const rng = Math.random;
@@ -97,11 +101,12 @@
         case 'guarded': hexes.push({ x: ev.x, y: ev.y - 16, r0: 22, r1: 28, life: 0.22, max: 0.22, color: COL.violet }); break;
         case 'swap': rings.push({ x: ev.x, y: ev.y - 16, r0: 30, r1: 44, life: 0.3, max: 0.3, color: COL.magenta }); break;
         case 'defunct': rings.push({ x: ev.x, y: ev.y - 8, r0: 6, r1: 12, life: 0.2, max: 0.2, color: '#9fb3d9' }); break;
-        case 'dash': hexes.push({ x: P.x, y: P.y - 12, r0: 9, r1: 22, life: 0.22, max: 0.22, color: COL.cyan }); break;
+        case 'dash': hexes.push({ x: body.x, y: body.y - 12, r0: 9, r1: 22, life: 0.22, max: 0.22, color: COL.cyan }); break;
         case 'shield-block': hexes.push({ x: ev.x, y: ev.y, r0: 3, r1: 12, life: 0.2, max: 0.2, color: COL.cyan }); burst(ev.x, ev.y, COL.cyan, 6, 60, true); break;
+        case 'lunge': CK.Motion.jump(body, ev.dx, ev.dy); break; // the sword step: glide it
         case 'swing': { // strikes 1 and 2 sweep opposite ways; 3, the finisher, is a wide magenta crescent with a kick
           const c = ev.combo || P.combo; const fin = c === 3; const life = fin ? 0.16 : 0.1;
-          arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life, max: life, combo: c, sweep: c === 1 ? 1 : c === 2 ? -1 : 0, big: fin, wide: fin });
+          arcs.push({ follow: true, x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life, max: life, combo: c, sweep: c === 1 ? 1 : c === 2 ? -1 : 0, big: fin, wide: fin });
           if (fin) { rings.push({ x: P.x + P.face.x * 18, y: P.y - 10 + P.face.y * 18, r0: 6, r1: 26, life: 0.2, max: 0.2, color: COL.magenta }); shake(); }
           break;
         }
@@ -115,7 +120,7 @@
         }
         case 'clear': rings.push({ x: P.x, y: P.y - 10, r0: 10, r1: 260, life: 0.8, max: 0.8, color: COL.mint }); break;
         case 'lock': rings.push({ x: ev.x, y: ev.y - 8, r0: 22, r1: 10, life: 0.2, max: 0.2, color: COL.magenta }); break;
-        case 'heavy': arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life: 0.16, max: 0.16, combo: 3, big: true }); hitstop = Math.max(hitstop, 0.07); shake(); break;
+        case 'heavy': arcs.push({ follow: true, x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life: 0.16, max: 0.16, combo: 3, big: true }); hitstop = Math.max(hitstop, 0.07); shake(); break;
         case 'charge': rings.push({ x: P.x, y: P.y - 12, r0: 16, r1: 6, life: 0.25, max: 0.25, color: COL.gold }); break;
         case 'break': burst(ev.x, ev.y, COL.magenta, 14, 80); burst(ev.x, ev.y, COL.white, 5, 50); shake(); break;
         case 'switch': rings.push({ x: ev.x, y: ev.y, r0: 4, r1: 20, life: 0.35, max: 0.35, color: COL.mint }); break;
@@ -152,6 +157,7 @@
       if (sliding) { if (input) input.read(); return; }
       const P = sim.player;
       const inp = input ? input.read() : { mx: 0, my: 0, mouse: null, kill: false, trap: false, dash: false, tool: null };
+      let stepped = false;
       let ax = 0; let ay = 0;
       if (inp.mouse) { ax = inp.mouse.x + cam.x - P.x; ay = inp.mouse.y + cam.y - (P.y - 10); const l = Math.hypot(ax, ay); if (l > 1) { ax /= l; ay /= l; } else { ax = 0; ay = 0; } }
       if (hitstop > 0) {
@@ -167,14 +173,15 @@
         if (inp.tool === 'cd' || (pending && pending.tool === 'cd')) { inp.tool = null; if (pending) pending.tool = null; if (o.onCd) o.onCd(near); }
         const calm = !sim.enemies.some((e) => !e.dead);
         if (o.onUse && (inp.use || (inp.kill && near && near.kind === 'npc' && calm))) { if (near) { inp.kill = false; o.onUse(near); } }
-        const press = pending || {}; pending = null;
+        const press = pending || {}; pending = null; stepped = true;
         sim.step(dt, { mx: inp.mx, my: inp.my, ax, ay, kill: inp.kill || !!press.kill, killHeld: !!inp.killHeld, trap: inp.trap || !!press.trap, trapHeld: !!inp.trapHeld, echoHeld: !!inp.echoHeld, dash: inp.dash || !!press.dash, lock: inp.lock || !!press.lock, cycle: inp.cycle || !!press.cycle, tool: inp.tool || press.tool || null });
         if (input && input.setLock) input.setLock(sim.locked, sim.enemies.some((e) => !e.dead));
       }
       for (const ev of sim.events.splice(0)) handle(ev);
       checkPlace(P);
       if (sim.player !== P) return; // a door (or a reboot) swapped the room this frame
-      if (P.dashT > 0) ghosts.push({ x: P.x, y: P.y, life: 0.15, flip: P.dashDir.x < 0 });
+      if (reduced()) CK.Motion.snap(body, P.x, P.y); else if (stepped) CK.Motion.follow(body, P.x, P.y, dt); // frozen in hit-stop
+      if (P.dashT > 0) ghosts.push({ x: body.x, y: body.y, life: 0.15, flip: P.dashDir.x < 0 });
       for (const g of ghosts) g.life -= dt;
       for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; p.life -= dt; }
       for (const p of steam) { if (!reduced()) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; } p.life -= dt; }
@@ -239,7 +246,7 @@
     const pulse = (ph, speed) => (reduced() ? 0.7 : 0.55 + 0.45 * Math.sin(t * speed + ph));
 
     function draw(g, _t, view) {
-      const P = sim.player;
+      const P = shown(); fx.body = { x: body.x, y: body.y };
       const c = CK.PixEngine.camera(room.w, room.h, view.w, view.h, P.x, P.y - 8);
       cam.x = c.x; cam.y = c.y; fx.cam = cam; fx.view = view; // tests map room pixels to the screen with these
       if (o.onFrame) o.onFrame(cam, view, P);
@@ -692,7 +699,7 @@
       if (tg.kind === 'foe') { const e = sim.enemies.find((q) => q.id === tg.id && !q.dead); if (!e) return false; sz = FOE_SIZE[e.kind] || 16; x = e.x; y = e.y + e.r + 2 - sz / 2; }
       else { const p = (room.props || []).find((q) => q.kind === tg.kind && q.tx === tg.tx && q.ty === tg.ty); if (!p) return false; sz = Math.max(p.w, p.h) * TILE; x = p.x; y = (p.ty + p.h) * TILE - sz / 2 - 4; }
       echoReticle = Object.assign({}, tg); fx.aim = true;
-      const P = sim.player; const hx = P.x + P.face.x * 6; const hy = P.y - 11 + P.face.y * 4; const r = Math.round(sz / 2) + 5;
+      const P = shown(); const hx = P.x + P.face.x * 6; const hy = P.y - 11 + P.face.y * 4; const r = Math.round(sz / 2) + 5;
       g.setLineDash([3, 3]); g.lineDashOffset = reduced() ? 0 : -t * 30;
       twice(g, () => { g.beginPath(); g.moveTo(hx, hy); g.lineTo(x - ((x - hx) / Math.max(1, Math.hypot(x - hx, y - hy))) * r, y - ((y - hy) / Math.max(1, Math.hypot(x - hx, y - hy))) * r); }, COL.amber, 1, 0.7);
       g.setLineDash([]);
@@ -774,7 +781,7 @@
       if (!reduced()) twice(g, line(Math.sin(t * 3) * 0.8), COL.white, 1, 0.9); // a sheen sweeping across
     }
     function drawAbilityFx(g) {
-      const P = sim.player; const spin = reduced() ? 0 : t;
+      const P = shown(); const spin = reduced() ? 0 : t;
       fx.shield = false; fx.ward = false; fx.barrier = !!P.guard; fx.echoWaves = 0; fx.scan = scans.length > 0; fx.charge = false;
       // dash: an energy shield bubble, with waves trailing behind while you move; it fades over the grace window
       if (P.dashT > 0 || P.shieldT > 0) {
@@ -835,6 +842,7 @@
 
     function drawEffects(g) {
       for (const a of arcs) { // a crescent, like the sweep of a curved blade: thick in the middle, thin at the ends
+        if (a.follow) { a.x = body.x; a.y = body.y - 10; } // the blade travels with the Colonel through his step
         const mx = a.max || 0.1; const al = Math.max(0, a.life / mx); const w = a.combo === 3 ? 3 : 2; const R = a.big ? 30 : 26;
         const sp = a.wide ? 1.25 : 1; const strokes = [[R, 0.9 * sp, w], [R - 2, 0.55 * sp, w], [R - 4, 0.25 * sp, w - 1]];
         // the blade sweeps across the arc over the swing's life (still under reduced motion: drawn at the middle)
@@ -869,7 +877,7 @@
     const scene = {
       update, draw, cam,
       get sim() { return sim; },
-      setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = steam.length = 0; ventT = 0; gain = null; lastHeat = s.player.heat; ringKey = ''; hitstop = 0; pending = null; pip.x = s.player.x - PIP_DX; pip.y = s.player.y - PIP_DY; },
+      setSim(s) { sim = s; CK.Motion.snap(body, s.player.x, s.player.y); parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = steam.length = 0; ventT = 0; gain = null; lastHeat = s.player.heat; ringKey = ''; hitstop = 0; pending = null; pip.x = s.player.x - PIP_DX; pip.y = s.player.y - PIP_DY; },
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
         sil = null; // clue 5 belongs to the room it was seen in
@@ -911,7 +919,7 @@
       },
       get particleCount() { return parts.length; },
       // debug: put the Colonel somewhere (the door latch resets, so the real crossing code runs)
-      place(x, y) { sim.player.x = x; sim.player.y = y; latch = null; },
+      place(x, y) { sim.player.x = x; sim.player.y = y; CK.Motion.snap(body, x, y); latch = null; },
       get transitioning() { return slideT > 0; },
       depthOffset() { const r = {}; for (const k of ['far', 'mid', 'near']) r[k] = { x: Math.round(dOff[k].x), y: Math.round(dOff[k].y) }; return r; },
       // debug/tests: what is drawn on each solid tile (walls, doors, the void and retracted bridges read as blocked).

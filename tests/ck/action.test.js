@@ -601,3 +601,25 @@ test('a kill that cools the Colonel says so (vent), with how much it took off', 
   const v = swing(50); assert.equal(v.length, 1, 'one vent'); assert.ok(v[0].amount > 0);
   assert.equal(swing(0).length, 0, 'no steam with no heat to lose');
 });
+
+test('dash curve: whole distance, speeds up after the launch, lands slow', () => {
+  const C = Action.dashCurve; assert.equal(C(0), 0); assert.ok(Math.abs(C(1) - 1) < 1e-12);
+  const d = []; let prev = 0;
+  for (let i = 1; i <= 9; i++) { const v = C(i / 9); d.push(v - prev); assert.ok(v - prev > 0, `monotonic at ${i}`); prev = v; }
+  assert.ok(Math.max(...d) > d[0] && d[0] > d[8] * 1.5, d.join());
+});
+
+test('the dash eases: the last frame of a dash moves far less than the middle', () => {
+  const s = mk(); freeze(s); const xs = [s.player.x];
+  for (let i = 0; i < 9; i++) { s.step(1 / 60, Object.assign({}, IDLE, { mx: 1, dash: i === 0 })); xs.push(s.player.x); }
+  const steps = xs.slice(1).map((x, i) => x - xs[i]);
+  assert.ok(Math.abs(xs[9] - xs[0] - T.DASH_DIST) < 0.01, `dist ${xs[9] - xs[0]}`);
+  assert.ok(steps[8] < steps[4] * 0.6, steps.map((v) => v.toFixed(1)).join());
+});
+
+test('a sword step says how far it moved the Colonel, so the scene can glide it', () => {
+  const s = mk(); s.enemies.length = 0; drain(s); const x0 = s.player.x;
+  press(s, { kill: true, ax: 1 });
+  const ev = s.events.find((e) => e.type === 'lunge');
+  assert.ok(ev, 'a whiff lunges'); assert.ok(Math.abs(ev.dx - (s.player.x - x0)) < 1e-9 && Math.abs(ev.dx - T.KILL_LUNGE) < 1e-9, `dx ${ev.dx}`);
+});
