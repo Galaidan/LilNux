@@ -42,6 +42,24 @@ body.ck-open { overflow: hidden; }
 .ck-stat b { color: var(--c-cyan); font-size: 14px; letter-spacing: 0; }
 .ck-orb { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--c-cyan) 45%, #1673d6); box-shadow: 0 0 12px var(--c-cyan); position: relative; }
 .ck-orb.big { width: 30px; height: 30px; }
+/* the ☰ drawer (everything the HUD used to show except ☰ and ⏸) */
+.ck-menubtn { position: relative; min-width: 44px; font-size: 18px; }
+.ck-menubtn .ck-unread, .ck-drawer .ck-unread { position: absolute; top: -6px; right: -6px; }
+.ck-scrim { position: absolute; inset: 0; z-index: 5; border: 0; padding: 0; margin: 0; background: rgba(2, 4, 14, .35); cursor: default; }
+.ck-drawer { position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: min(300px, 82vw); display: flex; flex-direction: column; gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 14px; overflow-y: auto;
+  background: rgba(8, 12, 32, .94); border-left: 1px solid var(--edge); box-shadow: -20px 0 50px rgba(0, 0, 0, .5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  animation: ck-slide-in .2s ease-out; }
+@keyframes ck-slide-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .ck-drawer { animation: none; } }
+.ck-drawer header { display: flex; align-items: center; justify-content: space-between; }
+.ck-drawer header b { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.ck-drawer-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.ck-drawer nav { display: grid; gap: 8px; }
+.ck-drawer nav .ck-btn { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; text-align: left; font-size: 20px; }
+.ck-drawer nav .ck-btn > span:not(.ck-orb) { display: grid; font-size: 14px; font-weight: 800; }
+.ck-drawer nav small { font-size: 11px; font-weight: 600; opacity: .7; }
+.ck-sr { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 @keyframes ck-blink { to { border-color: var(--c-coral); box-shadow: 0 0 16px var(--c-coral); } }
 
 /* Dialogue */
@@ -268,6 +286,12 @@ body.ck-open { overflow: hidden; }
   .ck-hud .ck-mode { display: none; }
   .ck-hud .ck-region, .ck-hud .ck-stat { height: 30px; padding: 0 9px; font-size: 11px; gap: 6px; }
   .ck-hud-left { gap: 4px; }
+  .ck-drawer { gap: 8px; }
+  .ck-drawer .ck-mode { display: none; }
+  .ck-drawer .ck-region, .ck-drawer .ck-stat { height: 28px; padding: 0 9px; font-size: 11px; gap: 6px; }
+  .ck-drawer nav { gap: 6px; }
+  .ck-drawer nav .ck-btn { min-height: 44px; padding: 4px 12px; }
+  .ck-drawer nav small { display: none; }
 }
 
 /* Buttons: a little embossed (lit top edge, shaded bottom edge, a drop shadow), they sink in when pressed

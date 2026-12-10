@@ -37,6 +37,12 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   ending on a `nullnux` rpm receipt and the Chapter 6 (Package Port) hook. Chapter 4's ending now walks into the Bazaar.
   Tile letters ran out: Chapter 5 uses digits and `@ ; : +`. Notes and every ruling:
   `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
+- **2026-12-09: HUD → rings and a ☰ drawer** (same branch, same v27). The user: "most of the HUD is superfluous". The top
+  HUD is now only ☰ and ⏸; ☰ slides out region, bits, memories, Pip, Messages and Rest (and pauses the room). Stability is a
+  10-section ring around the Colonel (`js/ck/vitals.js` + `drawVitals` in roomscene): translucent when full, yellow at 50%,
+  red at 25%; below 25% his sprite glitches (drawing only). Heat is a red ring outside it that pulses harder as it builds;
+  `kill` cooling him emits `vent` and puffs steam. The old bars are screen-reader-only (`.ck-sr`). Design:
+  `docs/superpowers/specs/2026-12-09-hud-rings-design.md`. Tests open Pip via ☰ now (`openPip` helper in ck-ui).
 - **2026-12-09: Chapter 4, Filesystem Forest** (branch `ck-chapter4`, cache **`lilnux-v26`**, merged and pushed on the user's
   "push it"; live `sw.js` confirmed serving v26 the same day). The user asked to "finish the game"; that was read as Chapter 4, the last chapter in the approved design,
   ending on the Chapter 5 (Bash Bazaar) hook. 22 forest rooms past the Station exit, `cp`/`mv` (Files), `rm` (Prune) and `chmod`
@@ -293,6 +299,8 @@ Gotchas when writing e2e tests:
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
 - Chapters 2–4 live (v26). Chapter 5 built on `ck-chapter5` (v27), waiting on "push it". Next: Chapter 6 (Package Port),
   no design yet (row 7 of the 2026-11-22 table: dnf), then Network Nexus and the NullNux finale.
+- HUD rings playtest questions: is the heat ring readable on the pale Chapter 1 floors; is the glitch too strong; does
+  Pip (the orb) sitting on the ring's left edge bother anyone.
 - Chapter 5 playtest questions: are the stall menus readable on a phone; does 60 heat per console sudo overheat too fast;
   is the Night Market (b16, dark) too dark, since its lanterns don't light it.
 - Chapter 3 playtest questions: does the lamp menu pausing the Golem fight feel soft; are the service-room chains clear
