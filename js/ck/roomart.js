@@ -108,7 +108,8 @@
       box(g, tx * TILE, ty * TILE, TILE, TILE, h < 0.25 ? ART.slabLo : h > 0.8 ? ART.slabAlt : ART.slab);
       // each plate sits a hair higher or lower than its neighbours: a little lighter or a little deeper
       const lift = hash(Math.floor(tx / 3) + 41, Math.floor((ty + 1) / 3) + 13);
-      g.globalAlpha = 0.09; box(g, tx * TILE, ty * TILE, TILE, TILE, lift < 0.5 ? '#ffffff' : '#00142e'); g.globalAlpha = 1;
+      // (lifted in the floor's own highlight colour, not white: white turns a dark chapter floor grey)
+      g.globalAlpha = lift < 0.5 ? 0.14 : 0.09; box(g, tx * TILE, ty * TILE, TILE, TILE, lift < 0.5 ? ART.slabHi : '#00142e'); g.globalAlpha = 1;
     }
     for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
       const c = tileAt(room, tx, ty); if (c === '~' || isWall(c)) continue;
@@ -307,7 +308,8 @@
     // ---- 7b. light and form: the plaza is lit from the top left, and its corners are worn round, cut or broken off ----
     onSurface(() => {
       const lg = g.createLinearGradient(0, 0, room.w, room.h);
-      lg.addColorStop(0, 'rgba(255,255,255,0.10)'); lg.addColorStop(0.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(2,6,22,0.26)');
+      const hi = ART.slabHi; const rgba = (a) => `rgba(${parseInt(hi.slice(1, 3), 16)},${parseInt(hi.slice(3, 5), 16)},${parseInt(hi.slice(5, 7), 16)},${a})`;
+      lg.addColorStop(0, rgba(0.16)); lg.addColorStop(0.45, rgba(0)); lg.addColorStop(1, 'rgba(2,6,22,0.28)'); // the floor's own highlight, so colour deepens instead of greying
       g.fillStyle = lg; g.fillRect(0, 0, room.w, room.h);
     });
     softenCorners();
