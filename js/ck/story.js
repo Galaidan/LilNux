@@ -13,7 +13,7 @@
   // Chapter 2: NullNux is in the kernel now, and the log lines are bolder.
   const ODD_LOGS_CH2 = [
     '[18025.300120] swapper/0: scheduler tick skipped for pid 1 (pip)',
-    '[21630.000666] swapper/0: process liltux state: T (stopped) owner: [hidden]',
+    '[21630.000666] swapper/0: process liltux state: S (sleeping) owner: [hidden]',
     '[25235.414141] swapper/0: kworker/nullnux: wake requested by uid 0',
   ];
   // Chapter 3: the journal in PID 1's own station. Something is starting units nobody asked for.
@@ -24,8 +24,8 @@
   ];
   // Chapter 4: `ls -l` in the Forest. Files that should be Lil Tux's, owned by the Colonel.
   const ODD_LOGS_CH4 = [
-    'lrwxrwxrwx 1 colonel colonel    9 Dec  9 03:14 /home/liltux -> /dev/null',
-    'drwx------ 2 colonel colonel 4096 Dec  9 03:14 /tmp/.liltux-cage',
+    '-rwxr-xr-x 1 colonel colonel  220 Dec  9 03:14 /dev/shm/.cage/wake.sh',
+    'drwx------ 2 colonel colonel 4096 Dec  9 03:14 /dev/shm/.cage',
     '-rwx------ 1 colonel colonel 1337 Dec  9 03:14 /usr/bin/.nullnux',
   ];
   // Chapter 5: `history` in the shell. Commands typed as the Colonel at 03:14, that he never typed.

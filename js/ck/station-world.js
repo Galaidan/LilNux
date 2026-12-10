@@ -66,10 +66,10 @@
 
   Object.assign(W.CHARACTERS, {
     conductor: {
-      id: 'conductor', name: 'Systemd', title: 'The conductor · runs every service on time', color: '#38f2ff',
+      id: 'conductor', name: 'Conductor', title: 'Runs systemd’s timetable · every service on time', color: '#38f2ff',
       lines: [
         'All aboard! Ah. Colonel. And… Pip. Welcome home, Pip.',
-        'I’m Systemd, the conductor. Every service on this machine is a train: I start them in the right order, watch them run, and restart the ones that crash.',
+        'I’m the Conductor. Pip is PID 1, systemd itself; I run his timetable. Every service on this machine is a train: I start them in the right order, watch them run, and restart the ones that crash.',
         'Each one is a unit with a lamp. Green is active, red is failed, grey hasn’t started. Units say what they need: `Requires=` means “start that first”.',
         'Something is failing whole chains of lamps. Restart the top of a chain and I start everything it needs. If one of those is broken, the restart fails, and the message tells you so.',
         'So: `systemctl status` to see what’s wrong, fix the cause, then `systemctl restart`. Try one now.',

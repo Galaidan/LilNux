@@ -406,7 +406,7 @@
       }
       // Chapter 3: a unit lamp answers to systemctl. Status explains, restart starts the chain from the bottom up.
       async function unitLamp(u) {
-        if (!state.learned.includes('systemctl')) { ui.toast('🚦 Lamps like this answer to <code>systemctl</code>. Systemd teaches it at the <b>Conductor’s Booth</b>.'); return; }
+        if (!state.learned.includes('systemctl')) { ui.toast('🚦 Lamps like this answer to <code>systemctl</code>. The <b>Conductor</b> teaches it at the <b>Conductor’s Booth</b>.'); return; }
         const pick = await ui.choice('🚦 ' + u.name, [{ label: 'status', html: `🔎 <code>systemctl status ${u.name}</code>`, value: 'status' },
           { label: 'restart', html: `🔁 <code>sudo systemctl restart ${u.name}</code>`, value: 'restart', primary: true }, { label: 'Cancel', value: null }],
           `${u.desc}. Lamp: ${u.state === 'active' ? '🟢 active' : u.state === 'failed' ? '🔴 failed' : '⚪ inactive'}.`);
@@ -601,7 +601,7 @@
         2: { badge: 'chapter2', banner: ['Chapter 2 Complete', 'The Kernel Core runs again'],
           lines: ['The Hydra’s gone, the scheduler’s juggling again, and every orphan in here has a parent. Me. PID 1.',
             'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
-            'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.'] },
+            { clue3: 'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.' }] },
         3: { badge: 'chapter3', banner: ['Chapter 3 Complete', 'The root filesystem is mounted'],
           lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
             'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
@@ -759,7 +759,8 @@
         await ui.learn('history', Object.assign({}, HISTORY, { term: () => ({ ok: true, html: '<pre class="ck-out">' + H6().historyLines(state).map((l) => esc(l)).join('\n') + '</pre>' }) }));
         m.learning = null; m.learnExample = null;
         await say('pip', ['`echo 0` into his switch. `kill -STOP` on PID 4242. `chmod 000` on the cage. Colonel, those aren’t fixes. That’s the cage. You built it.',
-          'And 1338: `history -d 1337`. That deleted the old line 1337, and bash renumbered everything after it, so there’s no gap. But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.',
+          'And 1338: `history -d 1337`. That deleted the old line 1337, and bash renumbered everything after it, so there’s no gap.',
+          state.story.hist5 ? 'But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.' : 'He wanted 1337 gone. And look at the line he kept: “nobody look in /dev/shm”. So that’s exactly where we look.',
           'That voice wasn’t Lil Tux. PID 0 only runs when the kernel rests. And you rested, and rested…']);
         await say('colonel', ['It was me.', 'All of it. Every time I slept, he typed.']);
         await say('pip', ['It was HIM. Not you. You weren’t you.', 'Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.']);
@@ -825,7 +826,7 @@
         if (!state.story.liltuxFreed) { state.story.liltuxFreed = true; state.story.glitched = state.story.glitched.filter((x) => x !== R.region('grub').home); save(); }
         await say('liltux', ['Colonel! You came! I knew you would.', 'It was dark in there. But I could hear you, every time you fixed something. Even the times you didn’t know it was you.',
           'Rest whenever you like now. I’ll keep watch. Properly, this time. 🐧']);
-        for (const [a, b] of [['Colonel Kernel', 'The NullNux Paradox'], ['Made for the family', 'Thanks for playing'], ['Every command in this game is real', 'Try them in Fedora’s Terminal']]) await ui.banner(a, b, 2600);
+        for (const [a, b] of [['Colonel Kernel', 'The NullNux Paradox'], ['Made for the family', 'Thanks for playing'], ['The commands are real Linux', 'Try ls, cd, ps and history in Fedora’s Terminal']]) await ui.banner(a, b, 2600);
         state.story.ended = true; state.chapter = Math.max(state.chapter || 0, 6); save();
         h.giveBadge(...BADGES.chapter6); h.giveBadge(...BADGES.end); sound('win');
         await ui.banner('The End', 'Lil Tux is home', 3200);
@@ -848,7 +849,7 @@
         busy(async () => {
           const c = W.CREATURES[reg().nodes[to].ref.creature];
           const pick = await ui.choice('☠ ' + c.name, [{ label: 'Fight!', html: '⚔️ Fight!', value: 'fight', primary: true }, { label: 'Not yet', html: '↩ Not yet — step back', value: 'back' }],
-            `Pip: “That’s the ${c.name}. ${c.weakText}”` + (c.cloaked && !state.equipped.includes('ls') ? ' ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.' : '')
+            `Pip: “That’s ${c.id === 'nullnux' ? '' : 'the '}${c.name}. ${c.weakText}”` + (c.cloaked && !state.equipped.includes('ls') ? ' ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.' : '')
             + (c.weak === 'ps' && !state.equipped.includes('ps') ? ' ⚠ You don’t have ps equipped. Its body can’t be hurt until ps tags it! Step back and equip ps in Pip → Items.' : ''));
           if (pick !== 'fight') {
             const IN = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[side];

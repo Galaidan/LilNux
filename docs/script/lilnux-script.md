@@ -18,7 +18,7 @@
 
 [L0005] **PIP:** Firmware Foundry. This is where a computer wakes up — before Linux, before anything. Cozy. Well, no. Dark.
 
-[L0006] **PIP:** Walk with WASD or your left thumb. Doors lead on; my map in Pip’s panel shows where we’ve been. Don’t worry, I’ll float right next to you. Someone has to.
+[L0006] **PIP:** Walk with WASD or your left thumb. Doors lead on; the map in my panel (☰) shows where we’ve been. Don’t worry, I’ll float right next to you. Someone has to.
 
 [L0007] **PIP:** Weird… I’m picking up a faint signal deep inside the system. Small. Penguin-shaped? Let’s boot this machine and find out.
 
@@ -774,7 +774,7 @@
 
 > *Sched, The scheduler · juggles every process, speaks the first time the Colonel walks in.*
 
-[L0204] **SCHED:** Hup! Hup! Don’t mind me, Colonel, I’m juggling. Two hundred and twelve processes, one CPU core each, and all of them want a turn RIGHT NOW.
+[L0204] **SCHED:** Hup! Hup! Don’t mind me, Colonel, I’m juggling. Two hundred and twelve processes, a handful of CPU cores, and all of them want a turn RIGHT NOW.
 
 [L0205] **SCHED:** I’m Sched, the scheduler. Every process gets a slice of CPU time, a few milliseconds, then I swap in the next one. Fast enough and it looks like they all run at once.
 
@@ -1180,7 +1180,7 @@
 
 [L0303] **LOG:** [18025.300120] swapper/0: scheduler tick skipped for pid 1 (pip)
 
-[L0304] **LOG:** [21630.000666] swapper/0: process liltux state: T (stopped) owner: [hidden]
+[L0304] **LOG:** [21630.000666] swapper/0: process liltux state: S (sleeping) owner: [hidden]
 
 [L0305] **LOG:** [25235.414141] swapper/0: kworker/nullnux: wake requested by uid 0
 
@@ -1196,7 +1196,7 @@
 
 [L0309] **PIP:** Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.
 
-[L0310] **PIP:** Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.
+[L0310] **PIP (only if clue 3 was seen):** Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.
 
 # Chapter 3 · systemd Station
 
@@ -1226,17 +1226,17 @@
 
 [L0316] **ROOM FACT:** The conductor starts each service in the right order.
 
-> *Systemd, The conductor · runs every service on time, speaks the first time the Colonel walks in.*
+> *Conductor, Runs systemd’s timetable · every service on time, speaks the first time the Colonel walks in.*
 
-[L0317] **SYSTEMD:** All aboard! Ah. Colonel. And… Pip. Welcome home, Pip.
+[L0317] **CONDUCTOR:** All aboard! Ah. Colonel. And… Pip. Welcome home, Pip.
 
-[L0318] **SYSTEMD:** I’m Systemd, the conductor. Every service on this machine is a train: I start them in the right order, watch them run, and restart the ones that crash.
+[L0318] **CONDUCTOR:** I’m the Conductor. Pip is PID 1, systemd itself; I run his timetable. Every service on this machine is a train: I start them in the right order, watch them run, and restart the ones that crash.
 
-[L0319] **SYSTEMD:** Each one is a unit with a lamp. Green is active, red is failed, grey hasn’t started. Units say what they need: `Requires=` means “start that first”.
+[L0319] **CONDUCTOR:** Each one is a unit with a lamp. Green is active, red is failed, grey hasn’t started. Units say what they need: `Requires=` means “start that first”.
 
-[L0320] **SYSTEMD:** Something is failing whole chains of lamps. Restart the top of a chain and I start everything it needs. If one of those is broken, the restart fails, and the message tells you so.
+[L0320] **CONDUCTOR:** Something is failing whole chains of lamps. Restart the top of a chain and I start everything it needs. If one of those is broken, the restart fails, and the message tells you so.
 
-[L0321] **SYSTEMD:** So: `systemctl status` to see what’s wrong, fix the cause, then `systemctl restart`. Try one now.
+[L0321] **CONDUCTOR:** So: `systemctl status` to see what’s wrong, fix the cause, then `systemctl restart`. Try one now.
 
 > *Lesson card: 🚦 Service Control (`systemctl`). The player types it (example: `systemctl status nginx.service`).*
 
@@ -1244,7 +1244,7 @@
 
 > *If the tool slots are full, a choice: swap a tool out for the new one, or keep the loadout. Talking again later:*
 
-[built in code] **SYSTEMD (again):** **Systemd:** Back again? Go on — the machine won’t fix itself.
+[built in code] **CONDUCTOR (again):** **Conductor:** Back again? Go on — the machine won’t fix itself.
 
 ### Timer Yard · s5
 
@@ -1384,7 +1384,7 @@
 
 > *Then the teacher of the right tool: “In real Linux:” and the boss’s fact.*
 
-[L0364] **SYSTEMD:** A target groups units. local-fs.target is reached once every local filesystem is mounted, and that needs the disk device and a clean fsck first.
+[L0364] **CONDUCTOR:** A target groups units. local-fs.target is reached once every local filesystem is mounted, and that needs the disk device and a clean fsck first.
 
 ### To the Root FS · s19
 
@@ -2156,9 +2156,9 @@
 
 [L0191] **PIP:** That’s not a boot message… Probably nothing. Probably.
 
-[L0561] **LOG:** lrwxrwxrwx 1 colonel colonel    9 Dec  9 03:14 /home/liltux -> /dev/null
+[L0561] **LOG:** -rwxr-xr-x 1 colonel colonel  220 Dec  9 03:14 /dev/shm/.cage/wake.sh
 
-[L0562] **LOG:** drwx------ 2 colonel colonel 4096 Dec  9 03:14 /tmp/.liltux-cage
+[L0562] **LOG:** drwx------ 2 colonel colonel 4096 Dec  9 03:14 /dev/shm/.cage
 
 [L0563] **LOG:** -rwx------ 1 colonel colonel 1337 Dec  9 03:14 /usr/bin/.nullnux
 
@@ -2884,7 +2884,7 @@
 
 [L0763] **LIL TUX (a voice in the dark):** There’s an alarm script that keeps going off. Make sure it can’t run.
 
-> *A one-button choice: 🐧 Make sure it can’t go off. The terminal “types for you”; the command shows only as static. What really runs: `sudo chmod -x /home/liltux/wake.sh`.*
+> *A one-button choice: 🐧 Make sure it can’t go off. The terminal “types for you”; the command shows only as static. What really runs: `sudo chmod -x /dev/shm/.cage/wake.sh`.*
 
 [L0764] **CHOICE:** Make sure it can’t go off
 
@@ -2948,7 +2948,7 @@
 
 > *`1345  sudo chmod 000 /dev/shm/.cage`*
 
-> *`1346  sudo chmod -x /home/liltux/wake.sh`*
+> *`1346  sudo chmod -x /dev/shm/.cage/wake.sh`*
 
 > *`1347  alias liltux='echo nobody home'`*
 
@@ -2956,375 +2956,379 @@
 
 [L0777] **PIP:** `echo 0` into his switch. `kill -STOP` on PID 4242. `chmod 000` on the cage. Colonel, those aren’t fixes. That’s the cage. You built it.
 
-[L0778] **PIP:** And 1338: `history -d 1337`. That deleted the old line 1337, and bash renumbered everything after it, so there’s no gap. But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.
+[L0778] **PIP:** And 1338: `history -d 1337`. That deleted the old line 1337, and bash renumbered everything after it, so there’s no gap.
 
-[L0779] **PIP:** That voice wasn’t Lil Tux. PID 0 only runs when the kernel rests. And you rested, and rested…
+[L0779] **PIP:** But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.
 
-[L0780] **COLONEL:** It was me.
+[L0780] **PIP:** He wanted 1337 gone. And look at the line he kept: “nobody look in /dev/shm”. So that’s exactly where we look.
 
-[L0781] **COLONEL:** All of it. Every time I slept, he typed.
+[L0781] **PIP:** That voice wasn’t Lil Tux. PID 0 only runs when the kernel rests. And you rested, and rested…
 
-[L0782] **PIP:** It was HIM. Not you. You weren’t you.
+[L0782] **COLONEL:** It was me.
 
-[L0783] **PIP:** Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.
+[L0783] **COLONEL:** All of it. Every time I slept, he typed.
 
-[L0784] **BANNER:** colonel@colonel:~$
+[L0784] **PIP:** It was HIM. Not you. You weren’t you.
 
-[L0785] **BANNER (subtitle):** The prompt is yours again
+[L0785] **PIP:** Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.
+
+[L0786] **BANNER:** colonel@colonel:~$
+
+[L0787] **BANNER (subtitle):** The prompt is yours again
 
 > *Talking to Pip again:*
 
-[L0786] **TOAST:** **Pip:** Still here. Still PID 1. Let’s go undo it, newest first.
+[L0788] **TOAST:** **Pip:** Still here. Still PID 1. Let’s go undo it, newest first.
 
 ### Reclaim: Alias Arcade · c11
 
 > *A problem room: creatures, then the door opens.*
 
-[L0787] **ROOM:** Reclaim: Alias Arcade
+[L0789] **ROOM:** Reclaim: Alias Arcade
 
-[L0788] **ROOM FACT:** The arcade, nicknames still hanging.
+[L0790] **ROOM FACT:** The arcade, nicknames still hanging.
 
 > *Creatures: Alias Mimic, Glob.*
 
 > *Code lock (Reclaim level 1: hints fade). Answer: `unalias liltux`.*
 
-[L0789] **LOCK:** Take the nickname off
+[L0791] **LOCK:** Take the nickname off
 
-[L0790] **LOCK:** NullNux made the name liltux print “nobody home”. Remove the alias.
+[L0792] **LOCK:** NullNux made the name liltux print “nobody home”. Remove the alias.
 
 > *The lock notes: “📜 history says NullNux ran: `alias liltux='echo nobody home'`”.*
 
-[L0791] **TILE unalias:** unalias removes an alias, so the name runs the real command again. type liltux shows which.
+[L0793] **TILE unalias:** unalias removes an alias, so the name runs the real command again. type liltux shows which.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0791] **PIP:** unalias removes an alias, so the name runs the real command again. type liltux shows which.
+[L0793] **PIP:** unalias removes an alias, so the name runs the real command again. type liltux shows which.
 
 ### Reclaim: /home Clearing · c12
 
 > *A problem room: creatures, then the door opens.*
 
-[L0793] **ROOM:** Reclaim: /home Clearing
+[L0795] **ROOM:** Reclaim: /home Clearing
 
-[L0794] **ROOM FACT:** The stumps, one of them hollow.
+[L0796] **ROOM FACT:** The stumps, one of them hollow.
 
 > *Creatures: Broken Link, Tmp Mite.*
 
-> *Code lock (Reclaim level 1: hints fade). Answer: `sudo chmod +x /home/liltux/wake.sh`.*
+> *Code lock (Reclaim level 1: hints fade). Answer: `sudo chmod +x /dev/shm/.cage/wake.sh`.*
 
-[L0795] **LOCK:** Make it runnable
+[L0797] **LOCK:** Make it runnable
 
-[L0796] **LOCK:** Lil Tux’s wake-up script lost its x bit, so it can’t run. Give it back.
+[L0798] **LOCK:** Lil Tux’s wake-up script lost its x bit, so it can’t run. Give it back.
 
-> *The lock notes: “📜 history says NullNux ran: `sudo chmod -x /home/liltux/wake.sh`”.*
+> *The lock notes: “📜 history says NullNux ran: `sudo chmod -x /dev/shm/.cage/wake.sh`”.*
 
-[L0797] **TILE +x:** +x adds execute permission: without it, ./wake.sh says Permission denied.
+[L0799] **TILE +x:** +x adds execute permission: without it, ./wake.sh says Permission denied.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0797] **PIP:** +x adds execute permission: without it, ./wake.sh says Permission denied.
+[L0799] **PIP:** +x adds execute permission: without it, ./wake.sh says Permission denied.
 
 ### Reclaim: Owl’s Gate · c13
 
 > *A problem room: creatures, then the door opens.*
 
-[L0798] **ROOM:** Reclaim: Owl’s Gate
+[L0800] **ROOM:** Reclaim: Owl’s Gate
 
-[L0799] **ROOM FACT:** The gate, locked with 000.
+[L0801] **ROOM FACT:** The gate, locked with 000.
 
 > *Creatures: Permission Gremlin, Broken Link.*
 
 > *Code lock (Reclaim level 1: hints fade). Answer: `sudo chmod 755 /dev/shm/.cage`.*
 
-[L0800] **LOCK:** Open the cage’s mode
+[L0802] **LOCK:** Open the cage’s mode
 
-[L0801] **LOCK:** NullNux set the cage to 000: nobody may read, write or enter. Its old mode was drwxr-xr-x.
+[L0803] **LOCK:** NullNux set the cage to 000: nobody may read, write or enter. Its old mode was drwxr-xr-x.
 
 > *The lock notes: “📜 history says NullNux ran: `sudo chmod 000 /dev/shm/.cage`”.*
 
-[L0802] **TILE 755:** drwxr-xr-x is 755: the owner may do everything, everyone else may look and go in.
+[L0804] **TILE 755:** drwxr-xr-x is 755: the owner may do everything, everyone else may look and go in.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0802] **PIP:** drwxr-xr-x is 755: the owner may do everything, everyone else may look and go in.
+[L0804] **PIP:** drwxr-xr-x is 755: the owner may do everything, everyone else may look and go in.
 
 ### Reclaim: Signal Box · c14
 
 > *A problem room: creatures, then the door opens.*
 
-[L0803] **ROOM:** Reclaim: Signal Box
+[L0805] **ROOM:** Reclaim: Signal Box
 
-[L0804] **ROOM FACT:** The signal box, every lever masked.
+[L0806] **ROOM FACT:** The signal box, every lever masked.
 
 > *Creatures: Timer, Fault Spark.*
 
 > *Code lock (Reclaim level 2: hints fade). Answer: `sudo systemctl unmask liltux.service`.*
 
-[L0805] **LOCK:** Unmask it
+[L0807] **LOCK:** Unmask it
 
-[L0806] **LOCK:** A masked service can’t be started by anyone. NullNux masked his. Unmask it first.
+[L0808] **LOCK:** A masked service can’t be started by anyone. NullNux masked his. Unmask it first.
 
 > *The lock notes: “📜 history says NullNux ran: `sudo systemctl mask liltux.service`”.*
 
-[L0807] **TILE unmask:** mask links a unit to /dev/null so nothing can start it. unmask removes that link.
+[L0809] **TILE unmask:** mask links a unit to /dev/null so nothing can start it. unmask removes that link.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0807] **PIP:** mask links a unit to /dev/null so nothing can start it. unmask removes that link.
+[L0809] **PIP:** mask links a unit to /dev/null so nothing can start it. unmask removes that link.
 
 ### Reclaim: Service Platform · c15
 
 > *A problem room: creatures, then the door opens.*
 
-[L0808] **ROOM:** Reclaim: Service Platform
+[L0810] **ROOM:** Reclaim: Service Platform
 
-[L0809] **ROOM FACT:** The platform, his lamp dark.
+[L0811] **ROOM FACT:** The platform, his lamp dark.
 
 > *Creatures: Crash Loop, Fault Spark.*
 
 > *Code lock (Reclaim level 2: hints fade). Answer: `sudo systemctl start liltux.service`.*
 
-[L0810] **LOCK:** Start his service
+[L0812] **LOCK:** Start his service
 
-[L0811] **LOCK:** NullNux stopped liltux.service. Start it again.
+[L0813] **LOCK:** NullNux stopped liltux.service. Start it again.
 
 > *The lock notes: “📜 history says NullNux ran: `sudo systemctl stop liltux.service`”.*
 
-[L0812] **TILE start:** systemctl start runs a service now. enable only makes it start at the next boot.
+[L0814] **TILE start:** systemctl start runs a service now. enable only makes it start at the next boot.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0812] **PIP:** systemctl start runs a service now. enable only makes it start at the next boot.
+[L0814] **PIP:** systemctl start runs a service now. enable only makes it start at the next boot.
 
 ### Reclaim: Nice Garden · c16
 
 > *A problem room: creatures, then the door opens.*
 
-[L0813] **ROOM:** Reclaim: Nice Garden
+[L0815] **ROOM:** Reclaim: Nice Garden
 
-[L0814] **ROOM FACT:** The garden, everyone told to wait.
+[L0816] **ROOM FACT:** The garden, everyone told to wait.
 
 > *Creatures: Forker, Spinlock.*
 
 > *Code lock (Reclaim level 2: hints fade). Answer: `sudo renice -n 0 -p 4242`.*
 
-[L0815] **LOCK:** Back in the queue
+[L0817] **LOCK:** Back in the queue
 
-[L0816] **LOCK:** NullNux set Lil Tux to the nicest priority, 19: he always waits. Put him back to the normal 0.
+[L0818] **LOCK:** NullNux set Lil Tux to the nicest priority, 19: he always waits. Put him back to the normal 0.
 
 > *The lock notes: “📜 history says NullNux ran: `renice -n 19 -p 4242`”.*
 
-[L0817] **TILE 0:** Niceness 0 is the default. Anyone can make a process nicer; only root can make it greedier again, hence sudo.
+[L0819] **TILE 0:** Niceness 0 is the default. Anyone can make a process nicer; only root can make it greedier again, hence sudo.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0817] **PIP:** Niceness 0 is the default. Anyone can make a process nicer; only root can make it greedier again, hence sudo.
+[L0819] **PIP:** Niceness 0 is the default. Anyone can make a process nicer; only root can make it greedier again, hence sudo.
 
 ### Reclaim: Run Queue · c17
 
 > *A problem room: creatures, then the door opens.*
 
-[L0818] **ROOM:** Reclaim: Run Queue
+[L0820] **ROOM:** Reclaim: Run Queue
 
-[L0819] **ROOM FACT:** The queue, one process frozen.
+[L0821] **ROOM FACT:** The queue, one process frozen.
 
 > *Creatures: Spinlock, Fork Imp.*
 
 > *Code lock (Reclaim level 3: hints fade). Answer: `kill -CONT 4242`.*
 
-[L0820] **LOCK:** Wake him up
+[L0822] **LOCK:** Wake him up
 
-[L0821] **LOCK:** PID 4242 is Lil Tux. NullNux froze him with SIGSTOP. Send the signal that lets a stopped process carry on.
+[L0823] **LOCK:** PID 4242 is Lil Tux. NullNux froze him with SIGSTOP. Send the signal that lets a stopped process carry on.
 
 > *The lock notes: “📜 history says NullNux ran: `kill -STOP 4242`”.*
 
-[L0822] **TILE -CONT:** SIGCONT continues a process that SIGSTOP (or Ctrl+Z) stopped. It picks up exactly where it was.
+[L0824] **TILE -CONT:** SIGCONT continues a process that SIGSTOP (or Ctrl+Z) stopped. It picks up exactly where it was.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0822] **PIP:** SIGCONT continues a process that SIGSTOP (or Ctrl+Z) stopped. It picks up exactly where it was.
+[L0824] **PIP:** SIGCONT continues a process that SIGSTOP (or Ctrl+Z) stopped. It picks up exactly where it was.
 
 ### Reclaim: Package Shelf · c18
 
 > *A problem room: creatures, then the door opens.*
 
-[L0823] **ROOM:** Reclaim: Package Shelf
+[L0825] **ROOM:** Reclaim: Package Shelf
 
-[L0824] **ROOM FACT:** The shelf, one box missing.
+[L0826] **ROOM FACT:** The shelf, one box missing.
 
 > *Creatures: Glitch Mite.*
 
 > *Code lock (Reclaim level 3: hints fade). Answer: `sudo dnf history undo last`.*
 
-[L0825] **LOCK:** Put his tools back
+[L0827] **LOCK:** Put his tools back
 
-[L0826] **LOCK:** NullNux removed a package. dnf remembers every transaction: undo the last one.
+[L0828] **LOCK:** NullNux removed a package. dnf remembers every transaction: undo the last one.
 
 > *The lock notes: “📜 history says NullNux ran: `sudo dnf remove liltux-tools`”.*
 
-[L0827] **TILE undo:** dnf history undo reverses a whole transaction: removed packages come back, installed ones go.
+[L0829] **TILE undo:** dnf history undo reverses a whole transaction: removed packages come back, installed ones go.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0827] **PIP:** dnf history undo reverses a whole transaction: removed packages come back, installed ones go.
+[L0829] **PIP:** dnf history undo reverses a whole transaction: removed packages come back, installed ones go.
 
 ### Reclaim: Power Rail · c19
 
 > *A problem room: creatures, then the door opens.*
 
-[L0828] **ROOM:** Reclaim: Power Rail
+[L0830] **ROOM:** Reclaim: Power Rail
 
-[L0829] **ROOM FACT:** The rail, switched off.
+[L0831] **ROOM FACT:** The rail, switched off.
 
 > *Creatures: Loop Wisp, Glitch Mite.*
 
 > *Code lock (Reclaim level 3: hints fade). Answer: `echo 1 > /sys/class/liltux/enable`.*
 
-[L0830] **LOCK:** Switch it back on
+[L0832] **LOCK:** Switch it back on
 
-[L0831] **LOCK:** NullNux wrote 0 into the switch that wakes Lil Tux. Write a 1 into the same file.
+[L0833] **LOCK:** NullNux wrote 0 into the switch that wakes Lil Tux. Write a 1 into the same file.
 
 > *The lock notes: “📜 history says NullNux ran: `echo 0 > /sys/class/liltux/enable`”.*
 
-[L0832] **TILE 1:** In /sys, writing 1 into a switch file turns that thing on; 0 turns it off.
+[L0834] **TILE 1:** In /sys, writing 1 into a switch file turns that thing on; 0 turns it off.
 
 > *After the lock opens:*
 
-[L0792] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
+[L0794] **PIP:** Undone: `${roomLock.cmd}` reverses `${roomLock.sab}`.
 
-[L0832] **PIP:** In /sys, writing 1 into a switch file turns that thing on; 0 turns it off.
+[L0834] **PIP:** In /sys, writing 1 into a switch file turns that thing on; 0 turns it off.
 
 ### The Idle Loop · c20
 
 > *Boss room.*
 
-[L0833] **ROOM:** The Idle Loop
+[L0835] **ROOM:** The Idle Loop
 
-[L0834] **ROOM FACT:** The loop the kernel runs when it rests.
+[L0836] **ROOM FACT:** The loop the kernel runs when it rests.
 
 > *The boss door asks first: “☠ NullNux”, Fight! or Not yet. Pip’s note on the card:*
 
 [built in code] **PIP (card):** That’s the NullNux. 🕶 Your own moves, in a black cap. Phase three hides behind the root terminals: fix all four.
 
-[L0835] **PIP (card, creature hint):** 🕶 Your own moves, in a black cap. Phase three hides behind the root terminals: fix all four.
+[L0837] **PIP (card, creature hint):** 🕶 Your own moves, in a black cap. Phase three hides behind the root terminals: fix all four.
 
 > *Phase 2 starts: the fourth wall cracks (inside the game frame only). `${name}` is the player’s name:*
 
-[L0836] **NULLNUX:** Not you, Colonel. Them. ${name}. The one holding the controls.
+[L0838] **NULLNUX:** Not you, Colonel. Them. ${name}. The one holding the controls.
 
-[L0837] **NULLNUX:** Every time you closed this game, ${name}, he rested. And every time he rested, I got to type.
+[L0839] **NULLNUX:** Every time you closed this game, ${name}, he rested. And every time he rested, I got to type.
 
-[L0838] **NULLNUX:** You think you’re the hero? You’re the reason I’m awake.
+[L0840] **NULLNUX:** You think you’re the hero? You’re the reason I’m awake.
 
-[L0839] **PIP:** Don’t listen to him, ${name}. Resting isn’t the problem. Resting is good. He just took the keyboard while nobody watched.
+[L0841] **PIP:** Don’t listen to him, ${name}. Resting isn’t the problem. Resting is good. He just took the keyboard while nobody watched.
 
 > *Phase 3: NullNux hides behind four root terminals:*
 
-[L0840] **PIP:** He’s hiding behind the root terminals. Four of them, round the edge.
+[L0842] **PIP:** He’s hiding behind the root terminals. Four of them, round the edge.
 
-[L0841] **PIP:** No hints this time, Colonel. Walk up to each one and type it from memory. Those little thieves steal tiles: shoot them to get them back.
+[L0843] **PIP:** No hints this time, Colonel. Walk up to each one and type it from memory. Those little thieves steal tiles: shoot them to get them back.
 
 > *Root terminal: `ps -ef | grep nullnux`*
 
-[L0842] **ROOT:** Find him
+[L0844] **ROOT:** Find him
 
-[L0843] **ROOT:** Every process, then only the lines with nullnux in them.
+[L0845] **ROOT:** Every process, then only the lines with nullnux in them.
 
 > *Root terminal: `sudo mv /dev/shm/.cage /home/liltux`*
 
-[L0844] **ROOT:** Line 1337
+[L0846] **ROOT:** Line 1337
 
-[L0845] **ROOT:** The line he deleted moved Lil Tux into /dev/shm/.cage. Move him home.
+[L0847] **ROOT:** The line he deleted moved Lil Tux into /dev/shm/.cage. Move him home.
 
 > *Root terminal: `sudo systemctl start liltux.service`*
 
-[L0846] **ROOT:** He stopped it again
+[L0848] **ROOT:** He stopped it again
 
-[L0847] **ROOT:** liltux.service is down again. Start it.
+[L0849] **ROOT:** liltux.service is down again. Start it.
 
 > *Root terminal: `kill -CONT 4242`*
 
-[L0848] **ROOT:** He froze him again
+[L0850] **ROOT:** He froze him again
 
-[L0849] **ROOT:** PID 4242 is stopped again. Let it carry on.
+[L0851] **ROOT:** PID 4242 is stopped again. Let it carry on.
 
 > *Typing `kill -9 0` at a root terminal:*
 
-[L0850] **PIP:** Ow. Colonel, that hit US. `kill -9 0` means “my own process group”, not PID 0.
+[L0852] **PIP:** Ow. Colonel, that hit US. `kill -9 0` means “my own process group”, not PID 0.
 
-[L0851] **PIP:** You can’t kill the idle task. Nobody can. Beat him another way.
+[L0853] **PIP:** You can’t kill the idle task. Nobody can. Beat him another way.
 
-[L0852] **TOAST:** 🟢 Every root terminal ran. He has nothing left to hide behind: hit him!
+[L0854] **TOAST:** 🟢 Every root terminal ran. He has nothing left to hide behind: hit him!
 
 > *NullNux beaten:*
 
-[L0853] **BANNER:** NullNux
+[L0855] **BANNER:** NullNux
 
-[L0854] **BANNER (subtitle):** PID 0 can’t be killed
+[L0856] **BANNER (subtitle):** PID 0 can’t be killed
 
-[L0855] **NULLNUX:** You can’t kill me. Every kernel needs its idle task. Every kernel rests. And when you rest… I’m here.
+[L0857] **NULLNUX:** You can’t kill me. Every kernel needs its idle task. Every kernel rests. And when you rest… I’m here.
 
-[L0856] **PIP:** He’s right, Colonel. You can’t kill PID 0. So don’t. The idle task isn’t evil. It just needs nothing to do.
+[L0858] **PIP:** He’s right, Colonel. You can’t kill PID 0. So don’t. The idle task isn’t evil. It just needs nothing to do.
 
-[L0857] **PIP:** Rest on purpose this time. Awake enough to know you’re resting. Then he’s just… idle.
+[L0859] **PIP:** Rest on purpose this time. Awake enough to know you’re resting. Then he’s just… idle.
 
 > *Lesson card: 💤 Rest, on purpose (`systemctl suspend`). The player types it (example: `systemctl suspend`).*
 
-[L0858] **LESSON:** PID 0 is the idle task: it runs when there’s nothing else to do. It was never meant to type. It’s meant to idle. Choose to rest, and let it.
+[L0860] **LESSON:** PID 0 is the idle task: it runs when there’s nothing else to do. It was never meant to type. It’s meant to idle. Choose to rest, and let it.
 
-[L0859] **LESSON (done):** 💤 The kernel rests. PID 0 idles. Nothing types.
+[L0861] **LESSON (done):** 💤 The kernel rests. PID 0 idles. Nothing types.
 
-[L0860] **BANNER:** 💤
+[L0862] **BANNER:** 💤
 
-[L0861] **BANNER (subtitle):** systemctl suspend
+[L0863] **BANNER (subtitle):** systemctl suspend
 
-[L0862] **NULLNUX:** …
+[L0864] **NULLNUX:** …
 
-[L0863] **NULLNUX:** Fine. I’ll just… idle.
+[L0865] **NULLNUX:** Fine. I’ll just… idle.
 
-[L0864] **PIP:** NullNux is still here, Colonel. PID 0 can’t be killed. But he isn’t typing as you any more.
+[L0866] **PIP:** NullNux is still here, Colonel. PID 0 can’t be killed. But he isn’t typing as you any more.
 
-[L0865] **PIP:** You let him idle. That’s all he was ever meant to do.
+[L0867] **PIP:** You let him idle. That’s all he was ever meant to do.
 
-[L0866] **PIP:** And Colonel? Lil Tux is out. He’s walking home. Last door.
+[L0868] **PIP:** And Colonel? Lil Tux is out. He’s walking home. Last door.
 
 ### Home Again · c21
 
 > *The ending, on arriving at the last room:*
 
-[L0867] **LIL TUX:** Colonel! You came! I knew you would.
+[L0869] **LIL TUX:** Colonel! You came! I knew you would.
 
-[L0868] **LIL TUX:** It was dark in there. But I could hear you, every time you fixed something. Even the times you didn’t know it was you.
+[L0870] **LIL TUX:** It was dark in there. But I could hear you, every time you fixed something. Even the times you didn’t know it was you.
 
-[L0869] **LIL TUX:** Rest whenever you like now. I’ll keep watch. Properly, this time. 🐧
+[L0871] **LIL TUX:** Rest whenever you like now. I’ll keep watch. Properly, this time. 🐧
 
-[L0870] **BANNER:** Colonel Kernel
+[L0872] **BANNER:** Colonel Kernel
 
-[L0871] **BANNER (subtitle):** The NullNux Paradox
+[L0873] **BANNER (subtitle):** The NullNux Paradox
 
-[L0872] **BANNER:** Made for the family
+[L0874] **BANNER:** Made for the family
 
-[L0873] **BANNER (subtitle):** Thanks for playing
+[L0875] **BANNER (subtitle):** Thanks for playing
 
-[L0874] **BANNER:** Every command in this game is real
+[built in code] **BANNER:** Every command in this game is real
 
-[L0875] **BANNER (subtitle):** Try them in Fedora’s Terminal
+[built in code] **BANNER (subtitle):** Try them in Fedora’s Terminal
 
 [L0876] **BANNER:** The End
 
@@ -3628,7 +3632,7 @@
 
 ### unitLamp
 
-[L0988] **TEXT:** 🚦 Lamps like this answer to `systemctl`. Systemd teaches it at the **Conductor’s Booth**.
+[L0988] **TEXT:** 🚦 Lamps like this answer to `systemctl`. The **Conductor** teaches it at the **Conductor’s Booth**.
 
 [L0989] **html:** 🔎 `systemctl status ${u.name}`
 
@@ -3858,1017 +3862,1023 @@
 
 [L1084] **TEXT:** systemctl suspend
 
+### homeAgain
+
+[L1085] **TEXT:** The commands are real Linux
+
+[L1086] **TEXT:** Try ls, cd, ps and history in Fedora’s Terminal
+
 ### onLose
 
-[L1085] **TEXT:** 💥 Stability lost — rebooting at the last checkpoint. Your loot is safe. Your dignity, less so. You’ve got this.
+[L1087] **TEXT:** 💥 Stability lost — rebooting at the last checkpoint. Your loot is safe. Your dignity, less so. You’ve got this.
 
 ### bossDoor
 
-[L1086] **label:** Fight!
+[L1088] **label:** Fight!
 
-[L1087] **html:** ⚔️ Fight!
+[L1089] **html:** ⚔️ Fight!
 
-[L1088] **label:** Not yet
+[L1090] **label:** Not yet
 
-[L1089] **html:** ↩ Not yet — step back
+[L1091] **html:** ↩ Not yet — step back
 
-[L1090] **TEXT:** Pip: “That’s the ${c.name}. ${c.weakText}”
+[L1092] **TEXT:** Pip: “That’s ${c.id === 'nullnux' ? '' : 'the '}${c.name}. ${c.weakText}”
 
-[L1091] **TEXT:**  ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.
+[L1093] **TEXT:**  ⚠ You don’t have ls equipped — you won’t be able to see it! Step back and equip it in Pip → Items.
 
-[L1092] **TEXT:**  ⚠ You don’t have ps equipped. Its body can’t be hurt until ps tags it! Step back and equip ps in Pip → Items.
+[L1094] **TEXT:**  ⚠ You don’t have ps equipped. Its body can’t be hurt until ps tags it! Step back and equip ps in Pip → Items.
 
 ### onPulse
 
-[L1093] **TEXT:** 🔦 `ls -a` found a cracked wall. `kill` should open it.
+[L1095] **TEXT:** 🔦 `ls -a` found a cracked wall. `kill` should open it.
 
 ### onPing
 
-[L1094] **TEXT:** 📣 `echo hi &gt; /dev/tty1`… the terminal crackles, but its circuit is broken. Walk up and press E to repair it.
+[L1096] **TEXT:** 📣 `echo hi &gt; /dev/tty1`… the terminal crackles, but its circuit is broken. Walk up and press E to repair it.
 
-[L1095] **TEXT:** 📣 `echo hi &gt; /dev/tty1`: the terminal prints **hi**. Writing to a terminal device shows text on it. Walk up and press E to use it.
+[L1097] **TEXT:** 📣 `echo hi &gt; /dev/tty1`: the terminal prints **hi**. Writing to a terminal device shows text on it. Walk up and press E to use it.
 
 ### startPuzzle
 
-[L1096] **TEXT:** ⚡ Circuit restored! +${rw.bits} bits
+[L1098] **TEXT:** ⚡ Circuit restored! +${rw.bits} bits
 
 ### needCd
 
-[L1097] **TEXT:** 🌀 The ${what} blinks at you. Someone at the GRUB Gate could show you how it works.
+[L1099] **TEXT:** 🌀 The ${what} blinks at you. Someone at the GRUB Gate could show you how it works.
 
-[L1098] **TEXT:** 🌀 Equip `cd` in Pip → Items to use ${what === 'sign' ? 'path signs' : 'terminals'}.
+[L1100] **TEXT:** 🌀 Equip `cd` in Pip → Items to use ${what === 'sign' ? 'path signs' : 'terminals'}.
 
-[L1099] **TEXT:** path signs
+[L1101] **TEXT:** path signs
 
 ### cdTerminal
 
-[L1100] **TEXT:** `nullnux@colonel:~$` ▋ The terminal won’t take you anywhere. It only blinks.
+[L1102] **TEXT:** `nullnux@colonel:~$` ▋ The terminal won’t take you anywhere. It only blinks.
 
-[L1101] **TEXT:** 🌀 Nowhere to jump yet — visit more safe rooms first.
+[L1103] **TEXT:** 🌀 Nowhere to jump yet — visit more safe rooms first.
 
-[L1102] **TEXT:** 🌀 cd — fast travel
+[L1104] **TEXT:** 🌀 cd — fast travel
 
-[L1103] **label:** cd ${nm(t)}
+[L1105] **label:** cd ${nm(t)}
 
-[L1104] **html:** `cd ${nm(t)}`
+[L1106] **html:** `cd ${nm(t)}`
 
 ### pathSign
 
-[L1105] **label:** cd ${p}
+[L1107] **label:** cd ${p}
 
-[L1106] **html:** `cd ${p}`
+[L1108] **html:** `cd ${p}`
 
 ### wake
 
-[L1107] **TEXT:** 😴 Rested. ${ev.line}
+[L1109] **TEXT:** 😴 Rested. ${ev.line}
 
-[L1108] **TEXT:** 😴 Rested. PID 0 idled the whole time, and nothing typed.
+[L1110] **TEXT:** 😴 Rested. PID 0 idled the whole time, and nothing typed.
 
-[L1109] **TEXT:** 😴 The Colonel wakes up feeling rested.
+[L1111] **TEXT:** 😴 The Colonel wakes up feeling rested.
 
-[L1110] **TEXT:** a mess
+[L1112] **TEXT:** a mess
 
-[L1111] **TEXT:** ✦ `history` shows a command from 03:14: ⏎ `${ev.line}`
+[L1113] **TEXT:** ✦ `history` shows a command from 03:14: ⏎ `${ev.line}`
 
-[L1112] **TEXT:** ✦ NullNux, in the log: ⏎ `${esc(ev.line)}`
+[L1114] **TEXT:** ✦ NullNux, in the log: ⏎ `${esc(ev.line)}`
 
-[L1113] **TEXT:** ✦ A strange line appeared in the logs: ⏎ `${ev.line}`
+[L1115] **TEXT:** ✦ A strange line appeared in the logs: ⏎ `${ev.line}`
 
 ### procClue
 
-[L1114] **TEXT:** ✦ `ps -ef` lists one process you didn’t expect: ⏎ `${c.line}`
+[L1116] **TEXT:** ✦ `ps -ef` lists one process you didn’t expect: ⏎ `${c.line}`
 
 ### breakReminder
 
-[L1115] **label:** Rest now
+[L1117] **label:** Rest now
 
-[L1116] **html:** 💤 Rest now (`systemctl suspend`)
+[L1118] **html:** 💤 Rest now (`systemctl suspend`)
 
-[L1117] **label:** Take a real break
+[L1119] **label:** Take a real break
 
-[L1118] **html:** 🚶 Take a real break (close the game)
+[L1120] **html:** 🚶 Take a real break (close the game)
 
-[L1119] **label:** Keep playing
+[L1121] **label:** Keep playing
 
-[L1120] **html:** ▶ Keep playing
+[L1122] **html:** ▶ Keep playing
 
-[L1121] **TEXT:** Time for a break?
+[L1123] **TEXT:** Time for a break?
 
-[L1122] **TEXT:** ${W.CHARACTERS[who].name}: “You’ve been playing for a while. Even kernels need rest — stretch, grab some water, look at something far away.”
+[L1124] **TEXT:** ${W.CHARACTERS[who].name}: “You’ve been playing for a while. Even kernels need rest — stretch, grab some water, look at something far away.”
 
-[L1123] **TEXT:** 💤 Resting…
+[L1125] **TEXT:** 💤 Resting…
 
-[L1124] **TEXT:** systemctl suspend
+[L1126] **TEXT:** systemctl suspend
 
 ### meetLilTux
 
-[L1125] **cmd:** systemctl suspend
+[L1127] **cmd:** systemctl suspend
 
-[L1126] **example:** systemctl suspend
+[L1128] **example:** systemctl suspend
 
-[L1127] **label:** Rest now
+[L1129] **label:** Rest now
 
-[L1128] **html:** 💤 Rest now (`systemctl suspend`)
+[L1130] **html:** 💤 Rest now (`systemctl suspend`)
 
-[L1129] **label:** Not yet
+[L1131] **label:** Not yet
 
-[L1130] **html:** ⏳ Not yet
+[L1132] **html:** ⏳ Not yet
 
-[L1131] **TEXT:** systemctl suspend
+[L1133] **TEXT:** systemctl suspend
 
 ### claim
 
-[L1132] **TEXT:** ✅ Task done for **${W.CHARACTERS[t.giver].name}**: ${t.text} **+${t.bits} bits**
+[L1134] **TEXT:** ✅ Task done for **${W.CHARACTERS[t.giver].name}**: ${t.text} **+${t.bits} bits**
 
 ### pauseMenu
 
-[L1133] **TEXT:** ⏸ Paused
+[L1135] **TEXT:** ⏸ Paused
 
-[L1134] **html:** ▶ Resume
+[L1136] **html:** ▶ Resume
 
-[L1135] **TEXT:** Sound: on
+[L1137] **TEXT:** Sound: on
 
-[L1136] **Sound: on:** Sound: off
+[L1138] **Sound: on:** Sound: off
 
-[L1137] **TEXT:** 🔊 Sound: on
+[L1139] **TEXT:** 🔊 Sound: on
 
-[L1138] **🔊 Sound: on:** 🔇 Sound: off
+[L1140] **🔊 Sound: on:** 🔇 Sound: off
 
-[L1139] **label:** Leave the adventure
+[L1141] **label:** Leave the adventure
 
-[L1140] **html:** 🚪 Leave the adventure — your progress is saved
+[L1142] **html:** 🚪 Leave the adventure — your progress is saved
 
-[L1141] **TEXT:** The machine waits. Take your time.
+[L1143] **TEXT:** The machine waits. Take your time.
 
 ### TL
 
-[L1142] **<b>Lil Tux:</b> You came back. Good. I need you.:** Pip: Welcome back, Colonel. ${reg().name}. I kept the lights on. Mostly.
+[L1144] **<b>Lil Tux:</b> You came back. Good. I need you.:** Pip: Welcome back, Colonel. ${reg().name}. I kept the lights on. Mostly.
 
 ## js/ck/world.js
 
 ### SIGNALS
 
-[L1143] **TEXT:** ${String(i + 1).padStart(2, ' ')}) ${s}
+[L1145] **TEXT:** ${String(i + 1).padStart(2, ' ')}) ${s}
 
-[L1144] **TEXT:** <pre>${rows.join(' ⏎⏎ ')}</pre><div class="ck-dim">…up to 64 on Linux</div>
+[L1146] **TEXT:** <pre>${rows.join(' ⏎⏎ ')}</pre><div class="ck-dim">…up to 64 on Linux</div>
 
-[L1145] **TEXT:** <div class="ck-dim">${t}</div>
+[L1147] **TEXT:** <div class="ck-dim">${t}</div>
 
 ### sigOk
 
-[L1146] **html:** bash: ${cmd}: ${spec.replace(/[&<>]/g, '')}: invalid signal specification
+[L1148] **html:** bash: ${cmd}: ${spec.replace(/[&<>]/g, '')}: invalid signal specification
 
 ### killTerm
 
-[L1147] **html:** bash: kill: (1) - Operation not permitted
+[L1149] **html:** bash: kill: (1) - Operation not permitted
 
-[L1148] **TEXT:** Only root may signal PID 1. Which is me, by the way. Rude.
+[L1150] **TEXT:** Only root may signal PID 1. Which is me, by the way. Rude.
 
-[L1149] **html:** bash: kill: (${m[3]}) - No such process
+[L1151] **html:** bash: kill: (${m[3]}) - No such process
 
-[L1150] **TEXT:** Down here it hits Glitch Mites instead.
+[L1152] **TEXT:** Down here it hits Glitch Mites instead.
 
-[L1151] **html:** kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]
+[L1153] **html:** kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]
 
 ### trapTerm
 
-[L1152] **TEXT:** SIGKILL and SIGSTOP can’t be ${ignore ? 'ignored' : 'caught'}: ${ignore ? 'they get through anyway' : 'that handler would never run'}.
+[L1154] **TEXT:** SIGKILL and SIGSTOP can’t be ${ignore ? 'ignored' : 'caught'}: ${ignore ? 'they get through anyway' : 'that handler would never run'}.
 
-[L1153] **TEXT:** they get through anyway
+[L1155] **TEXT:** they get through anyway
 
-[L1154] **they get through anyway:** that handler would never run
+[L1156] **they get through anyway:** that handler would never run
 
-[L1155] **TEXT:** Signal ignored. Down here, hold trap for a barrier.
+[L1157] **TEXT:** Signal ignored. Down here, hold trap for a barrier.
 
-[L1156] **Signal ignored. Down here, hold trap for a barrier.:** Handler set. Down here it catches orbs and lunges.
+[L1158] **Signal ignored. Down here, hold trap for a barrier.:** Handler set. Down here it catches orbs and lunges.
 
-[L1157] **TEXT:** try `trap 'echo caught' INT`
+[L1159] **TEXT:** try `trap 'echo caught' INT`
 
 ### SKILLS
 
-[L1158] **name:** Kill Strike
+[L1160] **name:** Kill Strike
 
-[L1159] **blurb:** Three-strike combo: keep tapping, and the third hit is a wide finisher. Each hit cools your heat a little.
+[L1161] **blurb:** Three-strike combo: keep tapping, and the third hit is a wide finisher. Each hit cools your heat a little.
 
-[L1160] **example:** kill -l
+[L1162] **example:** kill -l
 
-[L1161] **cmd:** kill -9
+[L1163] **cmd:** kill -9
 
-[L1162] **blurb:** hold to charge a heavy strike nothing can catch
+[L1164] **blurb:** hold to charge a heavy strike nothing can catch
 
-[L1163] **name:** Signal Trap
+[L1165] **name:** Signal Trap
 
-[L1164] **blurb:** Tap to parry: catch a signal and send it back (mistimed, it leaves you open). Hold for a barrier that ignores hits from the front, like trap '' INT. Signal 9 gets through both.
+[L1166] **blurb:** Tap to parry: catch a signal and send it back (mistimed, it leaves you open). Hold for a barrier that ignores hits from the front, like trap '' INT. Signal 9 gets through both.
 
-[L1165] **example:** trap 'echo caught' INT
+[L1167] **example:** trap 'echo caught' INT
 
-[L1166] **name:** Echo Bolt
+[L1168] **name:** Echo Bolt
 
-[L1167] **blurb:** Ranged bolt. Tap to shoot what’s in front; hold to aim (a reticle locks onto creatures, switches and terminals) and let go to fire. Trips switches across gaps.
+[L1169] **blurb:** Ranged bolt. Tap to shoot what’s in front; hold to aim (a reticle locks onto creatures, switches and terminals) and let go to fire. Trips switches across gaps.
 
-[L1168] **example:** echo "Hello, Fedora"
+[L1170] **example:** echo "Hello, Fedora"
 
-[L1169] **cmd:** echo -n
+[L1171] **cmd:** echo -n
 
-[L1170] **blurb:** no trailing newline: bolts fire 25% faster and run 20% cooler
+[L1172] **blurb:** no trailing newline: bolts fire 25% faster and run 20% cooler
 
-[L1171] **name:** List Scan
+[L1173] **name:** List Scan
 
-[L1172] **blurb:** Light pulse: lights dark rooms and reveals cloaked creatures.
+[L1174] **blurb:** Light pulse: lights dark rooms and reveals cloaked creatures.
 
-[L1173] **example:** ls -a ~
+[L1175] **example:** ls -a ~
 
-[L1174] **cmd:** ls -a
+[L1176] **cmd:** ls -a
 
-[L1175] **blurb:** also shows hidden entries: cracked walls to hidden caches, reveal lasts 7s
+[L1177] **blurb:** also shows hidden entries: cracked walls to hidden caches, reveal lasts 7s
 
-[L1176] **name:** Change Directory
+[L1178] **name:** Change Directory
 
-[L1177] **blurb:** At a terminal: fast-travel between safe rooms. At a path sign: pick the right path.
+[L1179] **blurb:** At a terminal: fast-travel between safe rooms. At a path sign: pick the right path.
 
-[L1178] **example:** cd /boot
+[L1180] **example:** cd /boot
 
 ### MODULES
 
-[L1179] **name:** RAM Stick
+[L1181] **name:** RAM Stick
 
-[L1180] **name:** Cooling Fan
+[L1182] **name:** Cooling Fan
 
-[L1181] **name:** CPU Core
+[L1183] **name:** CPU Core
 
 ### CREATURES
 
-[L1182] **name:** Glitch Mite
+[L1184] **name:** Glitch Mite
 
-[L1183] **weakText:** 🔦 Cloaked — pulse ls to light them up, then kill.
+[L1185] **weakText:** 🔦 Cloaked — pulse ls to light them up, then kill.
 
-[L1184] **name:** Loop Wisp
+[L1186] **name:** Loop Wisp
 
-[L1185] **weakText:** 🌀 Blinks, then bursts — dash through the burst and strike.
+[L1187] **weakText:** 🌀 Blinks, then bursts — dash through the burst and strike.
 
-[L1186] **name:** Corrupt Boot Glitch
+[L1188] **name:** Corrupt Boot Glitch
 
-[L1187] **name:** Missing Kernel Wraith
+[L1189] **name:** Missing Kernel Wraith
 
 ### CHARACTERS
 
-[L1188] **title:** PID 1 · your companion
+[L1190] **title:** PID 1 · your companion
 
-[L1189] **title:** Firmware guardian
+[L1191] **title:** Firmware guardian
 
-[L1190] **title:** GRand Unified Bootloader
+[L1192] **title:** GRand Unified Bootloader
 
-[L1191] **name:** Lil Tux
+[L1193] **name:** Lil Tux
 
-[L1192] **title:** Linux mascot · lives at Home
+[L1194] **title:** Linux mascot · lives at Home
 
-[L1193] **title:** Coin battery · keeps the time
+[L1195] **title:** Coin battery · keeps the time
 
-[L1194] **title:** Option ROM · a card’s own firmware
+[L1196] **title:** Option ROM · a card’s own firmware
 
-[L1195] **title:** ACPI tables · what the hardware can do
+[L1197] **title:** ACPI tables · what the hardware can do
 
 ### TYPES
 
-[L1196] **TEXT:** .
+[L1198] **TEXT:** .
 
 ### grid
 
-[L1197] **TEXT:** .
+[L1199] **TEXT:** .
 
-[L1198] **TEXT:** S1 I1 L2 L0
+[L1200] **TEXT:** S1 I1 L2 L0
 
-[L1199] **TEXT:** I0 T0 I0 L1
+[L1201] **TEXT:** I0 T0 I0 L1
 
-[L1200] **TEXT:** L3 I1 L0 G3
+[L1202] **TEXT:** L3 I1 L0 G3
 
-[L1201] **TEXT:** T1 L2 I1 X0
+[L1203] **TEXT:** T1 L2 I1 X0
 
-[L1202] **TEXT:** X0 L2 L1 G3
+[L1204] **TEXT:** X0 L2 L1 G3
 
-[L1203] **TEXT:** L1 I1 T3 I0
+[L1205] **TEXT:** L1 I1 T3 I0
 
-[L1204] **TEXT:** I0 L1 T2 L3
+[L1206] **TEXT:** I0 L1 T2 L3
 
-[L1205] **TEXT:** S0 I1 L0 T0
+[L1207] **TEXT:** S0 I1 L0 T0
 
-[L1206] **TEXT:** S2 T1 I0 L1 X0
+[L1208] **TEXT:** S2 T1 I0 L1 X0
 
-[L1207] **TEXT:** L0 I1 L2 L3 I1
+[L1209] **TEXT:** L0 I1 L2 L3 I1
 
-[L1208] **TEXT:** I0 L2 I0 T0 L0
+[L1210] **TEXT:** I0 L2 I0 T0 L0
 
-[L1209] **TEXT:** L1 T2 L0 I1 G3
+[L1211] **TEXT:** L1 T2 L0 I1 G3
 
 ### TASKS
 
-[L1210] **text:** Run POST on every part: clear all problems in the Foundry
+[L1212] **text:** Run POST on every part: clear all problems in the Foundry
 
-[L1211] **text:** Recover all 5 boot memories at the Gate
+[L1213] **text:** Recover all 5 boot memories at the Gate
 
-[L1212] **text:** Clear 3 problem rooms without taking a hit
+[L1214] **text:** Clear 3 problem rooms without taking a hit
 
 ## js/ck/kernel-world.js
 
 ### W
 
-[L1213] **name:** Process Scan
+[L1215] **name:** Process Scan
 
-[L1214] **blurb:** Scans the room: every creature shows its PID, a line to its parent (PPID), and a crown on parents. Find the parent, end the forking.
+[L1216] **blurb:** Scans the room: every creature shows its PID, a line to its parent (PPID), and a crown on parents. Find the parent, end the forking.
 
-[L1215] **TEXT:** UID          PID    PPID  C STIME TTY          TIME CMD
+[L1217] **TEXT:** UID          PID    PPID  C STIME TTY          TIME CMD
 
-[L1216] **TEXT:** root           1       0  0 09:00 ?        00:00:01 /usr/lib/systemd/systemd
+[L1218] **TEXT:** root           1       0  0 09:00 ?        00:00:01 /usr/lib/systemd/systemd
 
-[L1217] **TEXT:** root           2       0  0 09:00 ?        00:00:00 [kthreadd]
+[L1219] **TEXT:** root           2       0  0 09:00 ?        00:00:00 [kthreadd]
 
-[L1218] **TEXT:** colonel     1337       1  0 09:01 pts/0    00:00:00 bash
+[L1220] **TEXT:** colonel     1337       1  0 09:01 pts/0    00:00:00 bash
 
-[L1219] **TEXT:** colonel     1400    1337  0 09:02 pts/0    00:00:00 ps -ef
+[L1221] **TEXT:** colonel     1400    1337  0 09:02 pts/0    00:00:00 ps -ef
 
-[L1220] **TEXT:**     PID TTY          TIME CMD
+[L1222] **TEXT:**     PID TTY          TIME CMD
 
-[L1221] **TEXT:**    1337 pts/0    00:00:00 bash
+[L1223] **TEXT:**    1337 pts/0    00:00:00 bash
 
-[L1222] **TEXT:**    1400 pts/0    00:00:00 ps
+[L1224] **TEXT:**    1400 pts/0    00:00:00 ps
 
-[L1223] **cmd:** ps -ef
+[L1225] **cmd:** ps -ef
 
-[L1224] **blurb:** every process: tags last 9s and show cloaked ones too, with their owner
+[L1226] **blurb:** every process: tags last 9s and show cloaked ones too, with their owner
 
-[L1225] **name:** Fork Imp
+[L1227] **name:** Fork Imp
 
-[L1226] **weakText:** 🧬 A child process. Its forker keeps making more: ps shows which one is the parent.
+[L1228] **weakText:** 🧬 A child process. Its forker keeps making more: ps shows which one is the parent.
 
-[L1227] **real:** A program makes a new process with fork(): the copy is the child, and the original is its parent. Every process has a parent’s PID (PPID).
+[L1229] **real:** A program makes a new process with fork(): the copy is the child, and the original is its parent. Every process has a parent’s PID (PPID).
 
-[L1228] **weakText:** 🧬 Cloaked parent that forks Fork Imps. ls (or ps -ef) reveals it; plain ps only shows where it is. Kill it and the forking stops.
+[L1230] **weakText:** 🧬 Cloaked parent that forks Fork Imps. ls (or ps -ef) reveals it; plain ps only shows where it is. Kill it and the forking stops.
 
-[L1229] **weakText:** 🧟 Already dead (<defunct>): you can’t kill a zombie. Kill its parent and PID 1 reaps it.
+[L1231] **weakText:** 🧟 Already dead (<defunct>): you can’t kill a zombie. Kill its parent and PID 1 reaps it.
 
-[L1230] **real:** A zombie is a process that has finished but whose parent hasn’t collected its exit status yet. `ps` shows it as <defunct>. It can’t be killed: it’s already dead.
+[L1232] **real:** A zombie is a process that has finished but whose parent hasn’t collected its exit status yet. `ps` shows it as <defunct>. It can’t be killed: it’s already dead.
 
-[L1231] **weakText:** 🛡️ Spins in place hogging the CPU. A trap parry stuns it.
+[L1233] **weakText:** 🛡️ Spins in place hogging the CPU. A trap parry stuns it.
 
-[L1232] **name:** Hydra Head
+[L1234] **name:** Hydra Head
 
-[L1233] **weakText:** 🧬 A child of the Hydra: it grows back while the parent lives.
+[L1235] **weakText:** 🧬 A child of the Hydra: it grows back while the parent lives.
 
-[L1234] **real:** Killing a child process doesn’t stop a parent that keeps forking. Stop the parent.
+[L1236] **real:** Killing a child process doesn’t stop a parent that keeps forking. Stop the parent.
 
-[L1235] **name:** Runaway Process Hydra
+[L1237] **name:** Runaway Process Hydra
 
-[L1236] **title:** The scheduler · juggles every process
+[L1238] **title:** The scheduler · juggles every process
 
-[L1237] **title:** Process priority · very polite
+[L1239] **title:** Process priority · very polite
 
-[L1238] **title:** Hardware interrupt · always urgent
+[L1240] **title:** Hardware interrupt · always urgent
 
-[L1239] **text:** Empty the run queue: clear every problem room in the Kernel Core
+[L1241] **text:** Empty the run queue: clear every problem room in the Kernel Core
 
 ## js/ck/station-world.js
 
 ### ROWS
 
-[L1240] **TEXT:** ● colonel-pc
+[L1242] **TEXT:** ● colonel-pc
 
-[L1241] **TEXT:**     State: degraded
+[L1243] **TEXT:**     State: degraded
 
-[L1242] **TEXT:**     Units: 212 loaded
+[L1244] **TEXT:**     Units: 212 loaded
 
-[L1243] **TEXT:**      Jobs: 0 queued
+[L1245] **TEXT:**      Jobs: 0 queued
 
-[L1244] **TEXT:**    Failed: 2 units
+[L1246] **TEXT:**    Failed: 2 units
 
-[L1245] **TEXT:** ● ${name} - ${name.replace(/..*/, '')} daemon
+[L1247] **TEXT:** ● ${name} - ${name.replace(/..*/, '')} daemon
 
-[L1246] **TEXT:**      Loaded: loaded (/usr/lib/systemd/system/${name}; enabled)
+[L1248] **TEXT:**      Loaded: loaded (/usr/lib/systemd/system/${name}; enabled)
 
-[L1247] **TEXT:**      Active: failed (Result: exit-code) since Tue 09:14:02
+[L1249] **TEXT:**      Active: failed (Result: exit-code) since Tue 09:14:02
 
-[L1248] **TEXT:**    Main PID: 1734 (code=exited, status=1/FAILURE)
+[L1250] **TEXT:**    Main PID: 1734 (code=exited, status=1/FAILURE)
 
-[L1249] **TEXT:** Job for ${name} failed because the control process exited with error code.
+[L1251] **TEXT:** Job for ${name} failed because the control process exited with error code.
 
-[L1250] **TEXT:** See "systemctl status ${name}" and "journalctl -xe" for details.
+[L1252] **TEXT:** See "systemctl status ${name}" and "journalctl -xe" for details.
 
-[L1251] **name:** Service Control
+[L1253] **name:** Service Control
 
-[L1252] **blurb:** At a unit lamp: status shows why a service failed and what it Requires=; restart starts it and everything it needs.
+[L1254] **blurb:** At a unit lamp: status shows why a service failed and what it Requires=; restart starts it and everything it needs.
 
-[L1253] **example:** systemctl status nginx.service
+[L1255] **example:** systemctl status nginx.service
 
-[L1254] **name:** Power Supply
+[L1256] **name:** Power Supply
 
-[L1255] **name:** Fault Spark
+[L1257] **name:** Fault Spark
 
-[L1256] **weakText:** ⚡ Guards a broken spot. Kill it and the fault is fixed.
+[L1258] **weakText:** ⚡ Guards a broken spot. Kill it and the fault is fixed.
 
-[L1257] **real:** A failed unit stays failed until the cause is fixed. `systemctl status` and `journalctl -xe` show the cause.
+[L1259] **real:** A failed unit stays failed until the cause is fixed. `systemctl status` and `journalctl -xe` show the cause.
 
-[L1258] **weakText:** ⏰ Goes off on a schedule: a ring of signals every 3 seconds. Count, then dash through a gap.
+[L1260] **weakText:** ⏰ Goes off on a schedule: a ring of signals every 3 seconds. Count, then dash through a gap.
 
-[L1259] **name:** Crash Loop
+[L1261] **name:** Crash Loop
 
-[L1260] **weakText:** 🔁 Restart=on-failure: it comes back once after you kill it. Kill it twice.
+[L1262] **weakText:** 🔁 Restart=on-failure: it comes back once after you kill it. Kill it twice.
 
-[L1261] **weakText:** 🔌 Sleeps until something comes close, then wakes up fast. Hit it from range before it starts.
+[L1263] **weakText:** 🔌 Sleeps until something comes close, then wakes up fast. Hit it from range before it starts.
 
-[L1262] **name:** Failed Unit Golem
+[L1264] **name:** Failed Unit Golem
 
-[L1263] **title:** The conductor · runs every service on time
+[L1265] **title:** Runs systemd’s timetable · every service on time
 
-[L1264] **title:** The journal · writes everything down
+[L1266] **title:** The journal · writes everything down
 
-[L1265] **title:** Device manager · names every gadget
+[L1267] **title:** Device manager · names every gadget
 
-[L1266] **text:** Turn every lamp green: fix both service chains at the Station
+[L1268] **text:** Turn every lamp green: fix both service chains at the Station
 
-[L1267] **name:** systemd Station
+[L1269] **name:** systemd Station
 
 ## js/ck/station-units.js
 
 ### restart
 
-[L1268] **msg:** Job for ${u.name} failed because the control process exited with error code. See "systemctl status ${u.name}" and "journalctl -xe" for details.
+[L1270] **msg:** Job for ${u.name} failed because the control process exited with error code. See "systemctl status ${u.name}" and "journalctl -xe" for details.
 
-[L1269] **msg:** A dependency job for ${u.name} failed. See 'journalctl -xe' for details.
+[L1271] **msg:** A dependency job for ${u.name} failed. See 'journalctl -xe' for details.
 
 ### status
 
-[L1270] **TEXT:** active (running)
+[L1272] **TEXT:** active (running)
 
-[L1271] **TEXT:** inactive (dead)
+[L1273] **TEXT:** inactive (dead)
 
-[L1272] **inactive (dead):** failed (Result: exit-code)
+[L1274] **inactive (dead):** failed (Result: exit-code)
 
-[L1273] **TEXT:** ● ${u.name} - ${u.desc}
+[L1275] **TEXT:** ● ${u.name} - ${u.desc}
 
-[L1274] **TEXT:**      Active: ${active}
+[L1276] **TEXT:**      Active: ${active}
 
-[L1275] **TEXT:**    Requires=${u.requires.map((r) => get(units, r).name).join(' ')}
+[L1277] **TEXT:**    Requires=${u.requires.map((r) => get(units, r).name).join(' ')}
 
-[L1276] **TEXT:**    Dependency failed for ${u.name}: ${bad.name} is not running.
+[L1278] **TEXT:**    Dependency failed for ${u.name}: ${bad.name} is not running.
 
 ## js/ck/fs-world.js
 
 ### PATH
 
-[L1277] **blurb:** At a folder stump: copy a file into another folder. The original stays where it was.
+[L1279] **blurb:** At a folder stump: copy a file into another folder. The original stays where it was.
 
-[L1278] **example:** cp notes.txt backup/
+[L1280] **example:** cp notes.txt backup/
 
-[L1279] **TEXT:** # cp prints nothing when it works. With -v it would say:
+[L1281] **TEXT:** # cp prints nothing when it works. With -v it would say:
 
-[L1280] **TEXT:** '${a}' -> '${(b || '').replace(//$/, '')}/${a}'
+[L1282] **TEXT:** '${a}' -> '${(b || '').replace(//$/, '')}/${a}'
 
-[L1281] **blurb:** At a folder stump: move a file to another folder, or give it a new name. Nothing is left behind.
+[L1283] **blurb:** At a folder stump: move a file to another folder, or give it a new name. Nothing is left behind.
 
-[L1282] **example:** mv draft.txt report.txt
+[L1284] **example:** mv draft.txt report.txt
 
-[L1283] **TEXT:** # mv prints nothing when it works. With -v it would say:
+[L1285] **TEXT:** # mv prints nothing when it works. With -v it would say:
 
-[L1284] **TEXT:** renamed '${a}' -> '${into ? b + a : b}'
+[L1286] **TEXT:** renamed '${a}' -> '${into ? b + a : b}'
 
-[L1285] **blurb:** At a junk block: delete it for good. There is no Trash in the terminal. A folder needs rm -r.
+[L1287] **blurb:** At a junk block: delete it for good. There is no Trash in the terminal. A folder needs rm -r.
 
-[L1286] **example:** rm old.log
+[L1288] **example:** rm old.log
 
-[L1287] **TEXT:** rm: it is dangerous to operate recursively on '/'
+[L1289] **TEXT:** rm: it is dangerous to operate recursively on '/'
 
-[L1288] **TEXT:** rm: use --no-preserve-root to override this failsafe
+[L1290] **TEXT:** rm: use --no-preserve-root to override this failsafe
 
-[L1289] **TEXT:** # The one safety net rm has. Never override it.
+[L1291] **TEXT:** # The one safety net rm has. Never override it.
 
-[L1290] **TEXT:** rm: cannot remove '/': Is a directory
+[L1292] **TEXT:** rm: cannot remove '/': Is a directory
 
-[L1291] **TEXT:** # And with -r it would try to delete the whole system. Try a single file, like: rm old.log
+[L1293] **TEXT:** # And with -r it would try to delete the whole system. Try a single file, like: rm old.log
 
-[L1292] **TEXT:** every file in this folder
+[L1294] **TEXT:** every file in this folder
 
-[L1293] **TEXT:** everything on the whole machine
+[L1295] **TEXT:** everything on the whole machine
 
-[L1294] **everything on the whole machine:** your whole home folder, /home/colonel
+[L1296] **everything on the whole machine:** your whole home folder, /home/colonel
 
-[L1295] **TEXT:** # Stop. The shell expands ${t} before rm even starts, so rm never sees it.
+[L1297] **TEXT:** # Stop. The shell expands ${t} before rm even starts, so rm never sees it.
 
-[L1296] **TEXT:** # It would delete ${what}. No warning, no Trash, no undo.
+[L1298] **TEXT:** # It would delete ${what}. No warning, no Trash, no undo.
 
-[L1297] **TEXT:** # Try a single file, like: rm old.log
+[L1299] **TEXT:** # Try a single file, like: rm old.log
 
-[L1298] **TEXT:** rm: cannot remove '${t}': Is a directory
+[L1300] **TEXT:** rm: cannot remove '${t}': Is a directory
 
-[L1299] **TEXT:** # A folder needs -r: rm -r 
+[L1301] **TEXT:** # A folder needs -r: rm -r 
 
-[L1300] **TEXT:** # rm prints nothing when it works. With -v it would say:
+[L1302] **TEXT:** # rm prints nothing when it works. With -v it would say:
 
-[L1301] **TEXT:** removed directory '${t}'
+[L1303] **TEXT:** removed directory '${t}'
 
-[L1302] **TEXT:** removed '${t}'
+[L1304] **TEXT:** removed '${t}'
 
-[L1303] **TEXT:** # No Trash. It is gone.
+[L1305] **TEXT:** # No Trash. It is gone.
 
-[L1304] **blurb:** At a gate or burrow: change who may read (r), write (w) and run (x) it: owner, group, others.
+[L1306] **blurb:** At a gate or burrow: change who may read (r), write (w) and run (x) it: owner, group, others.
 
-[L1305] **example:** chmod +x open.sh
+[L1307] **example:** chmod +x open.sh
 
-[L1306] **TEXT:** chmod: missing operand
+[L1308] **TEXT:** chmod: missing operand
 
-[L1307] **TEXT:** Try: chmod +x open.sh
+[L1309] **TEXT:** Try: chmod +x open.sh
 
-[L1308] **TEXT:** $ ls -l ${m[2]}
+[L1310] **TEXT:** $ ls -l ${m[2]}
 
-[L1309] **TEXT:** -${mode} 1 colonel colonel 120 Dec  9 09:14 ${m[2]}
+[L1311] **TEXT:** -${mode} 1 colonel colonel 120 Dec  9 09:14 ${m[2]}
 
-[L1310] **cmd:** chmod 755
+[L1312] **cmd:** chmod 755
 
-[L1311] **blurb:** numeric modes: set all nine bits at once (r=4 w=2 x=1, so 755 is rwxr-xr-x)
+[L1313] **blurb:** numeric modes: set all nine bits at once (r=4 w=2 x=1, so 755 is rwxr-xr-x)
 
-[L1312] **name:** NVMe SSD
+[L1314] **name:** NVMe SSD
 
-[L1313] **name:** Broken Link
+[L1315] **name:** Broken Link
 
-[L1314] **weakText:** 🔗 Points at nothing, so it never stays put: it blinks next to you, then fires. Strike right after it lands.
+[L1316] **weakText:** 🔗 Points at nothing, so it never stays put: it blinks next to you, then fires. Strike right after it lands.
 
-[L1315] **name:** Tmp Mite
+[L1317] **name:** Tmp Mite
 
-[L1316] **weakText:** 🧹 Fast and fragile, and they never last: /tmp gets cleaned. Pick them off from range.
+[L1318] **weakText:** 🧹 Fast and fragile, and they never last: /tmp gets cleaned. Pick them off from range.
 
-[L1317] **name:** Disk Hog
+[L1319] **name:** Disk Hog
 
-[L1318] **weakText:** 🐗 It grows as it fills the disk, and gets slower as it grows. Hit it early.
+[L1320] **weakText:** 🐗 It grows as it fills the disk, and gets slower as it grows. Hit it early.
 
-[L1319] **name:** Permission Gremlin
+[L1321] **name:** Permission Gremlin
 
-[L1320] **weakText:** 🔒 Locks itself (Permission denied!), then unlocks and darts at you. Strike while it is open.
+[L1322] **weakText:** 🔒 Locks itself (Permission denied!), then unlocks and darts at you. Strike while it is open.
 
-[L1321] **name:** Permission Gremlin King
+[L1323] **name:** Permission Gremlin King
 
-[L1322] **title:** The librarian · knows where everything is kept
+[L1324] **title:** The librarian · knows where everything is kept
 
-[L1323] **title:** The groundskeeper · clears the dead wood
+[L1325] **title:** The groundskeeper · clears the dead wood
 
-[L1324] **title:** The gate owl · decides who goes where
+[L1326] **title:** The gate owl · decides who goes where
 
-[L1325] **title:** A stump with a number · remembers every file
+[L1327] **title:** A stump with a number · remembers every file
 
-[L1326] **title:** Keeper of /lost+found · has no name either
+[L1328] **title:** Keeper of /lost+found · has no name either
 
-[L1327] **text:** Put the Forest in order: solve all three puzzle groves
+[L1329] **text:** Put the Forest in order: solve all three puzzle groves
 
-[L1328] **name:** Filesystem Forest
+[L1330] **name:** Filesystem Forest
 
 ## js/ck/fs-files.js
 
 ### chmod
 
-[L1329] **TEXT:** ${dir ? 'd' : '-'}${mode} ${dir ? 2 : 1} colonel colonel ${dir ? 4096 : 120} Dec  9 09:14 ${name}
+[L1331] **TEXT:** ${dir ? 'd' : '-'}${mode} ${dir ? 2 : 1} colonel colonel ${dir ? 4096 : 120} Dec  9 09:14 ${name}
 
 ### dirActions
 
-[L1330] **label:** cp ${fpath(from, file)} ${to.path}/
+[L1332] **label:** cp ${fpath(from, file)} ${to.path}/
 
-[L1331] **label:** mv ${fpath(from, file)} ${to.path}/
+[L1333] **label:** mv ${fpath(from, file)} ${to.path}/
 
-[L1332] **label:** mv ${fpath(from, file)} ${fpath(from, nn)}
+[L1334] **label:** mv ${fpath(from, file)} ${fpath(from, nn)}
 
 ### applyDir
 
-[L1333] **msg:** cp: cannot stat '${op.file}': No such file or directory
+[L1335] **msg:** cp: cannot stat '${op.file}': No such file or directory
 
-[L1334] **msg:** '${fpath(from, op.file)}' -> '${fpath(live.dirs[op.ti], op.file)}'
+[L1336] **msg:** '${fpath(from, op.file)}' -> '${fpath(live.dirs[op.ti], op.file)}'
 
-[L1335] **msg:** renamed '${fpath(from, op.file)}' -> '${fpath(live.dirs[op.ti], op.file)}'
+[L1337] **msg:** renamed '${fpath(from, op.file)}' -> '${fpath(live.dirs[op.ti], op.file)}'
 
-[L1336] **msg:** renamed '${fpath(from, op.file)}' -> '${fpath(from, op.name)}'
+[L1338] **msg:** renamed '${fpath(from, op.file)}' -> '${fpath(from, op.name)}'
 
 ### junkActions
 
-[L1337] **label:** mv ${j.name} ~/Pictures/
+[L1339] **label:** mv ${j.name} ~/Pictures/
 
-[L1338] **label:** rm ${j.name}
+[L1340] **label:** rm ${j.name}
 
-[L1339] **label:** rm -r ${j.name}
+[L1341] **label:** rm -r ${j.name}
 
 ### applyJunk
 
-[L1340] **msg:** renamed '${j.name}' -> '~/Pictures/${j.name}'
+[L1342] **msg:** renamed '${j.name}' -> '~/Pictures/${j.name}'
 
-[L1341] **msg:** rm: cannot remove '${j.name}': Is a directory
+[L1343] **msg:** rm: cannot remove '${j.name}': Is a directory
 
-[L1342] **TEXT:** removed directory '${j.name}'
+[L1344] **TEXT:** removed directory '${j.name}'
 
-[L1343] **TEXT:** removed '${j.name}'
+[L1345] **TEXT:** removed '${j.name}'
 
 ### gateActions
 
-[L1344] **label:** chmod ${m} ${g.name}
+[L1346] **label:** chmod ${m} ${g.name}
 
-[L1345] **TEXT:** chmod ${m} ${g.name}
+[L1347] **TEXT:** chmod ${m} ${g.name}
 
 ### applyGate
 
-[L1346] **msg:** bash: ./${g.name}: Permission denied
+[L1348] **msg:** bash: ./${g.name}: Permission denied
 
-[L1347] **msg:** ${g.name}: gate unlocked
+[L1349] **msg:** ${g.name}: gate unlocked
 
 ### burrowActions
 
-[L1348] **label:** chmod ${m} ${b.name}
+[L1350] **label:** chmod ${m} ${b.name}
 
-[L1349] **TEXT:** chmod ${m} ${b.name}
+[L1351] **TEXT:** chmod ${m} ${b.name}
 
 ## js/ck/bash-world.js
 
 ### SPICES
 
-[L1350] **TEXT:** pepper 40 sacks
+[L1352] **TEXT:** pepper 40 sacks
 
-[L1351] **TEXT:** cumin 8 jars
+[L1353] **TEXT:** cumin 8 jars
 
-[L1352] **TEXT:** cardamom 15 pods
+[L1354] **TEXT:** cardamom 15 pods
 
-[L1353] **TEXT:** pepper 2 sacks
+[L1355] **TEXT:** pepper 2 sacks
 
 ### SIGNAL
 
-[L1354] **TEXT:** 03:10:55 sched: tick
+[L1356] **TEXT:** 03:10:55 sched: tick
 
-[L1355] **TEXT:** 03:11:02 liltux: help? it's dark in here
+[L1357] **TEXT:** 03:11:02 liltux: help? it's dark in here
 
-[L1356] **TEXT:** 03:12:40 pip: all quiet
+[L1358] **TEXT:** 03:12:40 pip: all quiet
 
-[L1357] **TEXT:** 03:13:31 liltux: someone is typing as the colonel
+[L1359] **TEXT:** 03:13:31 liltux: someone is typing as the colonel
 
-[L1358] **TEXT:** 03:13:58 journald: rotated
+[L1360] **TEXT:** 03:13:58 journald: rotated
 
-[L1359] **TEXT:** 03:14:09 sched: tick
+[L1361] **TEXT:** 03:14:09 sched: tick
 
 ### P
 
-[L1360] **TEXT:** # ${other.cmd} is a real command, but no stall here sells it.
+[L1362] **TEXT:** # ${other.cmd} is a real command, but no stall here sells it.
 
-[L1361] **TEXT:** # The stalls sell: cat, grep, sort, uniq, head, tail, wc.
+[L1363] **TEXT:** # The stalls sell: cat, grep, sort, uniq, head, tail, wc.
 
-[L1362] **name:** Find lines
+[L1364] **name:** Find lines
 
-[L1363] **blurb:** At a command stall: grep keeps only the lines that contain a word.
+[L1365] **blurb:** At a command stall: grep keeps only the lines that contain a word.
 
-[L1364] **example:** grep saffron spices.txt
+[L1366] **example:** grep saffron spices.txt
 
-[L1365] **TEXT:** Usage: grep [OPTION]... PATTERNS [FILE]...
+[L1367] **TEXT:** Usage: grep [OPTION]... PATTERNS [FILE]...
 
-[L1366] **TEXT:** Try: grep saffron spices.txt
+[L1368] **TEXT:** Try: grep saffron spices.txt
 
-[L1367] **out:** # no line matched, so grep printed nothing
+[L1369] **out:** # no line matched, so grep printed nothing
 
-[L1368] **cmd:** grep -v
+[L1370] **cmd:** grep -v
 
-[L1369] **blurb:** invert the match: print every line that does NOT contain the word
+[L1371] **blurb:** invert the match: print every line that does NOT contain the word
 
-[L1370] **blurb:** At a command stall: feed what one command prints into the next one.
+[L1372] **blurb:** At a command stall: feed what one command prints into the next one.
 
-[L1371] **example:** cat orders.txt | sort
+[L1373] **example:** cat orders.txt | sort
 
-[L1372] **TEXT:** # A pipe joins two commands: put | between them.
+[L1374] **TEXT:** # A pipe joins two commands: put | between them.
 
-[L1373] **TEXT:** Try: cat orders.txt | sort
+[L1375] **TEXT:** Try: cat orders.txt | sort
 
-[L1374] **out:** # nothing came out the end of the pipe
+[L1376] **out:** # nothing came out the end of the pipe
 
-[L1375] **name:** Save to a file
+[L1377] **name:** Save to a file
 
-[L1376] **blurb:** At the order crate: save what comes out of the pipeline into a file instead of the screen.
+[L1378] **blurb:** At the order crate: save what comes out of the pipeline into a file instead of the screen.
 
-[L1377] **example:** sort orders.txt > sorted.txt
+[L1379] **example:** sort orders.txt > sorted.txt
 
-[L1378] **TEXT:** # > needs a file name after it.
+[L1380] **TEXT:** # > needs a file name after it.
 
-[L1379] **TEXT:** Try: sort orders.txt > sorted.txt
+[L1381] **TEXT:** Try: sort orders.txt > sorted.txt
 
-[L1380] **TEXT:** # > printed nothing on screen: it all went into ${r.line.out}.
+[L1382] **TEXT:** # > printed nothing on screen: it all went into ${r.line.out}.
 
-[L1381] **TEXT:** $ cat ${r.line.out}
+[L1383] **TEXT:** $ cat ${r.line.out}
 
-[L1382] **name:** Network Card
+[L1384] **name:** Network Card
 
 ### SIGPIPE
 
-[L1383] **weakText:** ✳️ Hit it and it expands into two smaller copies, the way * expands into every matching name. Finish the pieces.
+[L1385] **weakText:** ✳️ Hit it and it expands into two smaller copies, the way * expands into every matching name. Finish the pieces.
 
-[L1384] **name:** Alias Mimic
+[L1386] **name:** Alias Mimic
 
-[L1385] **weakText:** 🎭 Looks like a barrel until you get close. ls shows what it really is. Then hit it.
+[L1387] **weakText:** 🎭 Looks like a barrel until you get close. ls shows what it really is. Then hit it.
 
-[L1386] **name:** Unclosed Quote
+[L1388] **name:** Unclosed Quote
 
-[L1387] **weakText:** ❝ Throws a quote that comes back to it, like bash waiting at the > prompt for the closing quote. trap it back.
+[L1389] **weakText:** ❝ Throws a quote that comes back to it, like bash waiting at the > prompt for the closing quote. trap it back.
 
-[L1388] **name:** Pipe Writer
+[L1390] **name:** Pipe Writer
 
-[L1389] **weakText:** 🚰 Tough, and it never stops writing. Kill the reader at the other end of its pipe and it stops at once: SIGPIPE.
+[L1391] **weakText:** 🚰 Tough, and it never stops writing. Kill the reader at the other end of its pipe and it stops at once: SIGPIPE.
 
-[L1390] **name:** Pipe Reader
+[L1392] **name:** Pipe Reader
 
-[L1391] **weakText:** 🔚 The end of a pipe. Kill it and the writer feeding it dies too.
+[L1393] **weakText:** 🔚 The end of a pipe. Kill it and the writer feeding it dies too.
 
-[L1392] **name:** Pipe Serpent
+[L1394] **name:** Pipe Serpent
 
-[L1393] **name:** Background Job
+[L1395] **name:** Background Job
 
-[L1394] **weakText:** ⏯️ Fades into the background, out of reach, and shoots from there. Wait for it to come to the foreground, then hit it.
+[L1396] **weakText:** ⏯️ Fades into the background, out of reach, and shoots from there. Wait for it to come to the foreground, then hit it.
 
-[L1395] **real:** Put & after a command and it runs in the background while you keep typing: `sleep 60 &`. `jobs` lists them, `fg %1` brings job 1 back to the foreground, Ctrl+Z then `bg` sends one away again.
+[L1397] **real:** Put & after a command and it runs in the background while you keep typing: `sleep 60 &`. `jobs` lists them, `fg %1` brings job 1 back to the foreground, Ctrl+Z then `bg` sends one away again.
 
-[L1396] **name:** Serpent Segment
+[L1398] **name:** Serpent Segment
 
-[L1397] **real:** Each segment is one command in the pipeline, busy writing into the next. Only the last reader can be stopped.
+[L1399] **real:** Each segment is one command in the pipeline, busy writing into the next. Only the last reader can be stopped.
 
-[L1398] **title:** The bazaar keeper · she is the shell
+[L1400] **title:** The bazaar keeper · she is the shell
 
-[L1399] **title:** The pipefitter · joins commands together
+[L1401] **title:** The pipefitter · joins commands together
 
-[L1400] **title:** $PATH · knows where every command lives
+[L1402] **title:** $PATH · knows where every command lives
 
-[L1401] **title:** Keeper of ~/.bash_history
+[L1403] **title:** Keeper of ~/.bash_history
 
-[L1402] **text:** Fill every order in the Bazaar: solve all three pipe jobs
+[L1404] **text:** Fill every order in the Bazaar: solve all three pipe jobs
 
-[L1403] **name:** Bash Bazaar
+[L1405] **name:** Bash Bazaar
 
-[L1404] **goal:** saffron 12 tins
+[L1406] **goal:** saffron 12 tins
 
-[L1405] **TEXT:** saffron 3 bundles
+[L1407] **TEXT:** saffron 3 bundles
 
-[L1406] **TEXT:** grep pepper
+[L1408] **TEXT:** grep pepper
 
-[L1407] **answer:** grep saffron
+[L1409] **answer:** grep saffron
 
-[L1408] **TEXT:** head -n 3
+[L1410] **TEXT:** head -n 3
 
-[L1409] **TEXT:** wc -l
+[L1411] **TEXT:** wc -l
 
-[L1410] **goal:** 03:14:07 liltux: SOS. traced to pid 0. host: colonel
+[L1412] **goal:** 03:14:07 liltux: SOS. traced to pid 0. host: colonel
 
-[L1411] **TEXT:** grep sched
+[L1413] **TEXT:** grep sched
 
-[L1412] **TEXT:** head -n 1
+[L1414] **TEXT:** head -n 1
 
-[L1413] **TEXT:** wc -l
+[L1415] **TEXT:** wc -l
 
-[L1414] **answer:** grep liltux
+[L1416] **answer:** grep liltux
 
-[L1415] **TEXT:** tail -n 1
+[L1417] **TEXT:** tail -n 1
 
 ## js/ck/bash-pipes.js
 
 ### run
 
-[L1416] **TEXT:** bash: ${st.cmd}: command not found
+[L1418] **TEXT:** bash: ${st.cmd}: command not found
 
 ### stallActions
 
-[L1417] **label:** ${fmt(s)}${f ? ' ' + f : ''}
+[L1419] **label:** ${fmt(s)}${f ? ' ' + f : ''}
 
-[L1418] **label:** | ${fmt(s)}
+[L1420] **label:** | ${fmt(s)}
 
-[L1419] **label:** Start over
+[L1421] **label:** Start over
 
-[L1420] **TEXT:** ↺ Start over
+[L1422] **TEXT:** ↺ Start over
 
 ## js/ck/core-world.js
 
 ### W
 
-[L1421] **weakText:** 🐕 A guard that barks if the system stops answering. It chases and bites. Hit it.
+[L1423] **weakText:** 🐕 A guard that barks if the system stops answering. It chases and bites. Hit it.
 
-[L1422] **real:** A watchdog is a timer the system must keep resetting. If the kernel hangs and stops “petting” it, the watchdog reboots the machine. Linux has one at /dev/watchdog.
+[L1424] **real:** A watchdog is a timer the system must keep resetting. If the kernel hangs and stops “petting” it, the watchdog reboots the machine. Linux has one at /dev/watchdog.
 
-[L1423] **name:** Audit Eye
+[L1425] **name:** Audit Eye
 
-[L1424] **weakText:** 👁 It logs everything you do and throws the log at you. trap it back.
+[L1426] **weakText:** 👁 It logs everything you do and throws the log at you. trap it back.
 
-[L1425] **real:** auditd is the Linux audit daemon. It writes security events (who ran what, who opened which file) to /var/log/audit/audit.log, and `ausearch` reads them back.
+[L1427] **real:** auditd is the Linux audit daemon. It writes security events (who ran what, who opened which file) to /var/log/audit/audit.log, and `ausearch` reads them back.
 
-[L1426] **real:** PID 0 is the idle task (swapper). It can’t be killed: the kernel runs it whenever nothing else needs the CPU. It isn’t evil. It’s just what the kernel does when it rests.
+[L1428] **real:** PID 0 is the idle task (swapper). It can’t be killed: the kernel runs it whenever nothing else needs the CPU. It isn’t evil. It’s just what the kernel does when it rests.
 
-[L1427] **name:** Tile Thief
+[L1429] **name:** Tile Thief
 
-[L1428] **weakText:** 🦝 It steals tiles off your command line. Shoot it to get them back.
+[L1430] **weakText:** 🦝 It steals tiles off your command line. Shoot it to get them back.
 
-[L1429] **real:** A thief is a made-up creature. The real lesson: a command missing one word is a different command, or none at all.
+[L1431] **real:** A thief is a made-up creature. The real lesson: a command missing one word is a different command, or none at all.
 
-[L1430] **name:** Lil Tux
+[L1432] **name:** Lil Tux
 
-[L1431] **title:** a voice in the dark
+[L1433] **title:** a voice in the dark
 
-[L1432] **title:** PID 0 · swapper/0
+[L1434] **title:** PID 0 · swapper/0
 
-[L1433] **name:** The NullNux Paradox
+[L1435] **name:** The NullNux Paradox
 
-[L1434] **TEXT:** Home Again
+[L1436] **TEXT:** Home Again
 
 ### BLURBS
 
-[L1435] **c21:** Home. The lights are on.
+[L1437] **c21:** Home. The lights are on.
 
 ## js/ck/core-history.js
 
 ### ACTS
 
-[L1436] **sab:** echo 0 > /sys/class/liltux/enable
+[L1438] **sab:** echo 0 > /sys/class/liltux/enable
 
-[L1437] **cmd:** echo 1 > /sys/class/liltux/enable
+[L1439] **cmd:** echo 1 > /sys/class/liltux/enable
 
-[L1438] **sab:** sudo dnf remove liltux-tools
+[L1440] **sab:** sudo dnf remove liltux-tools
 
-[L1439] **cmd:** sudo dnf history undo last
+[L1441] **cmd:** sudo dnf history undo last
 
-[L1440] **sab:** kill -STOP 4242
+[L1442] **sab:** kill -STOP 4242
 
-[L1441] **cmd:** kill -CONT 4242
+[L1443] **cmd:** kill -CONT 4242
 
-[L1442] **sab:** renice -n 19 -p 4242
+[L1444] **sab:** renice -n 19 -p 4242
 
-[L1443] **cmd:** sudo renice -n 0 -p 4242
+[L1445] **cmd:** sudo renice -n 0 -p 4242
 
-[L1444] **sab:** sudo systemctl stop liltux.service
+[L1446] **sab:** sudo systemctl stop liltux.service
 
-[L1445] **cmd:** sudo systemctl start liltux.service
+[L1447] **cmd:** sudo systemctl start liltux.service
 
-[L1446] **sab:** sudo systemctl mask liltux.service
+[L1448] **sab:** sudo systemctl mask liltux.service
 
-[L1447] **cmd:** sudo systemctl unmask liltux.service
+[L1449] **cmd:** sudo systemctl unmask liltux.service
 
-[L1448] **sab:** sudo chmod 000 /dev/shm/.cage
+[L1450] **sab:** sudo chmod 000 /dev/shm/.cage
 
-[L1449] **cmd:** sudo chmod 755 /dev/shm/.cage
+[L1451] **cmd:** sudo chmod 755 /dev/shm/.cage
 
-[L1450] **sab:** sudo chmod -x /home/liltux/wake.sh
+[L1452] **sab:** sudo chmod -x /dev/shm/.cage/wake.sh
 
-[L1451] **cmd:** sudo chmod +x /home/liltux/wake.sh
+[L1453] **cmd:** sudo chmod +x /dev/shm/.cage/wake.sh
 
-[L1452] **sab:** alias liltux='echo nobody home'
+[L1454] **sab:** alias liltux='echo nobody home'
 
-[L1453] **cmd:** unalias liltux
+[L1455] **cmd:** unalias liltux
 
 ### PRE
 
-[L1454] **TEXT:** echo "nobody look in /dev/shm" > /dev/null
+[L1456] **TEXT:** echo "nobody look in /dev/shm" > /dev/null
 
-[L1455] **TEXT:** history -d 1337
+[L1457] **TEXT:** history -d 1337
 
-[L1456] **TEXT:** ${String(n).padStart(5)}  ${cmd}
+[L1458] **TEXT:** ${String(n).padStart(5)}  ${cmd}
 
 ### ROOT_STEPS
 
-[L1457] **cmd:** ps -ef | grep nullnux
+[L1459] **cmd:** ps -ef | grep nullnux
 
-[L1458] **cmd:** sudo mv /dev/shm/.cage /home/liltux
+[L1460] **cmd:** sudo mv /dev/shm/.cage /home/liltux
 
-[L1459] **cmd:** sudo systemctl start liltux.service
+[L1461] **cmd:** sudo systemctl start liltux.service
 
-[L1460] **cmd:** kill -CONT 4242
+[L1462] **cmd:** kill -CONT 4242
 
 ### fragment
 
-[L1461] **watchdog:** a kill strike
+[L1463] **watchdog:** a kill strike
 
-[L1462] **auditd:** its own log sent back with trap
+[L1464] **auditd:** its own log sent back with trap
 
-[L1463] **tileThief:** any hit
+[L1465] **tileThief:** any hit
 
 ## js/ck/drops.js
 
 ### LOCKS
 
-[L1464] **cmd:** ls -a
+[L1466] **cmd:** ls -a
 
-[L1465] **cmd:** cd /boot
+[L1467] **cmd:** cd /boot
 
-[L1466] **cmd:** ps -ef
+[L1468] **cmd:** ps -ef
 
-[L1467] **cmd:** kill -TERM 1312
+[L1469] **cmd:** kill -TERM 1312
 
-[L1468] **cmd:** renice -n 19 -p 2048
+[L1470] **cmd:** renice -n 19 -p 2048
 
-[L1469] **cmd:** kill -9 2048
+[L1471] **cmd:** kill -9 2048
 
-[L1470] **cmd:** systemctl restart chronyd
+[L1472] **cmd:** systemctl restart chronyd
 
-[L1471] **cmd:** systemctl list-timers
+[L1473] **cmd:** systemctl list-timers
 
-[L1472] **cmd:** systemctl start cups.socket
+[L1474] **cmd:** systemctl start cups.socket
 
-[L1473] **cmd:** systemctl --failed
+[L1475] **cmd:** systemctl --failed
 
-[L1474] **cmd:** ls -l
+[L1476] **cmd:** ls -l
 
-[L1475] **cmd:** df -h
+[L1477] **cmd:** df -h
 
-[L1476] **cmd:** du -sh *
+[L1478] **cmd:** du -sh *
 
-[L1477] **cmd:** chmod 755 run.sh
+[L1479] **cmd:** chmod 755 run.sh
 
-[L1478] **cmd:** echo *.txt
+[L1480] **cmd:** echo *.txt
 
-[L1479] **cmd:** type ll
+[L1481] **cmd:** type ll
 
-[L1480] **cmd:** grep "12 tins" spices.txt
+[L1482] **cmd:** grep "12 tins" spices.txt
 
-[L1481] **TEXT:** "12 tins"
+[L1483] **TEXT:** "12 tins"
 
-[L1482] **TEXT:** "12 tins"
+[L1484] **TEXT:** "12 tins"
 
-[L1483] **cmd:** yes | head -n 3
+[L1485] **cmd:** yes | head -n 3
 
-[L1484] **cmd:** sort orders.txt | uniq -c
+[L1486] **cmd:** sort orders.txt | uniq -c
 
 ### HOW
 
-[L1485] **glitchMite:** any hit
+[L1487] **glitchMite:** any hit
 
-[L1486] **loopWisp:** finishing it with an echo bolt
+[L1488] **loopWisp:** finishing it with an echo bolt
 
-[L1487] **forker:** a hit while ps shows it
+[L1489] **forker:** a hit while ps shows it
 
-[L1488] **forkImp:** a hit while ps shows it
+[L1490] **forkImp:** a hit while ps shows it
 
-[L1489] **zombie:** reaping (kill its parent)
+[L1491] **zombie:** reaping (kill its parent)
 
-[L1490] **spinlock:** a hit while trap has it stunned, or its own reflected signal
+[L1492] **spinlock:** a hit while trap has it stunned, or its own reflected signal
 
-[L1491] **timerUnit:** its own signal sent back with trap, or a hit while trap has it stunned
+[L1493] **timerUnit:** its own signal sent back with trap, or a hit while trap has it stunned
 
-[L1492] **crashLoop:** killing it again after it restarts
+[L1494] **crashLoop:** killing it again after it restarts
 
-[L1493] **socketUnit:** finishing it with an echo bolt
+[L1495] **socketUnit:** finishing it with an echo bolt
 
-[L1494] **tmpMite:** finishing it with an echo bolt
+[L1496] **tmpMite:** finishing it with an echo bolt
 
-[L1495] **faultSpark:** a kill strike
+[L1497] **faultSpark:** a kill strike
 
-[L1496] **brokenLink:** a kill strike
+[L1498] **brokenLink:** a kill strike
 
-[L1497] **gremlin:** a kill strike
+[L1499] **gremlin:** a kill strike
 
-[L1498] **diskHog:** a charged kill -9
+[L1500] **diskHog:** a charged kill -9
 
-[L1499] **strayPointer:** any hit
+[L1501] **strayPointer:** any hit
 
-[L1500] **glob:** finishing a piece after it expands (not one big blow)
+[L1502] **glob:** finishing a piece after it expands (not one big blow)
 
-[L1501] **aliasMimic:** a hit while ls shows what it is
+[L1503] **aliasMimic:** a hit while ls shows what it is
 
-[L1502] **quote:** its own quote sent back with trap
+[L1504] **quote:** its own quote sent back with trap
 
-[L1503] **pipeReader:** a hit before its writer dies
+[L1505] **pipeReader:** a hit before its writer dies
 
-[L1504] **pipeWriter:** killing its reader (SIGPIPE)
+[L1506] **pipeWriter:** killing its reader (SIGPIPE)
 
-[L1505] **bgJob:** a hit while it’s in the foreground
+[L1507] **bgJob:** a hit while it’s in the foreground
 
 ### matched
 
-[L1506] **TEXT:** a kill strike (or a charged kill -9, once you have it)
+[L1508] **TEXT:** a kill strike (or a charged kill -9, once you have it)
 
-[L1507] **TEXT:** a kill strike
+[L1509] **TEXT:** a kill strike
 
 ### STRAY
 
-[L1508] **name:** Stray Pointer
+[L1510] **name:** Stray Pointer
 
-[L1509] **weakText:** 🏃 It grabbed a lost code tile and runs. Any hit makes it drop it.
+[L1511] **weakText:** 🏃 It grabbed a lost code tile and runs. Any hit makes it drop it.
 
-[L1510] **real:** A dangling pointer still points at memory that was freed. Reading through one is a classic bug: the data there may be anything.
+[L1512] **real:** A dangling pointer still points at memory that was freed. Reading through one is a classic bug: the data there may be anything.
 
 ## js/ck/tiles.js
 
 ### NEAR
 
-[L1511] **TEXT:** .
+[L1513] **TEXT:** .
 
-[L1512] **TEXT:** .
+[L1514] **TEXT:** .
 
-[L1513] **TEXT:** ..
+[L1515] **TEXT:** ..
 
-[L1514] **TEXT:** "12 tins"
+[L1516] **TEXT:** "12 tins"
 
 ## js/ck/rules.js
 
 ### doorInfo
 
-[L1515] **TEXT:** Fight!
+[L1517] **TEXT:** Fight!
 
-[L1516] **TEXT:** Clear this room first
+[L1518] **TEXT:** Clear this room first
 
-[L1517] **Clear this room first:** Not found yet
+[L1519] **Clear this room first:** Not found yet
 
-[L1518] **TEXT:** Hidden crack: ls -a, then kill
+[L1520] **TEXT:** Hidden crack: ls -a, then kill
 
-[L1519] **TEXT:** Set the path sign: cd /boot
+[L1521] **TEXT:** Set the path sign: cd /boot
 
-[L1520] **TEXT:** echo the switch
+[L1522] **TEXT:** echo the switch
 
-[L1521] **label:** ???
+[L1523] **label:** ???
 
