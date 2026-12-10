@@ -7,6 +7,7 @@ const toURL = (f) => require('url').pathToFileURL(path.resolve(__dirname, f)).hr
 const INDEX = toURL('../../index.html') + '?ckdebug';
 const KEY = 'lilnux.save.v1';
 const MIN_SPAN = 8; // a solid tile needs at least half its width drawn
+const MIN_DRAWN = 80; // ...and about a third of its area: a 3 px pole on a 16 px tile is an invisible wall (Station lamp posts)
 
 const open = [];
 async function openWith(b, o, opts) {
@@ -29,18 +30,18 @@ async function openWith(b, o, opts) {
 // Walk every room of every region in one state; returns the invisible solid tiles.
 // `mutate` (a function source string) changes the save before each room is entered.
 function audit(pg, label, mutate) {
-  return pg.evaluate(([label2, min, src]) => {
+  return pg.evaluate(([label2, min, minDrawn, src]) => {
     const m = CK._test.main; const out = [];
     const fn = src ? new Function('state', 'region', 'id', src) : null;
     for (const reg of CK.World.REGIONS) {
       for (const id of Object.keys(reg.nodes)) {
         if (fn && fn(m.state, reg, id) === false) continue;
         m.enter(reg.id, id);
-        for (const c of m.scene.coverage()) if (c.span < min) out.push({ state: label2, room: `${reg.id}/${id}`, tx: c.tx, ty: c.ty, c: c.c, span: c.span });
+        for (const c of m.scene.coverage()) if (c.span < min || c.drawn < minDrawn) out.push({ state: label2, room: `${reg.id}/${id}`, tx: c.tx, ty: c.ty, c: c.c, span: c.span, drawn: c.drawn });
       }
     }
     return out;
-  }, [label, MIN_SPAN, mutate || null]);
+  }, [label, MIN_SPAN, MIN_DRAWN, mutate || null]);
 }
 
 const tests = {
@@ -55,7 +56,7 @@ const tests = {
     all.push(...await audit(pg, 'liltux taken', `
       if (id !== region.home) return false;
       state.story.liltuxMet = true; state.story.liltuxTaken = true;`));
-    if (all.length) console.log('    invisible solid tiles:\n' + all.map((h) => `    ${h.state.padEnd(13)} ${h.room.padEnd(14)} (${h.tx},${h.ty}) '${h.c}' span ${h.span}`).join('\n'));
+    if (all.length) console.log('    invisible solid tiles:\n' + all.map((h) => `    ${h.state.padEnd(13)} ${h.room.padEnd(14)} (${h.tx},${h.ty}) '${h.c}' span ${h.span} drawn ${h.drawn}`).join('\n'));
     assert.deepEqual(pg.errs, []);
     assert.equal(all.length, 0, `${all.length} invisible solid tiles`);
   },
