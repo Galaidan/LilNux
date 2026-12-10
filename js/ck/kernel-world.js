@@ -66,7 +66,7 @@
     sched: {
       id: 'sched', name: 'Sched', title: 'The scheduler · juggles every process', color: '#8b5cff',
       lines: [
-        'Hup! Hup! Don’t mind me, Colonel, I’m juggling. Two hundred and twelve processes, one CPU core each, and all of them want a turn RIGHT NOW.',
+        'Hup! Hup! Don’t mind me, Colonel, I’m juggling. Two hundred and twelve processes, a handful of CPU cores, and all of them want a turn RIGHT NOW.',
         'I’m Sched, the scheduler. Every process gets a slice of CPU time, a few milliseconds, then I swap in the next one. Fast enough and it looks like they all run at once.',
         'Every process has a number, its PID, and a parent: the process that forked it. Pip is PID 1, the great-great-grandparent of nearly everything.',
         'Something in here is forking out of control. Hitting the children won’t help; the parent just makes more. Find the parent.',

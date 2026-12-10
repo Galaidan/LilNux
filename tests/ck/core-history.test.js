@@ -16,7 +16,7 @@ test('each reverse lock accepts its command and real variants, and never the sab
 test('Reclaim undoes newest first and the hints fade in threes', () => {
   assert.equal(H.twinOf('c11'), 'c9'); assert.equal(H.twinOf('c19'), 'c1');
   assert.deepEqual(H.RECLAIM.map(H.levelOf), [1, 1, 1, 2, 2, 2, 3, 3, 3]);
-  const L = D.lock('c12'); assert.equal(L.act, 'wake'); assert.equal(L.level, 1); assert.ok(L.test.test('sudo chmod +x /home/liltux/wake.sh'));
+  const L = D.lock('c12'); assert.equal(L.act, 'wake'); assert.equal(L.level, 1); assert.ok(L.test.test('sudo chmod +x /dev/shm/.cage/wake.sh'));
 });
 test('trays: level 1 only the answer, level 2 adds its decoys, level 3 adds the codex; a missing key stays out', () => {
   const l1 = D.lock('c11'); const t1 = H.trayLevel(l1, { drops: ['unalias'], seed: 3 });
