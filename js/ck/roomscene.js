@@ -451,7 +451,11 @@
         case 'unit': { // a status lamp: post, hood, and the lamp in its unit's colour (green active, red failed, grey inactive)
           const st = p.unit ? p.unit.state : 'inactive'; const col = st === 'active' ? '#6dffb0' : st === 'failed' ? '#ff5d73' : '#8a93a6';
           const blink = st === 'failed' && !reduced() ? 0.55 + 0.45 * Math.sin(t * 6) : 1;
-          shadow(g, fx, fy - 1, 6); g.fillStyle = '#56627e'; g.fillRect(fx - 1, fy - 22, 3, 22); g.fillStyle = '#161b26'; g.fillRect(fx - 4, fy - 3, 9, 3);
+          shadow(g, fx, fy - 1, 6); g.fillStyle = '#56627e'; g.fillRect(fx - 1, fy - 22, 3, 12);
+          // the footing fills the tile (14x12), like the Station's lamp posts: what you bump into is what you see
+          g.fillStyle = '#36405a'; g.fillRect(fx - 7, fy - 13, 14, 4); g.fillStyle = '#56627e'; g.fillRect(fx - 7, fy - 13, 14, 1);
+          g.fillStyle = '#2a3242'; g.fillRect(fx - 7, fy - 9, 14, 8); g.fillStyle = '#161b26'; g.fillRect(fx - 7, fy - 2, 14, 1);
+          g.fillStyle = '#ffd23f'; for (let k = fx - 6; k < fx + 6; k += 4) g.fillRect(k, fy - 5, 2, 2);
           g.fillStyle = '#36405a'; g.fillRect(fx - 5, fy - 30, 11, 4); g.globalAlpha = blink; g.fillStyle = col; g.fillRect(fx - 3, fy - 26, 7, 5);
           g.fillStyle = '#ffffff'; g.fillRect(fx - 2, fy - 25, 3, 1); g.globalAlpha = 0.18 * blink; g.fillStyle = col; g.fillRect(fx - 8, fy - 31, 17, 13); g.globalAlpha = 1;
           break;

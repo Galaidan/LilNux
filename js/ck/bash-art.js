@@ -78,8 +78,11 @@
   }
   function lantern(l, h) { // a post with a paper lantern on top
     const f = h.frame(l, 26, 4); const { c, ox, top, fw, fh } = f; const cx = ox + Math.floor(fw / 2);
-    h.box(c, cx - 1, top + 6, 3, 26 + fh - 8, C.woodLo); h.box(c, cx - 1, top + 6, 1, 26 + fh - 8, C.wood);
-    h.box(c, cx - 4, top + 26 + fh - 4, 9, 3, C.stoneLo);
+    h.box(c, cx - 1, top + 6, 3, 24, C.woodLo); h.box(c, cx - 1, top + 6, 1, 24, C.wood);
+    // a stone block the post is sunk in fills the tile (14x12): what you bump into is what you see
+    const y0 = top + 26; const x = ox + 1; const w = fw - 2;
+    h.box(c, x, y0 + 3, w, 4, C.stone); h.box(c, x, y0 + 7, w, 8, C.stoneLo); h.box(c, x, y0 + 14, w, 1, C.woodLo);
+    for (let k = x + 2; k < x + w - 2; k += 5) h.box(c, k, y0 + 9, 1, 4, C.stone);
     h.box(c, cx - 4, top, 9, 9, C.red); h.box(c, cx - 4, top, 9, 1, C.gold); h.box(c, cx - 4, top + 8, 9, 1, C.gold);
     h.box(c, cx - 2, top + 3, 5, 3, C.brassHi);
     h.cores.push({ x: f.wx + cx, y: f.wy + top + 4, r: 18, color: C.gold, a: 0.3 });

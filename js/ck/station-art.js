@@ -43,12 +43,20 @@
   }
 
   // ---- landmarks: each returns { img, x, y, sortY } like RoomArt's own ----
+  // A thin post stands on a steel footing that fills its tile: what you bump into is what you see.
+  // y0 is the tile's top edge in the frame; the footing is 14 px wide and 12 tall, its lit top face 4 px deep.
+  function plinth(h, c, ox, y0, fw) {
+    const x = ox + 1; const w = fw - 2;
+    h.box(c, x, y0 + 3, w, 4, C.bodyTop); h.box(c, x, y0 + 3, w, 1, C.bodyHi);
+    h.box(c, x, y0 + 7, w, 8, C.body); h.box(c, x, y0 + 14, w, 1, C.bodyLo);
+    for (let k = x + 1; k < x + w - 1; k += 4) h.box(c, k, y0 + 11, 2, 2, C.safety);
+  }
   function lampPost(l, h) { // a status lamp post: a thin pole, a hooded lamp glowing green
     const f = h.frame(l, 26, 3); const { c, ox, top, fw, fh } = f; const cx = ox + Math.floor(fw / 2);
     h.tint(l.tx * TILE + 8, l.ty * TILE + 2, 24, C.green, 0.2);
-    h.box(c, cx - 1, top, 3, fh + 24, C.bodyHi); h.box(c, cx - 1, top, 1, fh + 24, C.rivet);
+    h.box(c, cx - 1, top, 3, 30, C.bodyHi); h.box(c, cx - 1, top, 1, 30, C.rivet);
     h.box(c, cx - 5, top - 2, 11, 4, C.bodyTop); h.box(c, cx - 3, top + 2, 7, 4, C.green); h.box(c, cx - 2, top + 3, 5, 1, C.white);
-    h.box(c, cx - 4, top + fh + 20, 9, 4, C.bodyLo);
+    plinth(h, c, ox, top + 26, fw);
     h.cores.push({ x: f.wx + cx, y: f.wy + top + 4, r: 14, color: C.green, a: 0.5 });
     return h.done(f, l);
   }
@@ -66,11 +74,11 @@
   }
   function gantry(l, h) { // a signal gantry: a lattice mast with a red-amber-green signal head
     const f = h.frame(l, 30, 3); const { c, ox, top, fw, fh } = f; const cx = ox + Math.floor(fw / 2);
-    for (let y = top; y < top + fh + 28; y += 4) { h.box(c, cx - 3, y, 1, 4, C.rivet); h.box(c, cx + 3, y, 1, 4, C.rivet); h.box(c, cx - 3, y, 7, 1, C.railLo); }
+    for (let y = top; y < top + 34; y += 4) { h.box(c, cx - 3, y, 1, 4, C.rivet); h.box(c, cx + 3, y, 1, 4, C.rivet); h.box(c, cx - 3, y, 7, 1, C.railLo); }
     h.box(c, cx - 4, top - 4, 9, 16, C.bodyLo); h.box(c, cx - 4, top - 4, 9, 1, C.bodyHi);
     const lit = Math.floor(h.R() * 3);
     [C.red, C.amber, C.green].forEach((col, i) => { h.box(c, cx - 1, top - 2 + i * 5, 3, 3, i === lit ? col : C.body); if (i === lit) h.cores.push({ x: f.wx + cx, y: f.wy + top - 1 + i * 5, r: 10, color: col, a: 0.55 }); });
-    h.box(c, cx - 5, top + fh + 26, 11, 3, C.bodyLo);
+    plinth(h, c, ox, top + 30, fw);
     return h.done(f, l);
   }
   function landmark(l, h) {
