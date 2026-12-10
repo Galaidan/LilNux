@@ -83,3 +83,24 @@ test('the Stray Pointer has two 12x12 frames', () => {
   for (const k of ['stray_0', 'stray_1']) { const p = P.parse(S.SET[k].rows, S.PALETTE); assert.deepEqual([p.w, p.h], [12, 12], k); }
   assert.notDeepEqual(S.SET.stray_0.rows, S.SET.stray_1.rows);
 });
+
+// Jer 2026-12-10: NullNux is the Colonel's exact colour-wheel opposite. Same pixels, every pigment's hue turned 180°,
+// saturation and lightness kept, derived from PALETTE so a Colonel colour change carries over.
+test('NullNux wears the Colonel\'s pigment table turned 180° round the colour wheel', () => {
+  const S = globalThis.CK.Sprites;
+  const hsl = (h) => { const n = parseInt(h.slice(1), 16); const r = (n >> 16) / 255; const g = ((n >> 8) & 255) / 255; const b = (n & 255) / 255;
+    const mx = Math.max(r, g, b); const mn = Math.min(r, g, b); const l = (mx + mn) / 2; const d = mx - mn;
+    if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1));
+    const hh = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [hh * 60, s, l]; };
+  assert.ok(S.NN_PALETTE, 'a NullNux palette is exported');
+  assert.deepEqual(Object.keys(S.NN_PALETTE).sort(), Object.keys(S.PALETTE).sort());
+  for (const k of Object.keys(S.PALETTE)) {
+    const [h1, s1, l1] = hsl(S.PALETTE[k]); const [h2, s2, l2] = hsl(S.NN_PALETTE[k]);
+    assert.ok(Math.abs(l1 - l2) < 0.01, `${k} keeps its lightness`); assert.ok(Math.abs(s1 - s2) < 0.03, `${k} keeps its saturation`);
+    if (s1 > 0.05 && l1 > 0.03 && l1 < 0.97) { const dh = Math.abs(((h2 - h1 + 720) % 360) - 180); assert.ok(dh < 3, `${k}: hue ${h1.toFixed(0)} -> ${h2.toFixed(0)}`); }
+  }
+  assert.equal(S.opposite('#38f2ff'), '#ff4538', 'cyan turns red');
+  assert.deepEqual(S.SET.nullnux_0.rows, S.SET.colonel_down_0.rows, 'same pixels as the Colonel');
+  assert.deepEqual(S.SET.nullnux_1.rows, S.SET.colonel_down_1.rows);
+  assert.equal(S.SET.nullnux_0.palette, S.NN_PALETTE); assert.equal(S.SET.nullnux_1.palette, S.NN_PALETTE);
+});
