@@ -242,7 +242,7 @@
       const c = document.createElement('canvas'); const dpr = Math.min(root.devicePixelRatio || 1, 2);
       c.width = 72 * dpr; c.height = 72 * dpr; c.className = 'ck-portrait';
       const x = c.getContext('2d');
-      const key = PORTRAIT[speaker] || 'colonel_down_0';
+      const key = PORTRAIT[speaker] || (CK.Sprites.built()[speaker] ? speaker : 'colonel_down_0'); // later chapters' cast: their own sprite
       { // pixel art, whole-number scale, no smoothing
         const b = CK.Sprites.built()[key];
         const k = Math.max(1, Math.floor(Math.min((64 * dpr) / b.w, (64 * dpr) / b.h)));
