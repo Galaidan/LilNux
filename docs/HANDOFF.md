@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-09.
+Read this first, then the design docs it points to. Last updated 2026-12-10.
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -25,6 +25,13 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-10: Chapter 3 invisible walls, round 2** (branch `claude/project-thread-x6cybt`, cache **`lilnux-v35`**). Jer still
+  hit invisible walls in the Station. Cause: lamp posts (`O`), signal gantries (`W`) and unit lamps/turrets (`u`) drew a 3-7 px
+  pole and a 9 px base on a fully solid 16 px tile, so about two thirds of what stopped the Colonel was bare floor. The old
+  audit only asked for 8 drawn columns, which a 9 px base passes. Each now stands on a 14x12 footing that fills its tile
+  (Chapter 5's lantern posts `2`, also used in Chapter 6, had the same flaw and got a stone block). `ck-collisions` now also
+  requires 80 opaque pixels per solid tile (`MIN_DRAWN`); before the fix it failed on 246 tiles, all `O`/`W`/`u`/`2`.
+  Track beds (`I`) stay excluded: they're drawn as sunken rails. Chapter 1 capacitor banks sit at exactly 80 (accepted in round 1).
 - **2026-12-09: Ch1-5 polish pass** (cache **`lilnux-v33`** after merging over Chapter 6's v32). One commit each: the flaky
   ck-collisions "door crossing" test now allows 2 px per 60 Hz step a late frame really ran (it was a test bug: the frame after
   a room repaint runs 3 steps; still catches a snap); a 14-tile lock tray fits a 667x375 phone; tile mode can tap a token twice
