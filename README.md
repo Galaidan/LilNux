@@ -54,13 +54,29 @@ Kid mode makes fights a little gentler (slower enemies, one free hint per fight)
 ### Tests (for whoever maintains this)
 
 ```bash
-node --test tests/ck/*.test.js
-node tests/e2e/ck-engine.e2e.js && node tests/e2e/ck-ui.e2e.js && node tests/e2e/ck-scenes.e2e.js
-node tests/e2e/ck-chapter.e2e.js && node tests/e2e/lilnux-regression.e2e.js
+node --test tests/ck/*.test.js                 # unit tests, about two seconds
+node tests/e2e/ck-adventure.e2e.js             # the Adventure, incl. full Chapter 1 and 2 playthroughs and every chapter hand-off
+node tests/e2e/ck-collisions.e2e.js            # invisible walls in every room, depth layers, cliffs
+node tests/e2e/ck-visual.e2e.js                # shading, overlapping art, corners, HUD overlaps on a phone
+node tests/e2e/ck-ui.e2e.js && node tests/e2e/start-screen.e2e.js && node tests/e2e/lilnux-regression.e2e.js
 ```
+
+`tests/ck/playability.test.js` plays every chapter by the rules (start to boss to exit) and walks every room of all six
+chapters with the Colonel's real 12 px wall box: each door's way in is clear, every door can reach every other one, and
+everything you talk to or pick up is in reach. `ck-visual` checks the art: light and shadow only land on surfaces (never
+float over the void), plazas are lit from the top left, cliff faces darken downward, corners are worn in varied ways, props
+don't pile into each other or cover a doorway, and on a 667x375 phone the room card and Pip's line stay off the Colonel.
 
 The browser tests use Playwright with Chromium.
 Tests that check an animated look wait for the animation to finish rather than sleeping a fixed time, so they don't flake on a busy machine.
+
+### Look notes (v39)
+
+Light comes from the top left everywhere: north and west plaza lips catch it, east lips sit in a shade band, shadows fall
+down and to the right and fade out in soft rings, cliff faces sink into shade and drop a long soft shadow on the void.
+Plaza corners are each worn differently (small or big round, chamfer, broken bite, chipped step, a few left square), inner
+corners get small fillets, and props have rounded, lit-and-shaded outlines. All of it is painted once per room (`roomart.js`),
+so it costs nothing per frame.
 
 ## What’s inside
 

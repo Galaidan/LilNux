@@ -164,6 +164,16 @@ body.ck-open { overflow: hidden; }
 .ck-toast.out { opacity: 0; }
 /* On touch screens the bubble column stays between the touch buttons (the cluster reaches 204 px in from the right) */
 @media (pointer: coarse) { .ck-toasts { width: max(240px, min(380px, calc(100vw - 424px))); } }
+/* Short landscape phones: the column moves up beside ☰ and ⏸ and tightens, so the room card and Pip's line sit above the
+   Colonel instead of on him (he stands mid-screen, and a 375 px tall screen has no room below the HUD for both). */
+@media (max-height: 460px) {
+  .ck-toasts { top: max(8px, env(safe-area-inset-top)); width: min(420px, calc(100vw - 250px)); gap: 4px; }
+  .ck-toast { padding: 4px 10px; font-size: .74rem; line-height: 1.25; }
+  .ck-roomname { padding: 3px 10px; max-width: 100%; }
+  .ck-roomname b { font-size: .72rem; } .ck-roomname span { font-size: .64rem; }
+}
+/* the ☰ drawer owns the screen while it is open: bubbles wait behind it instead of peeking out beside it */
+.ck-menu-open .ck-toasts { visibility: hidden; }
 .ck-banner { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: radial-gradient(circle, rgba(10, 14, 40, .7), rgba(2, 4, 14, .85)); z-index: 7; animation: ck-pop .3s ease-out; cursor: pointer; padding: 16px; }
 .ck-banner small { font-size: 12px; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; color: var(--c-cyan); }
 .ck-banner h1 { margin: 6px 0 0; font-size: clamp(28px, 7vw, 56px); letter-spacing: .06em; background: linear-gradient(90deg, var(--c-cyan), var(--c-magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 30px rgba(56, 242, 255, .25); }

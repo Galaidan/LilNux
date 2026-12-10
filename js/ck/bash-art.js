@@ -53,9 +53,9 @@
       for (let k = x + 3; k < x + w - 3; k += 4) h.box(g, k, y + Math.floor(hh / 2), 2, 1, C.cream);
       h.box(g, x, y + hh, w, 1, PALETTE.seam);
     }
-    for (let i = 0; i < Math.floor(room.cols / 3); i++) { // chalk marks left by shoppers
+    for (let i = 0, n = 0; i < 40 && n < Math.floor(room.cols / 3); i++) { // chalk marks left by shoppers (misses on the void try again)
       const x = Math.floor(R() * room.w); const y = Math.floor(R() * room.h); if (!h.walkPx(x, y) || !h.walkPx(x + 4, y + 7)) continue;
-      glyph(g, '$|>*_'[Math.floor(R() * 5)], x, y, C.chalk, h.box);
+      glyph(g, '$|>*_'[Math.floor(R() * 5)], x, y, C.chalk, h.box); n++;
     }
   }
 

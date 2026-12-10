@@ -96,6 +96,8 @@
           if (inside && (!isFloor(x, y) || keep(x, y))) ok = false;
           if (!inside && ('123456>tcp*D'.includes(at(x, y)) || LETTER_SET.includes(at(x, y)))) ok = false; // a gap round each one
         }
+        // stalls and lanterns stand tall in 3/4 view: keep the rows just above and below clear, or one picture stabs into the other
+        for (let y = y0 - 3; y <= y0 + h + 2 && ok; y++) for (let x = x0 - 1; x <= x0 + w && ok; x++) if (LANDMARKS.includes(at(x, y))) ok = false;
         if (!ok) continue;
         rect(x0, y0, x0 + w - 1, y0 + h - 1, letter);
         if (doorsReachable()) return true;

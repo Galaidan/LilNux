@@ -18,7 +18,7 @@
     body: '#1c2448', bodyTop: '#2b3768', bodyHi: '#3c4a85', bodyLo: '#11183a', pin: '#9fb3d9', pinLo: '#4a5a8a', fin: '#7d8fb8', finHi: '#c9d4ef',
     capEdge: '#2a1a66', capMid: '#4b2fa0', capLit: '#6a48d0', capHi: '#a58bff', capStripe: '#8f7ad8', capTop: '#c9d4ef', capScore: '#8792b5',
     mag: '#ff4fd8', vio: '#8b5cff', magLo: '#9b2f8a', vioLo: '#4b2fa0', magHi: '#ffb3f0', magInk: '#3a0f3f',
-    mint: '#6dffb0', cyan: '#38f2ff', coral: '#ff5d73', white: '#ffffff', shadow: 'rgba(20,58,70,0.42)', gold: '#ffd166', amber: '#ffb347',
+    mint: '#6dffb0', cyan: '#38f2ff', coral: '#ff5d73', white: '#ffffff', shadow: 'rgba(8,30,54,0.5)', gold: '#ffd166', amber: '#ffb347',
   };
 
   function rngOf(seed) { // mulberry32: same picture every load
@@ -45,6 +45,18 @@
     return { cols: room.cols, rows: room.rows, w: room.w, h: room.h, tiles, landmarks: room.landmarks || [] };
   }
   const isWall = (c) => c === '#' || c === 'D';
+  const EDGE_SHADE = '#02040c'; // the shade band inside a plaza's east lip
+  // How an outer plaza corner is worn: pixels cut per row from the corner in. Picked per corner, so no two edges match.
+  const CORNERS = [
+    { w: 0.24, p: [3, 1, 1] }, // a small round
+    { w: 0.22, p: [5, 3, 2, 1, 1] }, // a big round
+    { w: 0.14, p: [4, 3, 2, 1] }, // a chamfer
+    { w: 0.10, p: [6, 5, 4, 3, 2, 1] }, // a long chamfer
+    { w: 0.10, p: [5, 5, 2, 2, 1] }, // a broken bite: the plaza is a ruin
+    { w: 0.08, p: [3, 3, 3, 1] }, // a chipped step
+    { w: 0.12, p: [] }, // a few stay square
+  ];
+  const rrect = (g, x, y, w, h, r) => { if (g.roundRect) g.roundRect(x, y, w, h, Math.max(0, r)); else g.rect(x, y, w, h); };
 
   // Void tiles with ground directly above them: where a plaza's cliff face hangs down.
   function cliffs(room) {
@@ -86,6 +98,7 @@
     const R = rngOf(opts.seed || 7);
     const ground = canvasOf(room.w, room.h); const g = ground.getContext('2d');
     const props = []; const cores = []; const leds = [];
+    const onSurface = (fn) => { g.save(); g.globalCompositeOperation = 'source-atop'; try { fn(); } finally { g.restore(); } }; // paint only on what is already there
     const walkPx = (x, y) => x >= 0 && y >= 0 && x < room.w && y < room.h && !!WALK[tileAt(room, Math.floor(x / TILE), Math.floor(y / TILE))];
 
     // ---- 1. slabs: big pale plates, seams every 3 tiles, a bevel highlight on each seam ----
@@ -93,6 +106,10 @@
       const c = tileAt(room, tx, ty); if (c === '~' || isWall(c)) continue;
       const h = hash(Math.floor(tx / 3), Math.floor((ty + 1) / 3));
       box(g, tx * TILE, ty * TILE, TILE, TILE, h < 0.25 ? ART.slabLo : h > 0.8 ? ART.slabAlt : ART.slab);
+      // each plate sits a hair higher or lower than its neighbours: a little lighter or a little deeper
+      const lift = hash(Math.floor(tx / 3) + 41, Math.floor((ty + 1) / 3) + 13);
+      // (lifted in the floor's own highlight colour, not white: white turns a dark chapter floor grey)
+      g.globalAlpha = lift < 0.5 ? 0.14 : 0.09; box(g, tx * TILE, ty * TILE, TILE, TILE, lift < 0.5 ? ART.slabHi : '#00142e'); g.globalAlpha = 1;
     }
     for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
       const c = tileAt(room, tx, ty); if (c === '~' || isWall(c)) continue;
@@ -206,17 +223,18 @@
       if (isVoid(room, tx - 1, ty)) box(g, x, y, 1, TILE, ART.wallLine);
       if (isVoid(room, tx + 1, ty)) box(g, x + 15, y, 1, TILE, ART.wallLine);
       if (R() < 0.35) vines(x + 2 + Math.floor(R() * 12), y + 4, 3 + Math.floor(R() * 7));
-      // contact shadow on the plaza below
-      g.fillStyle = ART.shadow; g.fillRect(x, y + TILE, TILE, 3);
+      // contact shadow on the plaza below: dark at the foot of the wall, fading over five rows, only on what is painted
+      onSurface(() => { g.fillStyle = ART.shadow; for (let k = 0; k < 5; k++) { g.globalAlpha = [1, 0.7, 0.45, 0.25, 0.12][k]; g.fillRect(x, y + TILE + k, TILE, 1); } });
     }
 
     // ---- 6. plaza edges and cliff faces over the void ----
     for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
       const c = tileAt(room, tx, ty); if (c === '~' || isWall(c)) continue;
       const x = tx * TILE; const y = ty * TILE;
-      if (isVoid(room, tx, ty - 1)) box(g, x, y, TILE, 1, ART.rim);
-      if (isVoid(room, tx - 1, ty)) box(g, x, y, 1, TILE, ART.rim);
-      if (isVoid(room, tx + 1, ty)) box(g, x + 15, y, 1, TILE, ART.seam);
+      // lit from the top left: north and west lips catch the light, east lips fall into a shade band
+      if (isVoid(room, tx, ty - 1)) { box(g, x, y + 1, TILE, 1, ART.slabHi); box(g, x, y, TILE, 1, ART.rim); }
+      if (isVoid(room, tx - 1, ty)) { box(g, x + 1, y, 1, TILE, ART.slabHi); box(g, x, y, 1, TILE, ART.rim); }
+      if (isVoid(room, tx + 1, ty)) { g.fillStyle = EDGE_SHADE; for (const [k, a] of [[10, 0.1], [11, 0.2], [12, 0.32], [13, 0.44], [14, 0.52]]) { g.globalAlpha = a; g.fillRect(x + k, y, 1, TILE); } g.globalAlpha = 1; box(g, x + 15, y, 1, TILE, ART.seam); }
       if (isVoid(room, tx, ty + 1)) box(g, x, y + 15, TILE, 1, ART.rim);
     }
     for (const { tx, ty } of cliffs(room)) {
@@ -231,7 +249,8 @@
         if (yy >= 26) { for (let xx = (yy % 2); xx < TILE; xx += 2) dot(g, x + xx, y + yy, col); } else box(g, x, y + yy, TILE, 1, col);
       }
       box(g, x, y + 5, TILE, 1, ART.cliffHi); // a lit lip under the plaza edge
-      for (let k = 0; k < 6 && depth + k < room0; k++) { g.globalAlpha = 0.3 - k * 0.05; box(g, x, y + depth + k, TILE, 1, '#02040d'); } // drop shadow on the void
+      for (let yy = 6; yy < depth; yy++) { g.globalAlpha = 0.34 * (yy - 6) / Math.max(1, depth - 6); box(g, x, y + yy, TILE, 1, '#02040d'); } // the face sinks into shade
+      for (let k = 0; k < 10 && depth + k < room0; k++) { g.globalAlpha = 0.42 * Math.pow(0.74, k); box(g, x, y + depth + k, TILE, 1, '#02040d'); } // a long, soft drop shadow on the void
       g.globalAlpha = 1;
       for (let xx = 0; xx < TILE; xx++) if (hash(x + xx, 3) < 0.18) box(g, x + xx, y + 2, 1, Math.floor(depth * 0.6), ART.strata);
       const endL = !(isVoid(room, tx - 1, ty) && !isVoid(room, tx - 1, ty - 1)); const endR = !(isVoid(room, tx + 1, ty) && !isVoid(room, tx + 1, ty - 1));
@@ -286,11 +305,90 @@
       dot(gg, x, y + len, ART.magHi);
     }
 
+    // ---- 7b. light and form: the plaza is lit from the top left, and its corners are worn round, cut or broken off ----
+    onSurface(() => {
+      const lg = g.createLinearGradient(0, 0, room.w, room.h);
+      const hi = ART.slabHi; const rgba = (a) => `rgba(${parseInt(hi.slice(1, 3), 16)},${parseInt(hi.slice(3, 5), 16)},${parseInt(hi.slice(5, 7), 16)},${a})`;
+      lg.addColorStop(0, rgba(0.16)); lg.addColorStop(0.45, rgba(0)); lg.addColorStop(1, 'rgba(2,6,22,0.28)'); // the floor's own highlight, so colour deepens instead of greying
+      g.fillStyle = lg; g.fillRect(0, 0, room.w, room.h);
+    });
+    softenCorners();
+    function softenCorners() {
+      const W = room.w; const img = g.getImageData(0, 0, W, room.h); const D = img && img.data; if (!D) return; // (node tests paint into a stub canvas)
+      const ground = (tx, ty) => { const c = tileAt(room, tx, ty); return c !== '~' && !isWall(c) && c !== '='; };
+      const vd = (tx, ty) => isVoid(room, tx, ty);
+      const rgbOf = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+      const RIM = rgbOf(ART.rim); const SEAM = rgbOf(ART.seam);
+      const at = (x, y) => (y * W + x) * 4;
+      const put = (x, y, col) => { const i = at(x, y); D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = 255; };
+      const copy = (x, yTo, xFrom, yFrom) => { const a = at(x, yTo); const b = at(xFrom, yFrom); for (let k = 0; k < 4; k++) D[a + k] = D[b + k]; };
+      const pick = (tx, ty, salt) => { let u = hash(tx * 7 + salt * 131 + 17, ty * 5 + salt * 29 + 3); for (const pr of CORNERS) { if (u < pr.w) return pr.p; u -= pr.w; } return []; };
+      for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
+        for (const sx of [-1, 1]) {
+          const colX = (j) => (sx < 0 ? tx * TILE + j : tx * TILE + TILE - 1 - j); // column j counted in from the outer side
+          if (ground(tx, ty) && vd(tx + sx, ty) && vd(tx, ty - 1) && vd(tx + sx, ty - 1)) { // an outer corner at the top: cut it
+            const p = pick(tx, ty, sx < 0 ? 1 : 2); const y0 = ty * TILE;
+            for (let k = 0; k < p.length; k++) for (let j = 0; j < p[k]; j++) D[at(colX(j), y0 + k) + 3] = 0;
+            for (let k = 0; k < p.length + 1; k++) for (let j = 0; j < 8; j++) { // re-draw the lip along the new outline
+              const x = colX(j); const y = y0 + k; if (!D[at(x, y) + 3]) continue;
+              const upCut = k === 0 || !D[at(x, y - 1) + 3]; const sideCut = j === 0 || !D[at(colX(j - 1), y) + 3];
+              if (upCut) put(x, y, RIM); else if (sideCut) put(x, y, sx < 0 ? RIM : SEAM);
+            }
+          }
+          if (ground(tx, ty) && vd(tx + sx, ty) && vd(tx, ty + 1) && vd(tx + sx, ty + 1)) { // an outer corner at the bottom: the cliff face rises into the cut
+            const p = pick(tx, ty, sx < 0 ? 3 : 4); const y0 = (ty + 1) * TILE;
+            let run = 0; while (ty + 1 + run < room.rows && vd(tx, ty + 1 + run)) run++;
+            const span = Math.min(48, ty + 1 + run >= room.rows ? room.h - y0 : run * TILE);
+            for (let j = 0; j < p.length; j++) {
+              const x = colX(j); const c = p[j]; if (!c) continue;
+              for (let y = y0 - c; y < y0 + span - c; y++) copy(x, y, x, y + c);
+              for (let y = y0 + span - c; y < y0 + span; y++) D[at(x, y) + 3] = 0;
+              put(x, y0 - c - 1, RIM);
+            }
+          }
+          // an inner corner: void with plaza below it and beside it gets a small fillet, so stepped edges read as curves
+          if (vd(tx, ty) && ground(tx, ty + 1) && ground(tx + sx, ty) && ground(tx + sx, ty + 1) && ty + 1 < room.rows) {
+            const r = [0, 3, 3, 5, 5][Math.floor(hash(tx * 3 + 5, ty * 11 + sx + 9) * 5)]; if (!r) continue;
+            const xIn = (j) => (sx < 0 ? tx * TILE + j : tx * TILE + TILE - 1 - j); const yB = (ty + 1) * TILE - 1;
+            let clear = true; for (let k = 0; k < r && clear; k++) for (let j = 0; j < r; j++) if (D[at(xIn(j), yB - k) + 3]) { clear = false; break; }
+            if (!clear) continue; // a cliff face already hangs here
+            const fill = (j, k) => j < r && k < r && (r - j - 0.5) * (r - j - 0.5) + (r - k - 0.5) * (r - k - 0.5) > r * r;
+            for (let k = 0; k < r; k++) for (let j = 0; j < r; j++) if (fill(j, k)) copy(xIn(j), yB - k, xIn(j), yB + 6);
+            for (let k = 0; k < r; k++) for (let j = 0; j < r; j++) if (fill(j, k) && (!fill(j + 1, k) || !fill(j, k + 1))) put(xIn(j), yB - k, RIM);
+            for (let j = 0; j < r + 1; j++) for (const dy of [1, 2]) copy(xIn(j), yB + dy, xIn(j), yB + 6); // the plaza's own lip under the fillet melts in
+            const side = (k) => (sx < 0 ? tx * TILE - 1 - k : tx * TILE + TILE + k); // and the side plaza's edge band beside it
+            for (let k = 0; k < r; k++) for (let e = 0; e < 4; e++) copy(side(e), yB - k, side(5), yB - k);
+          }
+        }
+      }
+      g.putImageData(img, 0, 0);
+    }
+
     // ---- 8. props: capacitors, blooms and landmarks (y-sorted by the scene) ----
-    function groundShadow(x, y, w, h) { g.fillStyle = ART.shadow; g.fillRect(x + 3, y + 2, w, h); }
-    function tint(x, y, r, color, a) {
+    // a soft shadow: a dark core inside two fainter, wider, rounder rings, cast down and right (light from the top left)
+    function groundShadow(x, y, w, h) {
+      plazaOnly((c) => {
+        c.fillStyle = ART.shadow;
+        // it starts under the object's foot and fades out down and to the right, away from the light
+        for (const [grow, a] of [[7, 0.2], [3.5, 0.38], [0, 0.78]]) { c.globalAlpha = a; c.beginPath(); rrect(c, x + 1, y - 2, w + 3 + grow, h + 3 + grow, 3 + grow / 2); c.fill(); }
+      });
+    }
+    // A cast shadow lies on the plaza it was cast on: it never runs down a cliff face (a dark smudge on the lit lip).
+    let plazaMask = null; let scratch = null;
+    function plazaOnly(draw) {
+      if (!plazaMask) {
+        plazaMask = canvasOf(room.w, room.h); const m = plazaMask.getContext('2d'); m.fillStyle = '#000';
+        for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) { const c = tileAt(room, tx, ty); if (c !== '~' && !isWall(c)) m.fillRect(tx * TILE, ty * TILE, TILE, TILE); }
+        scratch = canvasOf(room.w, room.h);
+      }
+      const sg = scratch.getContext('2d'); sg.globalCompositeOperation = 'source-over'; sg.globalAlpha = 1; sg.clearRect(0, 0, room.w, room.h);
+      draw(sg); sg.globalAlpha = 1;
+      sg.globalCompositeOperation = 'destination-in'; sg.drawImage(plazaMask, 0, 0); sg.globalCompositeOperation = 'source-over';
+      onSurface(() => g.drawImage(scratch, 0, 0));
+    }
+    function tint(x, y, r, color, a) { // light pools on the plaza and the cliffs, never on the empty void
       const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+      onSurface(() => { g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); });
     }
 
     for (let ty = 0; ty < room.rows; ty++) for (let tx = 0; tx < room.cols; tx++) {
@@ -299,10 +397,31 @@
       if (c === '&') props.push(bloom(x, y));
     }
     for (const l of room.landmarks || []) props.push(landmark(l));
+    // Softer, rounder props lit from the top left: every outer corner pixel of the outline sinks halfway into shadow, so boxes
+    // read rounded, the outline's top and left edges catch a little light and its bottom and right edges a little shade.
+    // Colour only, never alpha: what stops the Colonel must stay drawn (the invisible-wall audit counts opaque pixels).
+    for (const p of props) softenSilhouette(p.img);
+    function softenSilhouette(cv) {
+      const c = cv.getContext('2d'); const w = cv.width; const h = cv.height; if (!w || !h) return;
+      const im = c.getImageData(0, 0, w, h); const D = im && im.data; if (!D) return; const A = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) A[i] = D[i * 4 + 3] > 160 ? 1 : 0;
+      const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && A[y * w + x] === 1;
+      const mix = (i, to, k) => { for (let j = 0; j < 3; j++) D[i + j] = Math.round(D[i + j] + (to[j] - D[i + j]) * k); };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (!on(x, y)) continue;
+        const i0 = (y * w + x) * 4;
+        if (!on(x + 1, y) || !on(x, y + 1)) mix(i0, [4, 8, 24], 0.28); else if (!on(x - 1, y) || !on(x, y - 1)) mix(i0, [255, 255, 255], 0.14);
+        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          if (on(x + dx, y) || on(x, y + dy) || on(x + dx, y + dy)) continue;
+          const i = (y * w + x) * 4; D[i] = (D[i] + 11) >> 1; D[i + 1] = (D[i + 1] + 16) >> 1; D[i + 2] = (D[i + 2] + 38) >> 1; break;
+        }
+      }
+      c.putImageData(im, 0, 0);
+    }
 
     function capacitor(x, y) {
       const H = 34; const img = canvasOf(16, H); const c = img.getContext('2d');
-      g.fillStyle = ART.shadow; g.beginPath(); g.ellipse(x + 10, y + 14, 8, 3, 0, 0, Math.PI * 2); g.fill();
+      plazaOnly((c) => { c.fillStyle = ART.shadow; for (const [grow, a] of [[2, 0.4], [0, 0.9]]) { c.globalAlpha = a; c.beginPath(); c.ellipse(x + 10, y + 14, 8 + grow, 3 + grow / 2, 0, 0, Math.PI * 2); c.fill(); } });
       tint(x + 8, y + 12, 18, ART.mint, 0.22);
       const shade = [ART.capEdge, ART.capMid, ART.capLit, ART.capHi, ART.capLit, ART.capMid, ART.capMid, ART.capMid, ART.capStripe, ART.capStripe, ART.capMid, ART.capEdge];
       for (let i = 0; i < 12; i++) box(c, 2 + i, 8, 1, H - 10, shade[i]);

@@ -79,6 +79,8 @@
           if (inside && (!isFloor(x, y) || keep(x, y))) ok = false;
           if (!inside && LANDMARKS.includes(at(x, y))) ok = false; // a gap round every landmark
         }
+        // landmarks stand up to three tiles tall in 3/4 view: nothing in the rows just above or below, or one picture stabs into the other
+        for (let y = y0 - 3; y <= y0 + h + 2 && ok; y++) for (let x = x0 - 1; x <= x0 + w && ok; x++) if (LANDMARKS.includes(at(x, y))) ok = false;
         if (!ok) continue;
         for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, letter);
         if (doorsReachable()) return true;
