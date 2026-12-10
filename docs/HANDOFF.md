@@ -25,7 +25,7 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
-- **2026-12-10: test suite + depth pass** (branch `claude/project-thread-ey608h`, cache **`lilnux-v39`**; main took v37 for the NullNux colours and PR 14 claims v38). Jer: "run a full suite of
+- **2026-12-10: test suite + depth pass** (branch `claude/project-thread-ey608h`, cache **`lilnux-v39`**; main took v37 for the NullNux colours and PR 14 took v38). Jer: "run a full suite of
   tests for playability, collisions, overlapping geometry and shading; more depth to colour and shadow, softer sharp edges,
   less monotonous corners". New `tests/ck/playability.test.js` (every chapter played by the rules start to boss to exit; every
   room of all six chapters walked with the real 12 px wall box on a 2 px lattice: door entries clear, every door reaches every
