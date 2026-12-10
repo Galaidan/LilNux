@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-10 (v38).
+Read this first, then the design docs it points to. Last updated 2026-12-10 (v39).
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -25,7 +25,7 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
-- **2026-12-10: test suite + depth pass** (branch `claude/project-thread-ey608h`, cache **`lilnux-v38`**; main took v37 for the NullNux colours). Jer: "run a full suite of
+- **2026-12-10: test suite + depth pass** (branch `claude/project-thread-ey608h`, cache **`lilnux-v39`**; main took v37 for the NullNux colours and PR 14 claims v38). Jer: "run a full suite of
   tests for playability, collisions, overlapping geometry and shading; more depth to colour and shadow, softer sharp edges,
   less monotonous corners". New `tests/ck/playability.test.js` (every chapter played by the rules start to boss to exit; every
   room of all six chapters walked with the real 12 px wall box on a 2 px lattice: door entries clear, every door reaches every
@@ -325,7 +325,7 @@ node tests/e2e/start-screen.e2e.js                 # 37 tests: StartFX runtime, 
 node tests/e2e/ck-ui.e2e.js                        # 24 overlay tests
 node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
 node tests/e2e/ck-collisions.e2e.js               # 7 tests: invisible walls in every room and state, depth layers
-node tests/e2e/ck-visual.e2e.js                   # 11 tests: shading, overlapping art, corners, phone HUD overlaps (v38)
+node tests/e2e/ck-visual.e2e.js                   # 11 tests: shading, overlapping art, corners, phone HUD overlaps (v39)
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
