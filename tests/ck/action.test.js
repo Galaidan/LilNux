@@ -589,3 +589,15 @@ test('echo -n also cuts echo heat by a fifth', () => {
   press(s, { tool: 'echo' });
   assert.ok(Math.abs(s.player.heat - T.ECHO_HEAT * 0.8) < 0.5, `heat=${s.player.heat}`);
 });
+
+test('a kill that cools the Colonel says so (vent), with how much it took off', () => {
+  const swing = (heat) => {
+    const room = Rooms.parse(Rooms.TRAINING);
+    const s = mk({ room, spawns: [{ kind: 'glitchMite', x: room.player.x, y: room.player.y - 18 }] });
+    freeze(s); s.enemies[0].revealedUntil = 99; s.player.face = { x: 0, y: -1 }; s.player.heat = heat;
+    s.step(1 / 60, Object.assign({}, IDLE, { kill: true, ay: -1 })); for (let i = 0; i < 20; i++) s.step(1 / 60, IDLE);
+    return s.events.filter((v) => v.type === 'vent');
+  };
+  const v = swing(50); assert.equal(v.length, 1, 'one vent'); assert.ok(v[0].amount > 0);
+  assert.equal(swing(0).length, 0, 'no steam with no heat to lose');
+});

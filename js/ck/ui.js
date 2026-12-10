@@ -33,7 +33,7 @@
       if (st && Array.isArray(st.log)) { st.log.push(e); if (st.log.length > 150) st.log.splice(0, st.log.length - 150); }
       const panel = $('.ck-log');
       if (panel) appendLog(panel.querySelector('ol'), e);
-      else { ui.unread++; const b = $('.ck-unread'); if (b) { b.textContent = ui.unread; b.hidden = false; } }
+      else { ui.unread++; rootEl.querySelectorAll('.ck-unread').forEach((b) => { b.textContent = ui.unread; b.hidden = false; }); }
     }
     ui.record = record;
 
@@ -112,7 +112,7 @@
       const st = h.getState && h.getState(); const ol = box.querySelector('ol');
       ((st && st.log) || []).forEach((e) => appendLog(ol, e));
       if (!ol.children.length) ol.innerHTML = '<li class="k-system"><span>No messages yet.</span></li>';
-      ui.unread = 0; const b = $('.ck-unread'); if (b) b.hidden = true;
+      ui.unread = 0; rootEl.querySelectorAll('.ck-unread').forEach((b) => { b.hidden = true; });
     };
     ui.closeLog = function () { const l = $('.ck-log'); if (l) l.remove(); };
 
@@ -122,20 +122,45 @@
       const reg = R.region(state.region);
       const mems = W.REGIONS.filter((r) => r.id === state.region || (state.explored[r.id] || []).length) // only the regions the Colonel has reached
         .reduce((n, r) => n + Object.values(r.nodes).filter((x) => x.kind === 'memory').length, 0);
+      ui.hudData = { state, opts, reg, mems };
+      // Only ☰ and ⏸ stay on screen; everything else lives in the ☰ drawer. Stability and heat are rings around the Colonel (roomscene).
       $('.ck-hud').innerHTML = `
-        <div class="ck-hud-left">
+        <div class="ck-hud-left"></div>
+        <div class="ck-hud-right">
+          <button class="ck-btn ck-menubtn" data-ck="menu" aria-label="Menu" aria-expanded="${ui.menuOpen()}" title="Menu: Pip, messages${opts.canRest ? ', rest' : ''}">☰<b class="ck-unread" ${ui.unread ? '' : 'hidden'}>${ui.unread}</b></button>
+          ${h.onPause ? '<button class="ck-btn" data-ck="pause" aria-label="Pause" title="Pause (Esc): resume, sound, or leave">⏸</button>' : '<button class="ck-btn" data-ck="exit" aria-label="Leave the adventure" title="Back to choose a mode">✕</button>'}
+        </div>`;
+      if (ui.menuOpen()) drawMenu();
+      layoutHud();
+    };
+    // ---- the ☰ drawer: where the region, bits, memories, Pip, the message log and Rest went
+    ui.menuOpen = () => !!$('.ck-drawer');
+    function drawMenu() {
+      const d = ui.hudData; if (!d) return; const { state, opts, reg, mems } = d;
+      let box = $('.ck-drawer');
+      if (!box) {
+        const scrim = document.createElement('button'); scrim.className = 'ck-scrim'; scrim.dataset.ck = 'closemenu'; scrim.tabIndex = -1; scrim.setAttribute('aria-label', 'Close the menu');
+        box = document.createElement('aside'); box.className = 'ck-drawer'; box.setAttribute('aria-label', 'Menu');
+        $('.ck-layer').append(scrim, box);
+      }
+      box.innerHTML = `<header><b>☰ Menu</b><button class="ck-btn" data-ck="closemenu" aria-label="Close the menu" title="Close the menu">✕</button></header>
+        <div class="ck-drawer-stats">
           <span class="ck-mode">🎮 Adventure</span>
           <span class="ck-region" style="--acc:${reg.accent}"><i></i>${esc(reg.name)}</span>
           <span class="ck-stat" title="Bits"><b>${state.bits}</b> bits</span>
           <span class="ck-stat" title="Memory fragments"><b>${state.memories.length}</b>/${mems} memories</span>
         </div>
-        <div class="ck-hud-right">
-          ${opts.canRest ? '<button class="ck-btn" data-ck="rest" aria-label="Rest (systemctl suspend)" title="Rest — systemctl suspend">💤 Rest</button>' : ''}
-          <button class="ck-btn ck-logbtn" data-ck="log" aria-label="Message log" title="Message log">💬<b class="ck-unread" ${ui.unread ? '' : 'hidden'}>${ui.unread}</b></button>
-          <button class="ck-btn ck-pipbtn" data-ck="pip" aria-label="Open Pip" title="Pip’s panel: quests, items, map and tasks"><span class="ck-orb"></span><span>Pip</span></button>
-          ${h.onPause ? '<button class="ck-btn" data-ck="pause" aria-label="Pause" title="Pause (Esc): resume, sound, or leave">⏸</button>' : '<button class="ck-btn" data-ck="exit" aria-label="Leave the adventure" title="Back to choose a mode">✕</button>'}
-        </div>`;
-      layoutHud();
+        <nav>
+          <button class="ck-btn ck-pipbtn" data-ck="pip" aria-label="Open Pip" title="Pip’s panel: quests, items, map and tasks"><span class="ck-orb"></span><span>Pip<small>Quests, items, map, tasks</small></span></button>
+          <button class="ck-btn ck-logbtn" data-ck="log" aria-label="Message log" title="Message log">💬<span>Messages<small>Everything said so far</small></span><b class="ck-unread" ${ui.unread ? '' : 'hidden'}>${ui.unread}</b></button>
+          ${opts.canRest ? '<button class="ck-btn" data-ck="rest" aria-label="Rest (systemctl suspend)" title="Rest — systemctl suspend">💤<span>Rest<small><code>systemctl suspend</code></small></span></button>' : ''}
+        </nav>`;
+      const m = $('.ck-menubtn'); if (m) m.setAttribute('aria-expanded', 'true');
+    }
+    ui.openMenu = function () { drawMenu(); const f = $('.ck-drawer [data-ck=pip]'); if (f) f.focus({ preventScroll: true }); };
+    ui.closeMenu = function () {
+      rootEl.querySelectorAll('.ck-drawer, .ck-scrim').forEach((e) => e.remove());
+      const m = $('.ck-menubtn'); if (m) m.setAttribute('aria-expanded', 'false');
     };
     // The top HUD can wrap onto two rows on a narrow screen: the action bar sits below wherever it ends.
     function layoutHud() {
@@ -155,8 +180,9 @@
       const el = $('.ck-act'); el.hidden = !show;
       if (!show) return;
       const st = h.getState(); const tools = st.equipped.filter((id) => R.TOOLS.includes(id));
-      el.innerHTML = '<div class="ck-sbar">Stability<div class="ck-ssegs" role="img" aria-label="Stability">' + '<i></i>'.repeat(10) + '</div></div>'
-        + '<div class="ck-sbar">Heat<div class="ck-sheat" role="img" aria-label="Heat"><b></b></div></div>'
+      // stability and heat are drawn as rings around the Colonel; these stay for screen readers only
+      el.innerHTML = '<div class="ck-sbar ck-sr">Stability<div class="ck-ssegs" role="img" aria-label="Stability">' + '<i></i>'.repeat(10) + '</div></div>'
+        + '<div class="ck-sbar ck-sr">Heat<div class="ck-sheat" role="img" aria-label="Heat"><b></b></div></div>'
         + '<span class="ck-tool" data-tool="dash" role="img" aria-label="dash ready"><kbd>␣</kbd> dash</span>'
         + tools.map((id, i) => `<span class="ck-tool" data-tool="${id}" role="img" aria-label="${id} ready"><kbd>${i + 1}</kbd> ${esc(id)}</span>`).join('');
       chips = ['dash'].concat(tools).map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1 }));
@@ -585,6 +611,9 @@
     rootEl.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const d = b.dataset;
+      if (d.ck === 'menu') return ui.menuOpen() ? ui.closeMenu() : ui.openMenu();
+      if (d.ck === 'closemenu') return ui.closeMenu();
+      if (b.closest('.ck-drawer') && (d.ck === 'pip' || d.ck === 'log' || d.ck === 'rest')) ui.closeMenu(); // picking one closes the drawer
       if (d.ck === 'exit') return h.onExit();
       if (d.ck === 'pause') return h.onPause && h.onPause();
       if (d.ck === 'rest') return h.onRest && h.onRest();
