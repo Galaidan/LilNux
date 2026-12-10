@@ -29,6 +29,9 @@
   };
 
   const len = (x, y) => Math.hypot(x, y);
+  // Fraction of DASH_DIST covered at progress u (0..1). Speed, as a multiple of a flat dash's: 0.9 at launch,
+  // up to 1.2 about a third of the way, 0.4 at the landing, so it eases back into a walk.
+  function dashCurve(u) { u = Math.max(0, Math.min(1, u)); return 0.9 * u + 0.8 * u * u - 0.7 * u * u * u; }
   function norm(x, y) { const l = len(x, y); return l > 1e-9 ? { x: x / l, y: y / l } : { x: 0, y: 0 }; }
   const angleBetween = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y)));
 
@@ -138,6 +141,7 @@
 
     // ---- player actions ---------------------------------------------------------------------
     function swing(dir) {
+      const x0 = P.x; const y0 = P.y;
       P.combo = P.chainT > 0 ? (P.combo % 3) + 1 : 1;
       const fin = P.combo === 3;
       P.attackT = fin ? T.KILL3_TIME : T.KILL_TIME; P.chainT = 0; P.queued = false; P.face = dir;
@@ -164,6 +168,7 @@
       if (vented > 0.5) ev('vent', P.x, P.y, { amount: vented }); // the scene puffs steam
       if (strikeScenery(dir, arcDeg)) near = true;
       if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
+      if (P.x !== x0 || P.y !== y0) ev('lunge', P.x, P.y, { dx: P.x - x0, dy: P.y - y0 }); // the step is instant here; the scene glides it
     }
     // `kill -9`: the charged heavy strike.
     function heavy(dir) {
@@ -375,8 +380,9 @@
         }
       }
 
-      if (P.dashT > 0) {
-        const d = (T.DASH_DIST / T.DASH_TIME) * Math.min(dt, P.dashT);
+      if (P.dashT > 0) { // eased along dashCurve: same distance and time, no flat-speed start and stop
+        const u0 = 1 - P.dashT / T.DASH_TIME; const u1 = 1 - Math.max(0, P.dashT - dt) / T.DASH_TIME;
+        const d = T.DASH_DIST * (dashCurve(u1) - dashCurve(u0));
         const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, P.dashDir.x * d, P.dashDir.y * d);
         P.x = m.x; P.y = m.y; P.dashT -= dt;
         if (P.dashT <= 1e-9) { P.dashT = 0; P.dashCd = P.dashFull * mods.dashCdMul; P.shieldT = T.DASH_GRACE; }
@@ -518,5 +524,5 @@
     return s;
   }
 
-  CK.Action = { TUNING, create };
+  CK.Action = { TUNING, create, dashCurve };
 })(typeof window !== 'undefined' ? window : globalThis);
