@@ -54,6 +54,14 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   Tee), clue 6 (signal traced to pid 0 on host colonel), the Pipe Serpent (Network Card), and the `echo $$` cliffhanger into
   Chapter 6, The NullNux Paradox (the final chapter, designed in its own thread). Notes and rulings:
   `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
+- **2026-12-10: rings v2** (branch `claude/project-thread-x9yjct`, cache **`lilnux-v35`**, not merged). The user, after playing v34: "the rings
+  need work. more defined, 3d embossed, better segments, especially heat. there needs to be a way to tell quickly how much heat you
+  have and how much it costs for abilities". Both rings are now embossed tubes (lit top left, white rim highlight, dark outline,
+  recessed empty slots), drawn pixel by pixel into a cached sprite (`buildRings` in roomscene, rebuilt only when what it shows
+  changes). Heat is 10 segments of 10, filled clockwise, orange to red, shown in fights or while there's heat. Costs: aiming echo
+  previews its heat as a hatched ghost on the ring (red if it would overheat); whatever an ability just added flashes white; each
+  chip and touch button carries its cost (`CK.Vitals.costs`) and turns red when using it now would overheat. Also: the ☰ drawer
+  sits above toasts (z 8), Pip floats up and left outside the rings, the full stability ring is 0.6 opaque instead of 0.3.
 - **2026-12-09: HUD → rings and a ☰ drawer** (branch `ck-chapter5`, cache **`lilnux-v34`**; built on the user's machine over an unmerged local Chapter 5, ported onto main). The user: "most of the HUD is superfluous". The top
   HUD is now only ☰ and ⏸; ☰ slides out region, bits, memories, Pip, Messages and Rest (and pauses the room). Stability is a
   10-section ring around the Colonel (`js/ck/vitals.js` + `drawVitals` in roomscene): translucent when full, yellow at 50%,
@@ -325,8 +333,8 @@ Gotchas when writing e2e tests:
   map drag by touch, whether 1 s dash cooldown and 1.4 s invulnerability balance the bosses.
 - Chapter 2 shipped (v23). Chapter 3 pushed (v24), waiting on the user's test; then
   **Chapter 4** (Filesystem Forest) per the 2026-12-08 design.
-- HUD rings playtest questions: is the heat ring readable on the pale Chapter 1 floors; is the glitch too strong; does
-  Pip (the orb) sitting on the ring's left edge bother anyone.
+- HUD rings playtest questions: is the embossing deep enough at 4 px thick (thicker costs screen); should the cost preview
+  also show for dash/ls (it only shows while aiming echo, the one cost that can't be read off a single segment); is the glitch too strong.
 - Chapter 3 playtest questions: does the lamp menu pausing the Golem fight feel soft; are the service-room chains clear
   without reading the toast text.
 - Heat rework (v23) not felt on a phone yet: is 90 per echo shot too harsh, is dash heat 15 noticeable.
