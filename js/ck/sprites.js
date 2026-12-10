@@ -11,15 +11,13 @@
     l: '#b6ff5c', E: '#4f8a1e', O: '#c4721a', A: '#8a5418', T: '#f4f7ff', Q: '#2a0f33',
   };
 
-  // A pigment's colour-wheel opposite: hue turned 180°, saturation and lightness kept. In HSL that is exactly
-  // max + min - channel for each of r, g, b (greys and black/white stay put).
-  function opposite(hex) {
-    const n = parseInt(hex.slice(1), 16); const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    const sum = Math.max(...ch) + Math.min(...ch);
-    return '#' + ch.map((c) => (sum - c).toString(16).padStart(2, '0')).join('');
-  }
-  // NullNux's pigment table: the Colonel's, every entry turned to its opposite (derived, so it stays in sync).
-  const NN_PALETTE = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, opposite(v)]));
+  // NullNux's pigment table: the Colonel's, with his armour turned white, gold trim kept, a red visor and a dark cape
+  // (Jer 2026-12-10, replacing the v37 colour-wheel opposite). Same pixels as the Colonel; only these colours differ.
+  const NN_PALETTE = Object.assign({}, PALETTE, {
+    B: '#dfe5f0', e: '#8a93a8', S: '#e8edf5', L: '#ffffff', s: '#a9b3c9', // white cap, grey brim, white armour lit from the upper left
+    m: '#ff2a3d', v: '#ff2a3d', c: '#a8102a', W: '#ffd6da', // red visor with hot eyes; the chest gem goes red too
+    R: '#14103a', X: '#060a1c', M: '#c99a2e', // dark cape with a gold edge
+  });
 
   // ---- helpers: build rows from centred strings and patches ---------------------------------
   const blank = (w, h) => Array.from({ length: h }, () => '.'.repeat(w));
@@ -894,7 +892,7 @@
     if (inEll(x, y, 7.5 + (f ? 1 : -1), 6, 2, 2)) return inEll(x, y, 7.5 + (f ? 1 : -1), 6, 1, 1) ? 'k' : 'r';
     return 'w';
   });
-  // NullNux: the Colonel himself, pixel for pixel, painted in his colour-wheel opposite (NN_PALETTE).
+  // NullNux: the Colonel himself, pixel for pixel, painted white and gold with a red visor (NN_PALETTE).
   // Root terminal (16x20): a black console with a red # prompt; green once fixed (drawn by the scene).
 
   const SET = {
@@ -944,5 +942,5 @@
     return builtCache;
   }
 
-  CK.Sprites = { PALETTE, NN_PALETTE, opposite, SET, built, centre, patch, grid };
+  CK.Sprites = { PALETTE, NN_PALETTE, SET, built, centre, patch, grid };
 })(typeof window !== 'undefined' ? window : globalThis);
