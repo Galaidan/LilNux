@@ -67,7 +67,8 @@
     let blockFlash = 0; // the barrier brightens for a moment when it takes a hit
     let hitstop = 0; let shakeT = 0; let hurtFlash = 0; let t = 0;
     const steam = []; let ventT = 0; let ringA = 0.3; // steam puffs; how fresh the last vent is; the stability ring's eased opacity
-    const pip = { x: sim.player.x - 14, y: sim.player.y - 18 };
+    const PIP_DX = 36; const PIP_DY = 34; // Pip floats up and left, outside the rings
+    const pip = { x: sim.player.x - PIP_DX, y: sim.player.y - PIP_DY };
     const cam = { x: 0, y: 0 };
 
     function burst(x, y, color, n, speed, big) {
@@ -179,7 +180,11 @@
       for (const p of steam) { if (!reduced()) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; } p.life -= dt; }
       for (let i = steam.length - 1; i >= 0; i--) if (steam[i].life <= 0) steam.splice(i, 1);
       ventT = Math.max(0, ventT - dt / 0.7);
-      { const st = CK.Vitals.stability(sim.player.stability, sim.player.maxStability); ringA += (st.alpha - ringA) * Math.min(1, dt * 3); }
+      { const P0 = sim.player; const st = CK.Vitals.stability(P0.stability, P0.maxStability); ringA += (st.alpha - ringA) * Math.min(1, dt * 3);
+        const want = P0.heat > 0.5 || sim.time < P0.overheatUntil || (sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead)) ? 1 : 0; // the heat ring shows in a fight, or while there's heat
+        heatA += (want - heatA) * Math.min(1, dt * 4); if (heatA < 0.05 && !want) heatA = 0;
+        if (P0.heat - lastHeat > 4) gain = { from: lastHeat, to: P0.heat, life: 0.6 }; // what an ability just cost flashes on the ring
+        if (gain && (gain.life -= dt) <= 0) gain = null; lastHeat = P0.heat; }
       for (const r of rings) r.life -= dt;
       for (const q of scans) q.life -= dt; for (const q of hexes) q.life -= dt; prune(scans); prune(hexes);
       for (const a of arcs) a.life -= dt;
@@ -187,7 +192,7 @@
       prune(ghosts); prune(parts); prune(rings); prune(arcs); prune(pops);
       shakeT = Math.max(0, shakeT - dt); hurtFlash = Math.max(0, hurtFlash - dt); blockFlash = Math.max(0, blockFlash - dt);
       const k = 1 - Math.pow(0.002, dt); // smooth follow with ~0.15 s lag
-      pip.x += (P.x - 14 - pip.x) * k; pip.y += (P.y - 22 - pip.y) * k;
+      pip.x += (P.x - PIP_DX - pip.x) * k; pip.y += (P.y - PIP_DY - pip.y) * k;
       if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.h + 2; m.x = Math.random() * deep.w; } }
     }
     let pending = null;
@@ -351,25 +356,69 @@
       if (e.kind === 'strayPointer') { g.fillStyle = COL.gold; g.fillRect(hx - 1, hy + 5, 3, 1); g.fillRect(hx, hy + 6, 1, 2); }
     }
     // ---- the rings around the Colonel (CK.Vitals): stability in 10 sections, heat outside it, steam when kill cools him
-    const RING_R = 20; const RING_HEAT = 24; const RING_CY = 14; // radii and the body centre above his feet
-    function dots(g, cx, cy, r, a0, a1) { // a crisp 1 px arc, plotted pixel by pixel (no anti-aliasing in the low-res buffer)
-      const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * r * 1.3)); let lx = null; let ly = null;
-      for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; const x = Math.round(cx + Math.cos(a) * r); const y = Math.round(cy + Math.sin(a) * r); if (x === lx && y === ly) continue; lx = x; ly = y; g.fillRect(x, y, 1, 1); }
+    // Two embossed tubes, drawn pixel by pixel into a small sprite that is rebuilt only when what it shows changes.
+    const RING_R = 20.5; const RING_HEAT = 27; const RING_CY = 14; const RING_W = 3.6; // mid radii, body centre above his feet, tube width
+    const RING_BOX = Math.ceil(RING_HEAT + RING_W / 2 + 2) * 2 + 1;
+    const ringPx = (() => { // every pixel of both rings: ring, segment, where it sits across the tube and along its segment
+      const out = []; const c = (RING_BOX - 1) / 2; const step = TAU / 10;
+      for (let y = 0; y < RING_BOX; y++) for (let x = 0; x < RING_BOX; x++) {
+        const dx = x - c; const dy = y - c; const d = Math.hypot(dx, dy);
+        for (const [ring, mid] of [['st', RING_R], ['ht', RING_HEAT]]) {
+          const off = d - mid; const half = RING_W / 2; if (Math.abs(off) > half + 1) continue;
+          const ang = (Math.atan2(dx, -dy) + TAU) % TAU; const seg = Math.min(9, Math.floor(ang / step)); const along = ang / step - seg; // 0..1 clockwise inside its segment
+          const gapPx = Math.min(along, 1 - along) * step * d; // distance to the nearest segment break, in pixels
+          const ux = dx / (d || 1); const uy = dy / (d || 1); const across = Math.max(-1, Math.min(1, off / half)); // -1 inner edge .. 1 outer edge
+          out.push({ i: (y * RING_BOX + x) * 4, ring, seg, along, edge: Math.abs(off) > half || gapPx < 0.7, lit: CK.Vitals.bevel(ux * across, uy * across), x, y });
+          break;
+        }
+      }
+      return out;
+    })();
+    let ringCv = null; let ringKey = ''; let lastHeat = 0; let gain = null; let heatA = 0; // the sprite, what it shows, heat just added (flash), the heat ring's eased presence
+    const HEAT_LOW = [255, 156, 40]; const HEAT_HIGH = [255, 34, 52];
+    const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    function buildRings(st, o) {
+      if (!ringCv) { ringCv = document.createElement('canvas'); ringCv.width = ringCv.height = RING_BOX; }
+      const c = ringCv.getContext('2d'); const img = c.createImageData(RING_BOX, RING_BOX); const D = img.data; const sc = rgb(st.color);
+      let A = 1; const put = (i, col, f, a) => { const w = Math.max(0, f - 1.25) * 0.9; for (let j = 0; j < 3; j++) { const v = Math.min(255, col[j] * f); D[i + j] = v + (255 - v) * w; } D[i + 3] = a * A; }; // f past 1.25: the lit rim catches a white highlight
+      for (const p of ringPx) {
+        A = p.ring === 'st' ? o.ringA : o.heatA;
+        if (p.ring === 'st') {
+          if (p.edge) { put(p.i, [5, 6, 13], 1, 200); continue; }
+          if (p.seg < st.on) put(p.i, sc, p.lit, 255); else put(p.i, [40, 48, 78], 2 - p.lit, 230); // lost sections: a recessed slot, lit from the other side
+          continue;
+        }
+        if (o.heatA <= 0) continue;
+        if (p.edge) { put(p.i, [5, 6, 13], 1, 200); continue; }
+        const h = (p.seg + p.along) * 10; // the heat this pixel stands for
+        const k = p.seg / 9; const col = o.hot ? HEAT_HIGH : HEAT_LOW.map((v, j) => v + (HEAT_HIGH[j] - v) * k);
+        if (h < o.heat) put(p.i, col, p.lit, 255);
+        else if (o.cost && h < o.heat + o.cost) { const over = o.heat + o.cost >= 100; const on = (p.x + p.y) % 2 === 0; // the cost preview: a hatched ghost of what it would add
+          put(p.i, over ? [255, 60, 70] : [255, 226, 150], on ? p.lit * 1.1 : p.lit * 0.6, on ? 235 : 150); }
+        else put(p.i, [42, 26, 34], 2 - p.lit, 220);
+        if (o.gain && h >= o.gain[0] && h < o.gain[1]) { const w = o.gain[2]; D[p.i] += (255 - D[p.i]) * w; D[p.i + 1] += (255 - D[p.i + 1]) * w; D[p.i + 2] += (255 - D[p.i + 2]) * w; } // what was just added glows white, then cools
+      }
+      c.putImageData(img, 0, 0);
     }
     function drawVitals(g, P) {
       const V = CK.Vitals; const cx = Math.round(P.x); const cy = Math.round(P.y - RING_CY);
-      const st = V.stability(P.stability, P.maxStability); const step = TAU / V.SECTIONS; const gap = 0.12;
-      for (let i = 0; i < V.SECTIONS; i++) {
-        const a0 = -Math.PI / 2 + i * step + gap / 2; const a1 = a0 + step - gap; const on = i < st.on;
-        g.globalAlpha = (on ? ringA : 0.3) * 0.45; g.fillStyle = '#05060d'; dots(g, cx, cy, RING_R - 1, a0, a1); dots(g, cx, cy, RING_R + 2, a0, a1); // a dark edge: readable on pale floors too
-        g.globalAlpha = on ? ringA : Math.max(0.3, ringA * 0.5); g.fillStyle = on ? st.color : '#6b7699'; // lost sections stay as grey slots
-        dots(g, cx, cy, RING_R, a0, a1); dots(g, cx, cy, RING_R + 1, a0, a1);
-      }
-      const ht = V.heat(P.heat, { t, hot: sim.time < P.overheatUntil, reduced: reduced(), vent: ventT });
-      if (ht.alpha > 0) { g.globalAlpha = ht.alpha; g.fillStyle = ht.color; dots(g, cx, cy, RING_HEAT, 0, TAU); dots(g, cx, cy, RING_HEAT + 1, 0, TAU); if (ht.k > 0.6) { g.globalAlpha = ht.alpha * 0.35 * (ht.k - 0.6) / 0.4; dots(g, cx, cy, RING_HEAT + 2, 0, TAU); } }
+      const st = V.stability(P.stability, P.maxStability); const hot = sim.time < P.overheatUntil;
+      const ht = V.heat(P.heat, { t, hot, reduced: reduced(), vent: ventT });
+      const A = sim.echoAim; const cost = A && A.shown ? V.costs(CK.Action.TUNING, sim).echo : 0; // aiming echo previews its heat
+      const q = (v) => Math.round(v * 2) / 2;
+      const o = { heat: hot ? 100 : q(P.heat), hot, cost: hot ? 0 : cost, ringA: Math.round(ringA * 10) / 10, heatA: Math.round(heatA * 10) / 10, gain: gain && [q(gain.from), q(gain.to), Math.round((gain.life / 0.6) * 8) / 8] };
+      const key = [st.on, st.tone, o.heat, o.hot, o.cost, o.ringA, o.heatA, o.gain && o.gain.join()].join('|');
+      if (key !== ringKey) { ringKey = key; buildRings(st, o); }
+      const x0 = cx - (RING_BOX - 1) / 2; const y0 = cy - (RING_BOX - 1) / 2;
+      g.globalAlpha = 1; g.drawImage(ringCv, x0, y0);
+      if (ht.k > 0.3 && heatA > 0) { g.globalAlpha = heatA * ht.alpha * 0.45 * (ht.k - 0.3) / 0.7; g.fillStyle = ht.color; dots(g, cx, cy, RING_HEAT + RING_W / 2 + 2, 0, TAU); } // a glow that pulses as heat builds
       for (const p of steam) { const k = p.life / p.max; g.globalAlpha = 0.75 * k; g.fillStyle = k > 0.5 ? '#f4f7fb' : '#b9c4d6'; const sz = p.s + 1 + (k < 0.5 ? 1 : 0); g.fillRect(Math.round(p.x), Math.round(p.y), sz, sz); }
       g.globalAlpha = 1;
-      fx.vitals = { on: st.on, tone: st.tone, ring: ringA, heat: ht.alpha, steam: steam.length, glitch: V.glitch(P.stability, P.maxStability) };
+      fx.vitals = { on: st.on, tone: st.tone, ring: ringA, heat: ht.alpha, heatRing: heatA, segs: V.heatSegs(o.heat), cost: o.cost, gain: !!gain, steam: steam.length, glitch: V.glitch(P.stability, P.maxStability) };
+    }
+    function dots(g, cx, cy, r, a0, a1) { // a crisp 1 px arc
+      const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * r * 1.3)); let lx = null; let ly = null;
+      for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; const x = Math.round(cx + Math.cos(a) * r); const y = Math.round(cy + Math.sin(a) * r); if (x === lx && y === ly) continue; lx = x; ly = y; g.fillRect(x, y, 1, 1); }
     }
     // Below 25% stability the sprite glitches: shifted slices and a colour-split ghost. Drawing only.
     function glitchColonel(g, P, s, alpha) {
@@ -813,7 +862,7 @@
     const scene = {
       update, draw, cam,
       get sim() { return sim; },
-      setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = steam.length = 0; ventT = 0; hitstop = 0; pending = null; pip.x = s.player.x - 14; pip.y = s.player.y - 22; },
+      setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = steam.length = 0; ventT = 0; gain = null; lastHeat = s.player.heat; ringKey = ''; hitstop = 0; pending = null; pip.x = s.player.x - PIP_DX; pip.y = s.player.y - PIP_DY; },
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
         sil = null; // clue 5 belongs to the room it was seen in

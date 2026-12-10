@@ -183,9 +183,9 @@
       // stability and heat are drawn as rings around the Colonel; these stay for screen readers only
       el.innerHTML = '<div class="ck-sbar ck-sr">Stability<div class="ck-ssegs" role="img" aria-label="Stability">' + '<i></i>'.repeat(10) + '</div></div>'
         + '<div class="ck-sbar ck-sr">Heat<div class="ck-sheat" role="img" aria-label="Heat"><b></b></div></div>'
-        + '<span class="ck-tool" data-tool="dash" role="img" aria-label="dash ready"><kbd>␣</kbd> dash</span>'
-        + tools.map((id, i) => `<span class="ck-tool" data-tool="${id}" role="img" aria-label="${id} ready"><kbd>${i + 1}</kbd> ${esc(id)}</span>`).join('');
-      chips = ['dash'].concat(tools).map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1 }));
+        + '<span class="ck-tool" data-tool="dash" role="img" aria-label="dash ready"><kbd>␣</kbd> dash<small class="ck-cost"></small></span>'
+        + tools.map((id, i) => `<span class="ck-tool" data-tool="${id}" role="img" aria-label="${id} ready"><kbd>${i + 1}</kbd> ${esc(id)}<small class="ck-cost"></small></span>`).join('');
+      chips = ['dash'].concat(tools).map((id) => ({ id, el: el.querySelector(`[data-tool="${id}"]`), last: -1, cost: null, over: null }));
     };
     // A boss's health: its name and a bar split at each phase, in the HTML overlay.
     let bossKey = '';
@@ -212,14 +212,22 @@
       const lock = hot ? (P.overheatUntil - sim.time) / T.OVERHEAT_LOCK : 0;
       const full = { echo: T.ECHO_CD, ls: T.LS_CD, ps: T.LS_CD };
       const dashFull = (P.dashFull || T.DASH_CD) * ((sim.mods && sim.mods.dashCdMul) || 1);
+      const costs = CK.Vitals.costs(T, sim);
       for (const c of chips) {
+        // the heat this ability adds, on its chip and touch button; it turns red when using it now would overheat
+        const pad = rootEl.ownerDocument.querySelector(`.ck-tbtn-${c.id}`); const cost = Math.round(costs[c.id] || 0); const over = !hot && CK.Vitals.overheats(P.heat, costs[c.id] || 0);
+        if (cost !== c.cost) {
+          c.cost = cost; c.el.querySelector('.ck-cost').textContent = cost ? `🔥${cost}` : '';
+          if (pad) { let b = pad.querySelector('.ck-cost'); if (!b) { b = rootEl.ownerDocument.createElement('i'); b.className = 'ck-cost'; b.setAttribute('aria-hidden', 'true'); pad.append(b); } b.textContent = cost || ''; b.hidden = !cost; }
+        }
+        if (over !== c.over) { c.over = over; c.el.classList.toggle('over', over); if (pad) pad.classList.toggle('over', over); }
         const left = c.id === 'dash' ? (P.dashCd || 0) / dashFull : Math.max(lock, full[c.id] ? (sim.cooldowns[c.id] || 0) / full[c.id] : 0); // overheating locks tools, not the dash
         const cd = Math.round(Math.min(1, left) * 100) / 100;
         if (cd === c.last) continue;
         c.last = cd; c.el.style.setProperty('--cd', cd);
-        const pad = rootEl.ownerDocument.querySelector(`.ck-tbtn-${c.id}`); if (pad) pad.style.setProperty('--cd', cd);
+        if (pad) pad.style.setProperty('--cd', cd);
         c.el.classList.toggle('busy', cd > 0);
-        c.el.setAttribute('aria-label', `${c.id} ${cd > 0 ? (hot && c.id !== 'dash' ? 'locked: overheated' : 'recharging') : 'ready'}`);
+        c.el.setAttribute('aria-label', `${c.id} ${cd > 0 ? (hot && c.id !== 'dash' ? 'locked: overheated' : 'recharging') : 'ready'}${c.cost ? `, adds ${c.cost} heat` : ''}`);
       }
     };
     // "E · Talk to Bios" near something you can use (keyboard players; phones get the ✋ button).
