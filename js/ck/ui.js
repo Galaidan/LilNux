@@ -156,10 +156,12 @@
           ${opts.canRest ? '<button class="ck-btn" data-ck="rest" aria-label="Rest (systemctl suspend)" title="Rest — systemctl suspend">💤<span>Rest<small><code>systemctl suspend</code></small></span></button>' : ''}
         </nav>`;
       const m = $('.ck-menubtn'); if (m) m.setAttribute('aria-expanded', 'true');
+      rootEl.classList.add('ck-menu-open');
     }
     ui.openMenu = function () { drawMenu(); const f = $('.ck-drawer [data-ck=pip]'); if (f) f.focus({ preventScroll: true }); };
     ui.closeMenu = function () {
       rootEl.querySelectorAll('.ck-drawer, .ck-scrim').forEach((e) => e.remove());
+      rootEl.classList.remove('ck-menu-open');
       const m = $('.ck-menubtn'); if (m) m.setAttribute('aria-expanded', 'false');
     };
     // The top HUD can wrap onto two rows on a narrow screen: the action bar sits below wherever it ends.

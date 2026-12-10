@@ -193,6 +193,11 @@
       shakeT = Math.max(0, shakeT - dt); hurtFlash = Math.max(0, hurtFlash - dt); blockFlash = Math.max(0, blockFlash - dt);
       const k = 1 - Math.pow(0.002, dt); // smooth follow with ~0.15 s lag
       pip.x += (P.x - PIP_DX - pip.x) * k; pip.y += (P.y - PIP_DY - pip.y) * k;
+      // he trails behind, so a quick turn would drag him through the rings: keep him outside them, pushed straight out
+      { const ph = spr.pip ? spr.pip.h : 10; const pr = spr.pip ? spr.pip.w / 2 : 5; const cx = P.x; const cy = P.y - RING_CY;
+        const dx = pip.x - cx; const dy = pip.y - ph / 2 - cy; const d = Math.hypot(dx, dy) || 1; const need = RING_OUT + pr + 3;
+        if (d < need) { pip.x = cx + (dx / d) * need; pip.y = cy + (dy / d) * need + ph / 2; }
+        fx.pipGap = Math.round(Math.max(d, need) - RING_OUT - pr - 1.5); } // minus his 1.5 px bob
       if (!reduced() && deep) for (const m of motes) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sway + m.ph) * 4 * dt; if (m.y < -2) { m.y = deep.h + 2; m.x = Math.random() * deep.w; } }
     }
     let pending = null;
@@ -236,7 +241,7 @@
     function draw(g, _t, view) {
       const P = sim.player;
       const c = CK.PixEngine.camera(room.w, room.h, view.w, view.h, P.x, P.y - 8);
-      cam.x = c.x; cam.y = c.y;
+      cam.x = c.x; cam.y = c.y; fx.cam = cam; fx.view = view; // tests map room pixels to the screen with these
       if (o.onFrame) o.onFrame(cam, view, P);
       let sx = 0; let sy = 0;
       if (shakeT > 0 && !reduced()) { sx = Math.round((Math.random() - 0.5) * 4); sy = Math.round((Math.random() - 0.5) * 4); }
@@ -359,6 +364,7 @@
     // Two embossed tubes, drawn pixel by pixel into a small sprite that is rebuilt only when what it shows changes.
     const RING_R = 20.5; const RING_HEAT = 27; const RING_CY = 14; const RING_W = 3.6; // mid radii, body centre above his feet, tube width
     const RING_BOX = Math.ceil(RING_HEAT + RING_W / 2 + 2) * 2 + 1;
+    const RING_OUT = RING_HEAT + RING_W / 2 + 2; // the outer edge of the heat ring's glow
     const ringPx = (() => { // every pixel of both rings: ring, segment, where it sits across the tube and along its segment
       const out = []; const c = (RING_BOX - 1) / 2; const step = TAU / 10;
       for (let y = 0; y < RING_BOX; y++) for (let x = 0; x < RING_BOX; x++) {
@@ -384,7 +390,7 @@
       for (const p of ringPx) {
         A = p.ring === 'st' ? o.ringA : o.heatA;
         if (p.ring === 'st') {
-          if (p.edge) { put(p.i, [5, 6, 13], 1, 200); continue; }
+          if (p.edge) { const a0 = A; A = Math.max(A, 0.95); put(p.i, [5, 6, 13], 1, 200); A = a0; continue; } // the outline stays dark when the tube fades, so it reads on a pale floor
           if (p.seg < st.on) put(p.i, sc, p.lit, 255); else put(p.i, [40, 48, 78], 2 - p.lit, 230); // lost sections: a recessed slot, lit from the other side
           continue;
         }
@@ -399,6 +405,7 @@
         if (o.gain && h >= o.gain[0] && h < o.gain[1]) { const w = o.gain[2]; D[p.i] += (255 - D[p.i]) * w; D[p.i + 1] += (255 - D[p.i + 1]) * w; D[p.i + 2] += (255 - D[p.i + 2]) * w; } // what was just added glows white, then cools
       }
       c.putImageData(img, 0, 0);
+      let edgeA = 0; for (const p of ringPx) if (p.ring === 'st' && p.edge) edgeA = Math.max(edgeA, D[p.i + 3]); fx.ringOutline = edgeA;
     }
     function drawVitals(g, P) {
       const V = CK.Vitals; const cx = Math.round(P.x); const cy = Math.round(P.y - RING_CY);

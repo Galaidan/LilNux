@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-10.
+Read this first, then the design docs it points to. Last updated 2026-12-10 (v37).
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -25,6 +25,22 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-10: test suite + depth pass** (branch `claude/project-thread-ey608h`, cache **`lilnux-v37`**). Jer: "run a full suite of
+  tests for playability, collisions, overlapping geometry and shading; more depth to colour and shadow, softer sharp edges,
+  less monotonous corners". New `tests/ck/playability.test.js` (every chapter played by the rules start to boss to exit; every
+  room of all six chapters walked with the real 12 px wall box on a 2 px lattice: door entries clear, every door reaches every
+  other, talk/touch props in reach, no spawns on an entry) and `tests/e2e/ck-visual.e2e.js` (light and shadow only land on
+  surfaces, plazas lit from the top left, cliffs darken downward, corners softened and varied, props don't pile up or cover a
+  doorway, phone HUD overlaps). Found and fixed: lamp glows and prop shadows painted translucent boxes over the void (now
+  `source-atop`, cast shadows clipped to the plaza by `plazaOnly`); Ch2 register banks / Ch5 stalls and lanterns stacked so one
+  picture stabbed into the other (k16, k19, b0, b3, b15, b19: `place()` now keeps 3 rows clear above and below a landmark, which
+  reshuffles some Ch2/Ch5 layouts; saves are unaffected); on a 667x375 phone the room card and Pip's line covered the Colonel
+  (toasts move to the top band on screens under 460 px tall); bubbles showed beside the open ☰ drawer (`.ck-menu-open` hides
+  them); Pip could trail through the rings (pushed out radially, `fx.pipGap`); the full stability ring's outline faded with the
+  tube (outline stays 0.95). Look: `roomart.js` 7b (room-wide top-left light, per-plate lift, `softenCorners`: `CORNERS` picks a
+  wear per outer corner, inner corners get fillets, bottom corners raise the cliff face), soft stepped shadows cast down-right,
+  a shade band inside east lips, cliff faces sink into shade with a 10-row drop shadow, `softenSilhouette` rounds and lights
+  every prop outline (colour only: the invisible-wall audit counts alpha). Ch5 chalk marks retry on a miss.
 - **2026-12-10: Chapter 3 invisible walls, round 2** (branch `claude/project-thread-x6cybt`, cache **`lilnux-v35`**). Jer still
   hit invisible walls in the Station. Cause: lamp posts (`O`), signal gantries (`W`) and unit lamps/turrets (`u`) drew a 3-7 px
   pole and a 9 px base on a fully solid 16 px tile, so about two thirds of what stopped the Colonel was bare floor. The old
@@ -300,6 +316,7 @@ node tests/e2e/start-screen.e2e.js                 # 37 tests: StartFX runtime, 
 node tests/e2e/ck-ui.e2e.js                        # 24 overlay tests
 node tests/e2e/ck-adventure.e2e.js                 # 58 tests incl. a full Chapter 1 playthrough; ONLY='name' runs one
 node tests/e2e/ck-collisions.e2e.js               # 7 tests: invisible walls in every room and state, depth layers
+node tests/e2e/ck-visual.e2e.js                   # 11 tests: shading, overlapping art, corners, phone HUD overlaps (v37)
 node tests/e2e/lilnux-regression.e2e.js            # Learn mode; prints ERRORS [] when clean
 ```
 
