@@ -25,6 +25,9 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-10: PRs 14-17 merged in order** (cache **`lilnux-v42`**). Motion v38, depth pass v39, NullNux white v40,
+  story gaps v41, then v42 for one line the merge exposed: Pip's c20 boss card still said NullNux wears "a black cap"; it now
+  says "in white armour" (core-world.js, script rebuilt). Every unit and e2e suite passed after each merge.
 - **2026-12-10: story gaps fixed** (branch `claude/project-thread-4gxvts`, cache **`lilnux-v41`**, merged after PRs
   14-16 took v38-v40). Jer: "fix the 8 plotholes". The three storyline `todo` tests are now real
   tests (plus four more). Ch2 ending's clue-3 line only plays with `clue3`; History Hall's "we saw 1337 in the Bazaar"

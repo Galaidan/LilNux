@@ -3224,9 +3224,9 @@
 
 > *The boss door asks first: “☠ NullNux”, Fight! or Not yet. Pip’s note on the card:*
 
-[built in code] **PIP (card):** That’s the NullNux. 🕶 Your own moves, in a black cap. Phase three hides behind the root terminals: fix all four.
+[built in code] **PIP (card):** That’s the NullNux. 🕶 Your own moves, in white armour. Phase three hides behind the root terminals: fix all four.
 
-[L0837] **PIP (card, creature hint):** 🕶 Your own moves, in a black cap. Phase three hides behind the root terminals: fix all four.
+[L0837] **PIP (card, creature hint):** 🕶 Your own moves, in white armour. Phase three hides behind the root terminals: fix all four.
 
 > *Phase 2 starts: the fourth wall cracks (inside the game frame only). `${name}` is the player’s name:*
 

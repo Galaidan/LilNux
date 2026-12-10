@@ -24,7 +24,7 @@
     nullnux: {
       id: 'nullnux', name: 'NullNux', boss: true, hp: 480, phases: 3, speed: 70, pattern: 'mirror', cloaked: false, count: 1, weak: 'kill',
       shoots: { every: 1.5, speed: 140, dmg: 10 },
-      weakText: '🕶 Your own moves, in a black cap. Phase three hides behind the root terminals: fix all four.',
+      weakText: '🕶 Your own moves, in white armour. Phase three hides behind the root terminals: fix all four.',
       real: 'PID 0 is the idle task (swapper). It can’t be killed: the kernel runs it whenever nothing else needs the CPU. It isn’t evil. It’s just what the kernel does when it rests.',
     },
     tileThief: {
