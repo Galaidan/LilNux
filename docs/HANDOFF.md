@@ -25,6 +25,16 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-10: Smoother Colonel motion** (branch `claude/project-thread-rcjh7s`, cache **`lilnux-v38`**). Jer: the dash and
+  the sword's forward step looked jerky. The dash used to run at one flat speed (7.8 px a frame) and stop dead; a whiffed swing
+  teleported 10 px in one frame (the finisher 4 px), and the camera jumped with it. Now: `Action.dashCurve` eases the dash
+  (0.9x speed at launch, 1.2x a third in, 0.4x at the landing; same 70 px in the same 0.15 s, same i-frames), swings emit a
+  `lunge` event with the step's dx/dy, and `js/ck/motion.js` (`CK.Motion`) draws the Colonel at a spring that follows the sim
+  with its velocity fed forward: no lag while walking, but a launch, a stop, a landing or a sword step eases in, drifts a hair
+  past (about 1 px on a stop, 2-3 px after a dash) and settles. Drawing only: hitboxes, contact and swing reach still use the
+  sim position. Camera, shadow, rings, shield, ghosts and sword arcs follow the drawn body. Reduced motion snaps to the sim.
+  Tuning lives in `CK.Motion.TUNING` (OMEGA 50, ZETA 0.65, MAX_OFF 8 px). Before/after GIF and per-frame chart: project files
+  `colonel-motion/`.
 - **2026-12-10: Chapter 3 invisible walls, round 2** (branch `claude/project-thread-x6cybt`, cache **`lilnux-v35`**). Jer still
   hit invisible walls in the Station. Cause: lamp posts (`O`), signal gantries (`W`) and unit lamps/turrets (`u`) drew a 3-7 px
   pole and a 9 px base on a fully solid 16 px tile, so about two thirds of what stopped the Colonel was bare floor. The old
@@ -252,6 +262,7 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/roomart.js` | paints a room's static look (plazas, cliffs, landmarks, corruption), the five Firmware area motifs and landmarks, the lit layer and the dimmed unpowered copy |
 | `js/ck/foes.js`, `action.js` | creature behaviours + the pure fight simulation (targeting, lock-on, dash shield; no drawing) |
 | `js/ck/input.js` | keyboard, mouse, touch stick and buttons (tool slots, use, lock toggle, hold J to charge) |
+| `js/ck/motion.js` | the drawn Colonel's spring (`body`, `jump`, `follow`, `snap`): eases dashes, stops and sword steps; drawing only |
 | `js/ck/pixengine.js` | low-res buffer (~480×270), integer scale, fixed 60 Hz step |
 | `js/ck/roomscene.js`, `puzzlescene.js` | drawing: rooms, effects, health bars, reticle, darkness, slides; the pixel puzzle |
 | `js/ck/tiles.js`, `drops.js` | command tiles (pure: split, decoys, trays, hints) and code drops/locks (lock table, matching way per creature, carriers, the Stray Pointer) |
