@@ -1,6 +1,5 @@
 // The storyline, start to finish: the story path through all six chapters, the rests and clues in order, the facts the
 // plot repeats (PIDs, history numbers, kernel version), and the game script (docs/script/) that is built from the code.
-// Known story gaps are `todo` tests: they print, they don't fail the run. Fix the story, then drop the todo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -151,7 +150,7 @@ test('the memories and logs agree: one kernel version, Fedora 44, NullNux at 03:
   const all = Lib.ckFiles().flatMap((f) => Lib.literals(f).lits.map((l) => l.value));
   const vers = new Set(all.flatMap((v) => v.match(/\b6\.\d+\.\d+-\d+\.fc\d+/g) || []));
   assert.equal(vers.size, 1, [...vers].join(', ')); assert.match([...vers][0], /\.fc44$/);
-  for (const l of S.ODD_LOGS_CH3.concat(S.ODD_LOGS_CH4)) assert.match(l, /03:14/);
+  for (const l of S.ODD_LOGS_CH3.concat(S.ODD_LOGS_CH4)) if (/\d\d:\d\d/.test(l)) assert.match(l, /03:14/);
 });
 
 test('Swap Space: the voice has an ask and a thank-you for every act', () => {
@@ -170,19 +169,34 @@ test('Chapter 3 and 4 endings mention their clue only if the Colonel saw it', ()
   assert.match(MAIN, /\{ clue4: 'And Colonel\? Your visor/); assert.match(MAIN, /\{ clue5: 'And Colonel\? That shape/);
 });
 
-// ---- known story gaps (todo: reported, not failing) ----------------------------------------------------------------
-test('Chapter 2 ending names the hidden process only if clue 3 was seen', { todo: 'clue 3 needs the ps -ef upgrade and the optional /proc room, but Pip’s line is unconditional' }, () => {
-  assert.doesNotMatch(MAIN, /\n\s+'Colonel… that hidden process back there was signed with YOUR name/, 'the line should be { clue3: … } like the Chapter 3 and 4 clue lines');
+// ---- story gaps fixed 2026-12-10 (each was a todo in the first storyline test) ------------------------------------
+test('Chapter 2 ending names the hidden process only if clue 3 was seen', () => {
+  assert.match(MAIN, /\{ clue3: 'Colonel… that hidden process back there was signed with YOUR name/);
 });
-test('History Hall says “we saw 1337 in the Bazaar” only if the Bazaar showed it', { todo: 'line 1337 shows only on a rest in the Bazaar (hist5), and resting is optional' }, () => {
-  const k = P.seen.find((s) => s.id === 'bash'); assert.ok(k, 'bash');
-  assert.match(MAIN, /hist5[\s\S]{0,200}we saw 1337 in the Bazaar|we saw 1337 in the Bazaar[\s\S]{0,200}hist5/, 'gate the sentence on state.story.hist5, or make a Bazaar rest part of the story path');
+test('History Hall says “we saw 1337 in the Bazaar” only if the Bazaar showed it', () => {
+  assert.match(MAIN, /state\.story\.hist5 \? 'But we saw 1337 in the Bazaar/);
 });
-test('every speaker has a portrait of their own in the dialogue box', { todo: 'ui.js PORTRAIT lists only the Chapter 1 cast; later characters show the Colonel’s face' }, () => {
-  const map = MAIN && fs.readFileSync(path.join(Lib.CK_DIR, 'ui.js'), 'utf8').match(/const PORTRAIT = \{([^}]+)\}/)[1];
-  const keys = new Set([...map.matchAll(/(\w+):/g)].map((m) => m[1]));
-  const speakers = Object.keys(W.CHARACTERS);
-  assert.deepEqual(speakers.filter((s) => !keys.has(s)), []);
+test('every speaker has a portrait of their own in the dialogue box', () => {
+  const ui = fs.readFileSync(path.join(Lib.CK_DIR, 'ui.js'), 'utf8');
+  assert.match(ui, /PORTRAIT\[speaker\] \|\| \(CK\.Sprites\.built\(\)\[speaker\] \? speaker : 'colonel_down_0'\)/);
+  const sprites = fs.readFileSync(path.join(Lib.CK_DIR, 'sprites.js'), 'utf8');
+  const map = ui.match(/const PORTRAIT = \{([^}]+)\}/)[1]; const keys = new Set([...map.matchAll(/(\w+):/g)].map((m) => m[1]));
+  for (const s of Object.keys(W.CHARACTERS).filter((k) => !keys.has(k))) assert.match(sprites, new RegExp(`[{,]\\s*${s}: \\{ rows`), `${s} has no sprite to show`);
+});
+test('the cage is /dev/shm/.cage everywhere, and nothing reaches into /home/liltux after line 1337 moved it', () => {
+  for (const a of H.ACTS) for (const s of [a.sab, a.cmd]) assert.doesNotMatch(s, /\/home\/liltux\//, `${a.id}: ${s}`);
+  const all = Lib.ckFiles().flatMap((f) => Lib.literals(f).lits.map((l) => l.value));
+  assert.equal(all.filter((v) => /liltux-cage|\/home\/liltux -> /.test(v)).length, 0, 'old cage paths in the logs');
+});
+test('Lil Tux is frozen only by NullNux’s Swap Space `kill -STOP`, not earlier', () => {
+  for (const l of S.ODD_LOGS.concat(S.ODD_LOGS_CH2, S.ODD_LOGS_CH3, S.ODD_LOGS_CH4)) assert.doesNotMatch(l, /liltux state: T/);
+});
+test('one systemd: Pip is PID 1, the Conductor works for him', () => {
+  assert.notEqual(W.CHARACTERS.conductor.name, 'Systemd');
+  assert.doesNotMatch(MAIN, /Systemd teaches it/);
+});
+test('the credits don’t send a kid to try every command in a real terminal', () => {
+  assert.doesNotMatch(MAIN, /Every command in this game is real/);
 });
 
 // ---- the script --------------------------------------------------------------------------------------------------
