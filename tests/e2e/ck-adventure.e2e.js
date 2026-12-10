@@ -297,7 +297,7 @@ const tests = {
     const after = await pg.evaluate(() => { const m = CK._test.main; return { x: m.sim.player.x, y: m.sim.player.y, ev: m.events.slice() }; });
     assert.deepEqual([after.x, after.y], [before.x, before.y], 'did not move');
     assert.ok(!after.ev.some((e) => ['swing', 'trap', 'dash'].includes(e)), after.ev.join(','));
-    await pg.click('[data-ck=pip]');
+    await pg.click('[data-ck=menu]'); await pg.click('.ck-drawer [data-ck=pip]');
     const t1 = await pg.evaluate(() => CK._test.main.sim.time); await wait(400);
     assert.equal(await pg.evaluate(() => CK._test.main.sim.time), t1, 'frozen with Pip open');
     assert.deepEqual(pg.errs, []);
@@ -728,7 +728,7 @@ const tests = {
     await settle(pg);
     const log = () => pg.evaluate(() => CK._test.main.sounds.slice());
     assert.ok((await log()).includes('ambient:on'), 'room tone on');
-    await pg.click('[data-ck=pip]'); await wait(100);
+    await pg.click('[data-ck=menu]'); await pg.click('.ck-drawer [data-ck=pip]'); await wait(100);
     assert.ok((await log()).includes('click'), 'UI click');
     await pg.click('.ck-pip [data-ck=closepip]');
     await walk(pg, 'n', 'f2'); await settle(pg);
@@ -758,6 +758,25 @@ const tests = {
     assert.equal(await pg.$eval('#ck-root', (e) => getComputedStyle(e).animationName), 'ck-fade-in');
     const pg2 = await openWith(b, null, null, { viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
     assert.equal(await pg2.$eval('#ck-root', (e) => getComputedStyle(e).animationName), 'none');
+  },
+  // ---- stability and heat are rings around the Colonel (2026-12-09) ----
+  async 'rings: stability fades when full, yellow at half, red and glitching under a quarter; heat glows red; kill vents steam; ☰ pauses'(b) {
+    const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw));
+    await settle(pg); await wait(1200);
+    const v = () => pg.evaluate(() => Object.assign({}, CK._test.main.scene.fx.vitals));
+    let r = await v(); assert.equal(r.on, 10); assert.equal(r.tone, 'ok'); assert.ok(r.ring < 0.4, 'full: translucent ' + r.ring); assert.equal(r.heat, 0); assert.equal(r.glitch, 0);
+    await pg.evaluate(() => { const P = CK._test.main.sim.player; P.stability = P.maxStability * 0.5; }); await wait(1200);
+    r = await v(); assert.equal(r.tone, 'warn'); assert.equal(r.on, 5); assert.ok(r.ring > 0.8, 'hurt: solid ' + r.ring);
+    await pg.evaluate(() => { const P = CK._test.main.sim.player; P.stability = P.maxStability * 0.15; P.heat = 80; }); await wait(100);
+    r = await v(); assert.equal(r.tone, 'low'); assert.ok(r.glitch > 0, 'glitching'); assert.ok(r.heat > 0.3, 'heat ring ' + r.heat);
+    const hb = await pg.evaluate(() => CK._test.main.sim.player.stability);
+    await pg.evaluate(() => CK._test.main.sim.events.push({ type: 'vent', x: CK._test.main.sim.player.x, y: CK._test.main.sim.player.y, amount: 8 })); await wait(80);
+    assert.ok((await v()).steam > 0, 'steam puffs');
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.player.stability), hb, 'the glitch is drawing only');
+    await pg.click('[data-ck=menu]'); const t0 = await pg.evaluate(() => CK._test.main.sim.time); await wait(400);
+    assert.equal(await pg.evaluate(() => CK._test.main.sim.time), t0, 'the open drawer pauses the room');
+    await pg.click('.ck-drawer [data-ck=closemenu]'); await wait(300);
+    assert.ok(await pg.evaluate(() => CK._test.main.sim.time) > t0, 'and closing it resumes');
   },
   // ---- every ability has its own look ----
   async 'abilities have their own effects: dash shield, trap ward, echo waves, ls scan, kill -9 charge'(b) {
@@ -1028,7 +1047,7 @@ const tests = {
       story: Object.assign(CK_STORY(), { liltuxMet: true, liltuxTaken: true, restUnlocked: true }) }, o);
     const pg = await openWith(b, KS({ learned: ['kill', 'trap', 'echo', 'ls', 'cd', 'ps'], codex: ['kill', 'trap', 'echo', 'ls', 'cd', 'ps'], equipped: ['echo', 'ls', 'cd'], modules: ['ram'] }));
     await settle(pg);
-    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    await pg.click('[data-ck=menu]'); await pg.click('.ck-drawer [data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
     const q = await pg.textContent('.ck-pip-body');
     assert.match(q, /Runaway Process Hydra/, 'the kernel quest names the boss'); assert.doesNotMatch(q, /Lil Tux insists/);
     await pg.click('.ck-pip [data-ck=closepip]');
@@ -1038,7 +1057,7 @@ const tests = {
     const ch1 = await openWith(b, Object.assign({ node: 'f3', explored: { firmware: ['f0', 'f1', 'f3'] }, cleared: { firmware: ['f1', 'f3'] } },
       { learned: ['kill', 'trap', 'echo', 'ls', 'cd'], codex: ['kill', 'trap', 'echo', 'ls', 'cd'], equipped: ['echo', 'ls'] }));
     await settle(ch1);
-    await ch1.click('[data-ck=pip]'); await ch1.click('.ck-pip [data-tab=quests]');
+    await ch1.click('[data-ck=menu]'); await ch1.click('.ck-drawer [data-ck=pip]'); await ch1.click('.ck-pip [data-tab=quests]');
     assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'Chapter 1 players are not sent to Sched');
     await ch1.click('.ck-pip [data-tab=tasks]');
     assert.doesNotMatch(await ch1.textContent('.ck-pip-body'), /Sched/, 'nor shown his task');
@@ -1054,7 +1073,7 @@ const tests = {
     await settle(pg);
     assert.deepEqual(await pg.evaluate(() => [CK._test.main.state.region, CK._test.main.roomId, CK._test.main.state.chapter]), ['systemd', 's0', 2]);
     assert.ok(!(await badges(pg)).includes('ck-ch3'));
-    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    await pg.click('[data-ck=menu]'); await pg.click('.ck-drawer [data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
     assert.match(await pg.textContent('.ck-pip-body'), /Failed Unit Golem/); await pg.click('.ck-pip [data-ck=closepip]');
     const end = await openWith(b, Object.assign({ region: 'systemd', node: 's19', checkpoint: { region: 'systemd', node: 's19' }, explored: { kernel: ['k0'], systemd: SN }, cleared: { systemd: SN } }, base, learnedAll));
     await settle(end);
@@ -1066,8 +1085,8 @@ const tests = {
     assert.deepEqual(await end.evaluate(() => [CK._test.main.state.region, CK._test.main.roomId, CK._test.main.state.chapter]), ['fs', 'd0', 3]);
     const said = await end.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' '));
     assert.doesNotMatch(said, /Chapter 4 is coming/, 'Chapter 4 is here now'); assert.match(said, /Filesystem Forest/);
-    assert.match(await end.textContent('.ck-hud'), /Filesystem Forest/);
-    await end.click('[data-ck=pip]'); await end.click('.ck-pip [data-tab=quests]');
+    await end.click('[data-ck=menu]'); assert.match(await end.textContent('.ck-drawer'), /Filesystem Forest/); await end.click('.ck-drawer [data-ck=closemenu]');
+    await end.click('[data-ck=menu]'); await end.click('.ck-drawer [data-ck=pip]'); await end.click('.ck-pip [data-tab=quests]');
     assert.match(await end.textContent('.ck-pip-body'), /Permission Gremlin King/);
     assert.deepEqual(pg.errs, []); assert.deepEqual(end.errs, []);
   },
@@ -1084,7 +1103,7 @@ const tests = {
     assert.deepEqual(await M(pg).then((x) => [x.region, x.node]), ['bash', 'b0'], 'into the Bazaar');
     const log = await pg.evaluate(() => CK._test.main.state.log.map((e) => e.html).join(' '));
     assert.match(log, /Chapter 5 · Bash Bazaar/); assert.doesNotMatch(log, /Chapter 5 is coming/);
-    await pg.click('[data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
+    await pg.click('[data-ck=menu]'); await pg.click('.ck-drawer [data-ck=pip]'); await pg.click('.ck-pip [data-tab=quests]');
     assert.match(await pg.textContent('.ck-pip-body'), /Fork Bomb Swarm/); await pg.click('.ck-pip [data-ck=closepip]');
     await pg.evaluate(() => CK._test.main.enter('fs', 'd19')); await settle(pg); await place(pg, g.x, g.y); await wait(600); await settle(pg); // through the gate again: the short line, no second badge
     assert.equal((await badges(pg)).filter((x) => x === 'ck-ch4').length, 1);

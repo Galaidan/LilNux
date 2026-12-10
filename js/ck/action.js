@@ -136,7 +136,7 @@
       ev('swing', P.x + dir.x * 12, P.y + dir.y * 12, { combo: P.combo });
       const arcDeg = fin ? T.KILL3_ARC_DEG : T.KILL_ARC_DEG; const range = fin ? T.KILL3_RANGE : T.KILL_RANGE; const knock = fin ? T.KILL3_KNOCK : T.KNOCK;
       const arc = (arcDeg * Math.PI) / 180;
-      let hit = false; let near = false;
+      let hit = false; let near = false; let vented = 0;
       for (const e of alive()) {
         const dx = e.x - P.x; const dy = e.y - P.y; const d = len(dx, dy);
         const inArc = d <= range + e.r && (d < 1e-6 || angleBetween(dir, norm(dx, dy)) <= arc);
@@ -148,10 +148,11 @@
         if (!hittable(e)) continue;
         hit = true;
         damage(e, T.KILL_DMG * (fin ? T.KILL3_MUL : 1));
-        P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT);
+        const h0 = P.heat; P.heat = Math.max(0, P.heat - T.KILL_COOL_HEAT); vented += h0 - P.heat;
         if (!e.dead) { const k = d < 1e-6 ? dir : norm(dx, dy); const m = CK.Rooms.moveCircle(room, e.x, e.y, e.r, k.x * knock, k.y * knock); e.x = m.x; e.y = m.y; }
       }
-      if (fin && hit) P.heat *= 1 - T.KILL3_VENT; // a landed finisher vents a fifth of your heat
+      if (fin && hit) { vented += P.heat * T.KILL3_VENT; P.heat *= 1 - T.KILL3_VENT; } // a landed finisher vents a fifth of your heat
+      if (vented > 0.5) ev('vent', P.x, P.y, { amount: vented }); // the scene puffs steam
       if (strikeScenery(dir, arcDeg)) near = true;
       if (!hit && !near) { const m = CK.Rooms.moveCircle(room, P.x, P.y, T.WALL_R, dir.x * T.KILL_LUNGE, dir.y * T.KILL_LUNGE); P.x = m.x; P.y = m.y; }
     }

@@ -66,6 +66,7 @@
     const fx = { shield: false, ward: false, barrier: false, aim: false, echoWaves: 0, scan: false, charge: false }; // what drew last frame (tests read it)
     let blockFlash = 0; // the barrier brightens for a moment when it takes a hit
     let hitstop = 0; let shakeT = 0; let hurtFlash = 0; let t = 0;
+    const steam = []; let ventT = 0; let ringA = 0.3; // steam puffs; how fresh the last vent is; the stability ring's eased opacity
     const pip = { x: sim.player.x - 14, y: sim.player.y - 18 };
     const cam = { x: 0, y: 0 };
 
@@ -105,6 +106,12 @@
         }
         case 'echo': burst(P.x + P.face.x * 8, P.y - 10 + P.face.y * 8, COL.cyan, 3, 40); break;
         case 'overheat': burst(P.x, P.y - 20, COL.amber, 10, 50); break;
+        case 'vent': { // kill cooled the Colonel: steam comes off the heat ring
+          ventT = 1; const n = Math.min(14, 6 + Math.round((ev.amount || 0) / 3));
+          for (let i = 0; i < n; i++) { const a = Math.random() * TAU; const life = 0.55 + Math.random() * 0.4;
+            steam.push({ x: P.x + Math.cos(a) * RING_HEAT, y: P.y - RING_CY + Math.sin(a) * RING_HEAT, vx: Math.cos(a) * 8, vy: -14 - Math.random() * 10, life, max: life, s: 1 + Math.round(Math.random()) }); }
+          break;
+        }
         case 'clear': rings.push({ x: P.x, y: P.y - 10, r0: 10, r1: 260, life: 0.8, max: 0.8, color: COL.mint }); break;
         case 'lock': rings.push({ x: ev.x, y: ev.y - 8, r0: 22, r1: 10, life: 0.2, max: 0.2, color: COL.magenta }); break;
         case 'heavy': arcs.push({ x: P.x, y: P.y - 10, dir: Math.atan2(P.face.y, P.face.x), life: 0.16, max: 0.16, combo: 3, big: true }); hitstop = Math.max(hitstop, 0.07); shake(); break;
@@ -166,6 +173,10 @@
       if (P.dashT > 0) ghosts.push({ x: P.x, y: P.y, life: 0.15, flip: P.dashDir.x < 0 });
       for (const g of ghosts) g.life -= dt;
       for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; p.life -= dt; }
+      for (const p of steam) { if (!reduced()) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; } p.life -= dt; }
+      for (let i = steam.length - 1; i >= 0; i--) if (steam[i].life <= 0) steam.splice(i, 1);
+      ventT = Math.max(0, ventT - dt / 0.7);
+      { const st = CK.Vitals.stability(sim.player.stability, sim.player.maxStability); ringA += (st.alpha - ringA) * Math.min(1, dt * 3); }
       for (const r of rings) r.life -= dt;
       for (const q of scans) q.life -= dt; for (const q of hexes) q.life -= dt; prune(scans); prune(hexes);
       for (const a of arcs) a.life -= dt;
@@ -255,7 +266,7 @@
 
       // y-sorted: the Colonel, mites, landmarks, capacitors, blooms, Pip
       const list = [];
-      list.push({ y: P.y, draw: () => drawColonel(g, P) });
+      list.push({ y: P.y, draw: () => { drawColonel(g, P); drawVitals(g, P); } });
       if (sil && !sil.lit) list.push({ y: sil.y, draw: () => drawSilhouette(g) });
       if (P.guard) list.push({ y: P.y + P.face.y * 8 + 0.01, draw: () => drawBarrier(g, P) }); // behind the Colonel when he faces away
       for (const e of sim.enemies) if (!e.dead) list.push({ y: e.y + e.r, draw: () => (e.kind === 'glitchMite' ? drawMite(g, e) : drawFoe(g, e)) });
@@ -314,12 +325,48 @@
       let alpha = 1;
       if (P.iframes > 0 && P.dashT <= 0) alpha = reduced() ? 0.6 : (Math.floor(t * 15) % 2 ? 0.25 : 1);
       Pix.draw(g, s.b, P.x, P.y, { flip: s.flip, alpha, flash: hurtFlash > 0 && !reduced(), glow: 0.35 });
+      glitchColonel(g, P, s, alpha);
       // clue 4: after a rest in the Station, standing still, his visor flickers red
       if (visorT > 0 && !P.moving && P.attackT <= 0 && P.dashT <= 0 && P.face.y >= 0 && Math.abs(P.face.x) <= Math.abs(P.face.y)
         && (reduced() || Math.floor(t * 7) % 3 !== 0)) {
         const L = Math.round(P.x - 16); const T0 = Math.round(P.y - 32);
         g.fillStyle = '#ff2a3d'; g.fillRect(L + 11, T0 + 9, 10, 3); g.fillStyle = '#ffb3ba'; g.fillRect(L + 12, T0 + 10, 2, 1); g.fillRect(L + 18, T0 + 10, 2, 1);
         g.globalAlpha = 0.25; g.fillStyle = '#ff2a3d'; g.fillRect(L + 8, T0 + 7, 16, 7); g.globalAlpha = 1;
+      }
+    }
+    // ---- the rings around the Colonel (CK.Vitals): stability in 10 sections, heat outside it, steam when kill cools him
+    const RING_R = 20; const RING_HEAT = 24; const RING_CY = 14; // radii and the body centre above his feet
+    function dots(g, cx, cy, r, a0, a1) { // a crisp 1 px arc, plotted pixel by pixel (no anti-aliasing in the low-res buffer)
+      const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * r * 1.3)); let lx = null; let ly = null;
+      for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; const x = Math.round(cx + Math.cos(a) * r); const y = Math.round(cy + Math.sin(a) * r); if (x === lx && y === ly) continue; lx = x; ly = y; g.fillRect(x, y, 1, 1); }
+    }
+    function drawVitals(g, P) {
+      const V = CK.Vitals; const cx = Math.round(P.x); const cy = Math.round(P.y - RING_CY);
+      const st = V.stability(P.stability, P.maxStability); const step = TAU / V.SECTIONS; const gap = 0.12;
+      for (let i = 0; i < V.SECTIONS; i++) {
+        const a0 = -Math.PI / 2 + i * step + gap / 2; const a1 = a0 + step - gap; const on = i < st.on;
+        g.globalAlpha = (on ? ringA : 0.3) * 0.45; g.fillStyle = '#05060d'; dots(g, cx, cy, RING_R - 1, a0, a1); dots(g, cx, cy, RING_R + 2, a0, a1); // a dark edge: readable on pale floors too
+        g.globalAlpha = on ? ringA : Math.max(0.3, ringA * 0.5); g.fillStyle = on ? st.color : '#6b7699'; // lost sections stay as grey slots
+        dots(g, cx, cy, RING_R, a0, a1); dots(g, cx, cy, RING_R + 1, a0, a1);
+      }
+      const ht = V.heat(P.heat, { t, hot: sim.time < P.overheatUntil, reduced: reduced(), vent: ventT });
+      if (ht.alpha > 0) { g.globalAlpha = ht.alpha; g.fillStyle = ht.color; dots(g, cx, cy, RING_HEAT, 0, TAU); dots(g, cx, cy, RING_HEAT + 1, 0, TAU); if (ht.k > 0.6) { g.globalAlpha = ht.alpha * 0.35 * (ht.k - 0.6) / 0.4; dots(g, cx, cy, RING_HEAT + 2, 0, TAU); } }
+      for (const p of steam) { const k = p.life / p.max; g.globalAlpha = 0.75 * k; g.fillStyle = k > 0.5 ? '#f4f7fb' : '#b9c4d6'; const sz = p.s + 1 + (k < 0.5 ? 1 : 0); g.fillRect(Math.round(p.x), Math.round(p.y), sz, sz); }
+      g.globalAlpha = 1;
+      fx.vitals = { on: st.on, tone: st.tone, ring: ringA, heat: ht.alpha, steam: steam.length, glitch: V.glitch(P.stability, P.maxStability) };
+    }
+    // Below 25% stability the sprite glitches: shifted slices and a colour-split ghost. Drawing only.
+    function glitchColonel(g, P, s, alpha) {
+      const k = CK.Vitals.glitch(P.stability, P.maxStability); if (k <= 0) return;
+      const L = Math.round(P.x - s.b.w / 2); const T0 = Math.round(P.y - s.b.h);
+      if (reduced()) { g.globalAlpha = 0.18 + 0.2 * k; Pix.draw(g, s.b, P.x + 1, P.y, { flip: s.flip, alpha: g.globalAlpha, flash: true }); g.globalAlpha = 1; return; }
+      const beat = Math.floor(t * 18);
+      if ((beat * 7919) % 10 < 3 + k * 5) { // most frames at the bottom, a few at 25%
+        g.save(); g.globalAlpha = (0.15 + 0.2 * k) * alpha; g.globalCompositeOperation = 'lighter';
+        const off = 1 + Math.round(k); Pix.draw(g, s.b, P.x - off, P.y, { flip: s.flip, alpha: g.globalAlpha, flash: true }); g.restore();
+        const bands = 1 + Math.round(k * 2);
+        for (let i = 0; i < bands; i++) { const y = T0 + ((beat * 13 + i * 11) % Math.max(1, s.b.h - 3)); const h = 1 + ((beat + i) % 3); const dx = ((beat + i) % 2 ? 1 : -1) * (1 + Math.round(k * 2));
+          const m = g.getTransform(); g.drawImage(g.canvas, Math.round(L + m.e), Math.round(y + m.f), s.b.w, h, L + dx, y, s.b.w, h); } // source is in canvas pixels, past the camera
       }
     }
     function drawMite(g, e) {
@@ -768,7 +815,7 @@
     const scene = {
       update, draw, cam,
       get sim() { return sim; },
-      setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = 0; hitstop = 0; pending = null; pip.x = s.player.x - 14; pip.y = s.player.y - 22; },
+      setSim(s) { sim = s; parts.length = rings.length = pops.length = arcs.length = ghosts.length = tells.length = steam.length = 0; ventT = 0; hitstop = 0; pending = null; pip.x = s.player.x - 14; pip.y = s.player.y - 22; },
       // A new room (a door, fast travel, a reboot). `slide` is the side the Colonel came in by.
       setRoom(v, slide) {
         sil = null; beltAnim = null; // clue 5 belongs to the room it was seen in; so does a belt run
