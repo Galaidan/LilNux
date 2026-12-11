@@ -226,6 +226,17 @@ test('the script round trip: unedited, it changes nothing; an edit lands in its 
   assert.equal(p3.changes.length, 0); assert.equal(p3.errors.length, 1);
 });
 
+test('the script round trip: a string the index lists twice at the same spot is patched once', () => {
+  const id = Object.keys(model.index).find((k) => (model.index[k].also || []).some((a) => a.start === model.index[k].start));
+  assert.ok(id, 'no doubly listed string to try');
+  const e = model.out.find((x) => x.t === 'line' && x.id === id);
+  const md = render(model).replace(`[${id}] **${e.label}:** ${e.value}`, `[${id}] **${e.label}:** ${e.value} Zzq.`);
+  const p = apply.plan(md, model.index); assert.deepEqual(p.errors, []); assert.equal(p.changes.length, 1);
+  const out = apply.patch(p)[model.index[id].file];
+  assert.equal(out.split('Zzq.').length - 1, 1);
+  assert.equal(out.length, p.srcs[model.index[id].file].length + ' Zzq.'.length);
+});
+
 test('the script in docs/script/ is up to date with the code', () => {
   const file = path.join(Lib.ROOT, 'docs/script/lilnux-script.md');
   assert.equal(fs.readFileSync(file, 'utf8'), render(model), 'dialogue or story code changed: run node tools/script/build.js');
