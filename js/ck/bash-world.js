@@ -120,7 +120,9 @@
       id: 'shelly', name: 'Shelly', title: 'The bazaar keeper · she is the shell', color: '#ffd23f',
       lines: [
         'Welcome, welcome! Mind the pipes. I’m Shelly. I run this bazaar. Well, I AM this bazaar: bash, the shell. Every command you type comes through me.',
-        'Every stall here sells one small command, and each does one thing well. My favourite is `grep`: it finds lines.',
+        'I read every line before any command sees it: I expand your `*` and `~`, split the words, then hand them over. Ask Prune in the Forest what one stray * costs.',
+        'And `echo`, from Pip’s gap back in the Foundry? That one never leaves me: it’s a builtin, I run it myself. `type echo` will tell you so.',
+        'Every stall here sells one small command, and each does one thing well. I could do it all myself, but where’s the fun? My favourite is `grep`: it finds lines.',
         '`grep saffron spices.txt` reads the file and prints only the lines with saffron in them. `-i` ignores upper and lower case. `-v` prints the lines WITHOUT the word.',
         'The Spice Ledger next door is a mess. Walk up to a stall, then take it to the order crate. Type one for me first.',
       ],
@@ -130,8 +132,10 @@
       lines: [
         'Oi, careful, that one’s hot. Name’s Tee, like the command: I copy whatever flows past me into a file and let it carry on. Mostly, I fit pipes.',
         'A pipe, `|`, takes everything one command prints and feeds it into the next. `sort orders.txt | uniq`: sort puts the lines in order, uniq drops the repeats.',
+        'Not like the Conductor’s trains at the Station, one after another. Every command in a pipe runs at the same time, each reading what the last one writes.',
         'Now mind this. `uniq` only drops a repeat that sits right next to the same line. So sort first. Always sort first.',
         '`>` saves what comes out into a file instead of the screen: `sort orders.txt | uniq > stock.txt`. Careful: `>` replaces whatever was in that file. `>>` adds to the end.',
+        'Learned that one the hard way: `sort orders.txt > orders.txt`. The shell empties the file before sort even opens it. A whole order book, gone. Write somewhere new.',
         'Walk stall to stall to build your pipeline, then take it to the order crate. Show me you can type both.',
       ],
     },
@@ -141,7 +145,10 @@
       lines: [
         'Lost? Never. I’m Path. When you type `grep`, bash doesn’t know where grep is. It asks me.',
         'I’m a list of folders split by colons: ~/.local/bin, ~/bin, /usr/local/bin, /usr/bin and a few more. Bash checks them in order and runs the first grep it finds.',
+        'Same game as Bios’s boot order back at the Foundry: try each in turn, first one that works wins. Slip a fake grep in early and it wins too. Mind my order.',
         '`echo $PATH` shows me. `which grep` shows which file wins. A command that isn’t in any of my folders? “command not found”.',
+        'The folder you’re standing in isn’t on my list. That’s why the Forest gates wanted `./open.sh`, not plain `open.sh`.',
+        'There’s a new file in /usr/bin I’ve never once been asked for. Its name starts with a dot. Nobody runs it by day.',
       ],
     },
     hist: {
@@ -149,8 +156,10 @@
       toast: 'Ctrl+R, then a few letters: I find the last command that matched. Saves a lot of typing.',
       lines: [
         'Ah. You. I’m Hist. I keep `~/.bash_history`: every command typed in this shell, in order.',
+        'Journald at the Station writes down what services say. I write down what people type. Mine’s the juicier diary.',
         '`history` lists them, numbered. `!!` runs the last one again. `sudo !!` is the classic: “that, but as root”.',
         'Press Ctrl+R and start typing: I search backwards for a match. The up arrow walks back one at a time.',
+        'What I can’t stand: `history -d 42` deletes line 42, and every line after it moves up a number to fill the hole. You’d never notice. I would.',
         'Funny thing. A few of my lines are stamped 03:14, typed as you. I don’t remember you being awake.',
       ],
     },
