@@ -894,6 +894,19 @@
     return arrow.map((r, y) => r.split('').map((c, x) => (c === '.' && trail.some(([tx, ty]) => tx === x && ty === y) ? 'm' : c)).join(''));
   };
 
+  // Tile Thief (12x12): a masked violet scrap of root privilege clutching a stolen amber command tile; its wing flicks.
+  const thiefRows = (f) => grid(12, 12, (x, y) => {
+    if (x >= 7 && x <= 11 && y >= 6 && y <= 10) return x === 7 || x === 11 || y === 6 || y === 10 ? 'k' : (x === 9 && y === 8 ? 'A' : 'a'); // the tile
+    if (y <= 2 && (f ? x === 2 || x === 3 : x === 1 || x === 2)) return 'k'; // a flicking wing tip
+    if (!inEll(x, y, 4.5, 5.5, 4, 4.2)) return null; if (!inEll(x, y, 4.5, 5.5, 3, 3.2)) return 'k';
+    if (y === 4 || y === 5) return (x === 3 || x === 6) && y === 5 ? 'r' : 'W'; // the white mask, red eyes
+    if (y === 8 && (x === 3 || x === 5)) return 'k'; // feet tucked
+    return y < 4 ? 'v' : 'V';
+  });
+  // Blinks: Pip's lid comes down over his eye; Lil Tux's eyes close.
+  const pipBlink = pip.map((r, y) => r.split('').map((c, x) => (c === 'W' || c === 'b' ? (y === 8 && x >= 5 && x <= 10 ? 'k' : (Math.hypot(x - 4, y - 5) < 1.3 ? 'W' : 'c')) : c)).join(''));
+  const liltuxBlink = liltux.map((r, y) => r.split('').map((c, x) => ((y === 6 || y === 7) && (x === 8 || x === 15) ? (y === 7 ? 'k' : 'b') : c)).join(''));
+
   // ---- Chapter 6: the core --------------------------------------------------------------------------
   // Watchdog (16x16): a squat grey hound whose body is a stopwatch, ears up, a red collar LED.
   const watchdogSpr = (f) => grid(16, 16, (x, y) => {
@@ -947,7 +960,7 @@
     colonel_attack_down_2: { rows: attackDown2 }, colonel_attack_up_2: { rows: attackUp2 }, colonel_attack_side_2: { rows: attackSide2 },
     colonel_attack_down_3: { rows: attackDown3 }, colonel_attack_up_3: { rows: attackUp3 }, colonel_attack_side_3: { rows: attackSide3 },
     colonel_dash: { rows: dash },
-    pip: { rows: pip }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
+    pip: { rows: pip }, pip_blink: { rows: pipBlink }, liltux_blink: { rows: liltuxBlink }, thief_0: { rows: thiefRows(0) }, thief_1: { rows: thiefRows(1) }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
     orb: { rows: orb }, bolt: { rows: bolt },
     tile_floor: { rows: floor }, tile_floor_alt: { rows: floorAlt },
     tile_wall_top: { rows: wallTop }, tile_wall_front: { rows: wallFront }, tile_door: { rows: door },
@@ -957,6 +970,11 @@
   for (const k of Object.keys(SET)) if (k.startsWith('colonel_')) SET[k].rows = shade(SET[k].rows);
   for (const k of Object.keys(SET)) if (k.startsWith('colonel_')) SET['nullnux_' + k.slice(8)] = { rows: SET[k].rows, palette: NN_PALETTE };
   SET.nullnux_0 = { rows: SET.colonel_down_0.rows, palette: NN_PALETTE }; SET.nullnux_1 = { rows: SET.colonel_down_1.rows, palette: NN_PALETTE };
+
+  // Every character, creature and boss gets volume shading (Pixel.volume); the Colonel and NullNux are shaded by palette
+  // steps instead, and tiles, props and projectiles stay flat.
+  const FLAT = /^(colonel_|nullnux_|tile_|terminal|pedestal|mod_|bits|crystal|sign|switch_|crack|block|gate|barrier|orb|bolt)/;
+  for (const [k, v] of Object.entries(SET)) if (!FLAT.test(k)) v.volume = true;
 
   let builtCache = null;
   function built() {

@@ -137,3 +137,14 @@ test('NullNux has every one of the Colonel\'s poses, in his own colours', () => 
   }
   for (const c of Object.keys(S.PALETTE)) assert.ok(S.NN_PALETTE[c], `NullNux palette has ${c}`);
 });
+
+test('volume shading lights the top-left rim, deepens the bottom-right, and never touches outline or holes', () => {
+  const rows = ['.kkkk.', 'kSSSSk', 'kSSSSk', 'kSSSSk', '.kkkk.']; const pal = { S: '#808080', k: '#000000' };
+  const flat = Pixel.parse(rows, pal); const vol = Pixel.volume(Pixel.parse(rows, pal), rows);
+  const at = (p, x, y) => Array.from(p.data.slice((y * 6 + x) * 4, (y * 6 + x) * 4 + 4));
+  assert.ok(at(vol, 1, 1)[0] > at(flat, 1, 1)[0], 'top-left lit');
+  assert.ok(at(vol, 4, 3)[0] < at(flat, 4, 3)[0], 'bottom-right deep');
+  assert.deepEqual(at(vol, 0, 1), at(flat, 0, 1), 'outline untouched'); assert.deepEqual(at(vol, 0, 0), at(flat, 0, 0), 'hole untouched');
+  const S = globalThis.CK.Sprites;
+  assert.equal(S.SET.bios.volume, true); assert.equal(S.SET.glob_0.volume, true); assert.ok(!S.SET.colonel_down_0.volume); assert.ok(!S.SET.tile_floor.volume);
+});
