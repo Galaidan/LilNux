@@ -24,7 +24,8 @@ A Stop hook (`.claude/settings.json`) runs the unit tests when you finish and se
   device, its files, or the browser outside the game window. Typed text is always escaped before it is shown.
   Set at the start of the build (`docs/HANDOFF.md` "Hard rules"); `tests/ck/sandbox.test.js` guards it.
 - New shipped files go in `index.html`, in `tests/e2e/ck-harness.html` if tests need them, and in `FILES` in `sw.js`.
-- Bump `VERSION` in `sw.js` whenever a shipped file changes, and update the number in `tests/ck/wiring.test.js`.
+- Bump `VERSION` in `sw.js` whenever a shipped file changes, and update the number in `js/version.js` (shown on the
+  launch page) and `tests/ck/wiring.test.js`.
 - Dialogue lives in the code; `docs/script/lilnux-script.md` is generated from it. After changing any player-facing text,
   run `node tools/script/build.js` (the storyline test fails until the script matches). Edits to the script go back
   with `node tools/script/apply.js` (see `docs/script/README.md`).
