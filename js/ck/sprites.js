@@ -237,15 +237,50 @@
     return (x - cx) + (y - cy) > 3.5 ? 'C' : 'c';
   });
 
-  // ---- Glitch Mite (16x16, two wiggle frames) ------------------------------------------------
-  const MITE_BODY = [
-    '................', '................', '................', null, null,
-    '....kkkkkkkk....', '...kvvmvvmvvk...', '..kvrrvvvvrrvk..', '..kvrWvvvvrWvk..', '..kvvvvmmvvvvk..',
-    '..kvmvvvvvvmvk..', '...kvvvvvvvvk...', null, null, '................', '................',
-  ];
-  const mite = (a1, a2, l1, l2) => MITE_BODY.map((r, i) => r || [a1, a2][i - 3] || [l1, l2][i - 12]);
-  const mite0 = mite('....k......k....', '.....k....k.....', '..k.kkkkkkkk.k..', '.k..k......k..k.');
-  const mite1 = mite('...k........k...', '....k......k....', '...kkkkkkkkkk...', '..k.k......k.k..');
+  // ---- creature helpers (round 3): fill a shape, then let outline() ring the silhouette in 'k' ------------------------
+  const ell = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  const inked = (w, h, fn) => outline(Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => fn(x, y) || null)));
+  const dots = (rows, pts) => { const out = rows.map((r) => r.split('')); for (const [x, y, c] of pts) if (out[y] && x >= 0 && x < out[y].length) out[y][x] = c; return out.map((r) => r.join('')); };
+  const nudge = (rows, y0, y1, dx) => rows.map((r, y) => (y < y0 || y > y1 || !dx ? r : dx > 0 ? '.'.repeat(dx) + r.slice(0, -dx) : r.slice(-dx) + '.'.repeat(-dx))); // a glitch tear
+
+  // ---- Glitch Mite (16x16, four frames): a violet RAM beetle with a magenta glitch stripe, red eyes and six legs ----
+  // Scuttles in a tripod gait (frames 0 and 2 swap legs, 1 and 3 tuck them as the body bobs), feelers twitch, and once a
+  // loop its stripe tears sideways like a bad memory read. Feet stay on row 13.
+  const MITE_LEGS = { // left side only; the right side mirrors. [back, middle, front] legs as pixel lists
+    a: [[[2, 6], [1, 5]], [[2, 9], [1, 9], [0, 10]], [[3, 11], [2, 12], [2, 13]]],
+    b: [[[2, 7], [1, 7], [0, 6]], [[2, 10], [1, 11]], [[4, 12], [3, 13]]],
+    t: [[[2, 6], [1, 6]], [[2, 10], [1, 10], [1, 11]], [[3, 12], [3, 13]]],
+  };
+  const mite = (f) => {
+    const bob = f % 2 ? -1 : 0; const cy = 7.5 + bob;
+    let rows = inked(16, 16, (x, y) => {
+      if (!ell(x, y, 7.5, cy, 5.4, 3.7)) return null;
+      const u = (x - 7.5) / 5.4; const v = (y - cy) / 3.7;
+      const fy = y - Math.round(cy); // rows below the shell's middle are the face plate
+      if (fy >= 1) {
+        if (fy === 1 && (x === 4 || x === 10)) return f === 3 ? 'U' : 'W'; // eye glints (a blink on the last frame)
+        if (fy === 1 && (x === 5 || x === 11)) return 'r';
+        if (fy === 2 && (x === 4 || x === 5 || x === 10 || x === 11)) return 'U';
+        if (fy === 3 && (x === 6 || x === 9)) return 'm'; // mandibles
+        return u > 0.45 ? 'Q' : fy === 1 ? 'M' : 'V';
+      }
+      if (y === Math.round(cy - 1) && x >= 3 && x <= 12) return (x + f * 3) % 8 === 0 ? 'c' : x % 2 ? 'm' : 'M'; // the glitch stripe, a bad bit running along it
+      if (x === 8 && v > -0.85) return 'V'; // the wing-case seam
+      if (u + v < -0.75) return x === 5 && y === Math.round(cy - 2) ? 'w' : 'v';
+      return u + v > 0.25 ? 'V' : 'v';
+    });
+    const L = MITE_LEGS[f === 0 ? 'a' : f === 2 ? 'b' : 't']; const R = MITE_LEGS[f === 0 ? 'b' : f === 2 ? 'a' : 't'];
+    const legs = [];
+    L.forEach((leg) => leg.forEach(([x, y]) => legs.push([x, y + (leg === L[2] ? 0 : bob), 'k'])));
+    R.forEach((leg) => leg.forEach(([x, y]) => legs.push([15 - x, y + (leg === R[2] ? 0 : bob), 'k'])));
+    const top = Math.round(cy - 3.7) - 1; const spread = f === 1 ? 1 : f === 3 ? -1 : 0; // feelers
+    legs.push([6, top, 'k'], [5 - (spread > 0 ? 1 : 0), top - 1, 'k'], [4 - spread, top - 2, f === 2 ? 'c' : 'm']);
+    legs.push([9, top, 'k'], [10 + (spread > 0 ? 1 : 0), top - 1, 'k'], [11 + spread, top - 2, f === 2 ? 'c' : 'm']);
+    rows = dots(rows, legs.filter(([x, y]) => rows[y] && rows[y][x] === '.'));
+    if (f === 2) rows = dots(nudge(rows, Math.round(cy - 1), Math.round(cy - 1), 1), [[1, Math.round(cy - 1), 'c']]); // the read tears
+    return rows;
+  };
+  const mite0 = mite(0); const mite1 = mite(1);
 
   // ---- projectiles ----------------------------------------------------------------------------
   const orb = ['.kkkk.', 'krWWrk', 'kWrrrk', 'krrrrk', 'krrrrk', '.kkkk.'];
@@ -358,47 +393,144 @@
   });
 
   // ---- creatures ----------------------------------------------------------------------------------
-  // Loop Wisp (24x24): a violet flame curled into a loop, one eye.
-  const wisp = (f) => grid(24, 24, (x, y) => {
-    const wob = Math.sin((y + f * 3) * 0.9) * 1.4;
-    const r = 9 - Math.max(0, (14 - y)) * 0.55;
-    const d = Math.abs(x - 12 - wob);
-    if (y < 2 || y > 21 || d > r) return null;
-    if (y >= 9 && y <= 15 && Math.abs(x - 12 - wob) < 3 && Math.abs(y - 12) < 3) return Math.abs(x - 12 - wob) < 1.5 && Math.abs(y - 12) < 1.5 ? 'W' : 'k'; // loop hole
-    if (y === 16 && Math.abs(x - 12) <= 1) return 'c'; // eye
-    if (d > r - 1.2) return 'V';
-    return y < 8 ? 'm' : d < r * 0.45 ? 'W' : 'v';
-  });
-  // Corrupt Boot Glitch (48x48): a cracked magenta boot-sector slab with a glitching core.
-  const boot = (f) => grid(48, 48, (x, y) => {
-    const shift = f && (y % 9 === 2 || y % 9 === 3) ? 2 : 0; x -= shift;
-    if (x < 4 || x > 43 || y < 6 || y > 42) return null;
-    if (x === 4 || x === 43 || y === 6 || y === 42) return 'k';
-    if (x === 5 || y === 7) return 'm';
-    if (x === 42 || y === 41) return 'M';
-    if (Math.abs((x - 4) - (y - 6) * 1.1) < 0.8 && y < 24) return 'k'; // cracks
-    if (Math.abs((44 - x) - (y - 20) * 0.9) < 0.8 && y > 24) return 'k';
-    const d = Math.hypot(x - 24, y - 24);
-    if (d < 4) return f ? 'm' : 'W';
-    if (d < 6.5) return 'm';
-    if (d < 8) return 'k';
-    if ((y === 13 || y === 35) && x > 9 && x < 39 && x % 4 !== 0) return 'v'; // sector stripes
-    return (x + y * 3) % 11 === 0 ? 'M' : 'Q';
-  });
-  // Missing Kernel Wraith (64x64): a hollow violet robe around a kernel-shaped hole.
-  const wraith = (f) => grid(64, 64, (x, y) => {
-    if (y < 4 || y > 60) return null;
-    const half = y < 18 ? 6 + (y - 4) * 0.7 : 16 + (y - 18) * 0.35;
-    const hem = y > 52 && ((x + f * 3) % 6 < 3) && y > 56;
-    const d = Math.abs(x - 32);
-    if (d > half || hem) return null;
-    const hole = Math.abs(x - 32) + Math.abs(y - 32) * 0.8 < 10;
-    if (hole) return Math.abs(x - 32) + Math.abs(y - 32) * 0.8 > 8.5 ? 'c' : null;
-    if (y >= 12 && y <= 14 && (x === 28 || x === 36)) return f ? 'c' : 'W'; // eyes in the hood
-    if (d > half - 1.2) return 'k';
-    if (y < 18 && d > half - 3) return 'V';
-    return (x + y + f) % 7 === 0 ? 'V' : 'v';
-  });
+  // Loop Wisp (24x24, four frames): a violet flame whose tip curls back into a magenta loop (a boot loop), one eye.
+  // The tip sways, side licks flicker, a spark runs round the loop once per cycle and the eye blinks on the last frame.
+  const wisp = (f) => {
+    const sway = [0, 1, 0, -1][f]; const a = (f * Math.PI) / 2;
+    const ring = (x, y) => Math.hypot(x - 11.5 - sway, (y - 6) * 1.1);
+    const half = (y) => (y < 9 ? -1 : y <= 15 ? 1.8 + (y - 9) * 0.85 : 6.9 - (y - 15) ** 2 * 0.19);
+    const lean = (y) => (y < 15 ? (sway * (15 - y)) / 6 : 0) + Math.sin((y + f * 2) * 0.8) * 0.5;
+    const lick = (x, y) => [[0, 11], [1, 12], [2, 13], [3, 12]].some(([ff, yy], i) => (ff === f) && y === yy && Math.abs(Math.abs(x - 11.5) - half(y) - 1.2) < 0.7) // a flicker leaving the body
+      || (y === 10 + ((f + 2) % 4) && Math.abs(x - 11.5 + (f % 2 ? 4.5 : -4.5)) < 0.6);
+    return inked(24, 24, (x, y) => {
+      const d = ring(x, y);
+      if (y <= 10 && d >= 2.1 && d <= 4.7) { // the loop
+        const t = Math.atan2(y - 6, x - 11.5 - sway); const off = ((t - a + Math.PI * 4) % (Math.PI * 2));
+        if (off < 0.5) return 'W'; if (off > Math.PI * 2 - 0.9) return 'y'; // the spark running round, its trail behind it
+        return d < 2.9 ? 'M' : x - 11.5 - sway > 2 ? 'M' : 'm';
+      }
+      const bx = x - 11.5 - lean(y); const hw = half(y);
+      const tongue = [-1, 1].some((sd) => { // two flames licking up from the shoulders, out of step
+        const tip = [7, 8, 10, 9][(f + (sd > 0 ? 2 : 0)) % 4]; const xs = 11.5 + sd * 5.4 + sd * (14 - y) * 0.3;
+        return y >= tip && y <= 14 && Math.abs(x - xs) < (y - tip) * 0.22 + 0.45;
+      });
+      if (y > 20 || (Math.abs(bx) > hw && !tongue)) return lick(x, y) ? 'm' : null;
+      const t = bx / Math.max(hw, 1); const ex = x - 11.5;
+      if (y >= 13 && y <= 15 && Math.abs(ex) < 2.5) { // the one big eye
+        if (f === 3) return y === 14 ? 'k' : 'v';
+        if (y >= 14 && (x === 12 || x === 13)) return y === 14 && x === 12 ? 'n' : 'c';
+        return 'W';
+      }
+      if ((y === 12 || y === 16) && Math.abs(ex) < 2.5 && f !== 3) return 'k';
+      if (y >= 13 && y <= 15 && Math.abs(ex) < 3.5 && f !== 3) return 'k';
+      if (y >= 18 && Math.abs(bx) < 1.6) return y === 18 && x === 11 ? 'W' : 'w'; // the hot core
+      if (y < 12 || tongue) return t > 0.3 ? 'M' : 'm'; // the neck, burning magenta
+      return t > 0.4 ? 'V' : t > -0.1 && y >= 17 ? 'V' : 'v';
+    });
+  };
+  // Corrupt Boot Glitch (48x48, four frames): a cracked magenta boot-sector slab. Its face is a grid of sectors (a few
+  // flicker corrupt), a red-hot eye glares from the broken core, and along the bottom the boot signature 0x55AA is
+  // spelled in amber bits. Each frame tears a different band of rows sideways and spits loose pixels; the eye pulses.
+  const segDist = (x, y, pts) => { let best = 99; for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1]; const [bx, by] = pts[i]; const dx = bx - ax; const dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy)); } return best; };
+  const BOOT_CRACKS = [[[8, 10], [12, 13], [13, 16], [17, 18]], [[30, 29], [33, 31], [34, 35], [39, 38]], [[37, 10], [35, 13], [36, 15]], [[10, 37], [13, 34]]];
+  const BOOT_TEAR = [[13, 14, 2], [23, 25, -2], [30, 31, 3], [18, 19, -1]];
+  const boot = (f) => {
+    const pulse = [0, 0.6, 1, 0.6][f]; const look = [0, 1, 0, -1][f];
+    const hash = (a, b) => ((a * 73 + b * 151) ^ (a * b * 7)) % 17;
+    let rows = inked(48, 48, (x, y) => {
+      if (x < 5 || x > 42 || y < 7 || y > 41) return null;
+      if ((x - 5) + (y - 7) < 3 || (42 - x) + (41 - y) < 4 || (42 - x) + (y - 7) < 2 || (x - 5) + (41 - y) < 2) return null; // chipped corners
+      const cd = Math.hypot(x - 24, y - 23);
+      if (cd < 6.2 + pulse * 0.6) { // the eye in the broken core
+        if (Math.abs(x - 24 - look) < 1 && Math.abs(y - 23) < 3.5) return 'n'; // slit pupil
+        if (Math.hypot(x - 21.5, y - 20.5) < 1.3) return 'W';
+        if (cd < 2.6 + pulse) return f === 2 ? 'y' : 'a';
+        return y > 24 ? 'r' : y < 21 ? 'm' : (x + y) % 2 ? 'm' : 'r';
+      }
+      if (cd < 7.4 + pulse * 0.6) return 'M';
+      if (cd < 8.6 + pulse * 0.6) return 'k';
+      const cr = Math.min(...BOOT_CRACKS.map((c) => segDist(x, y, c)));
+      if (cr < 0.6) return 'k';
+      if (x === 5 || y === 7) return x > 38 || y > 37 ? 'M' : 'm'; // bevel: lit edge top and left,
+      if (x === 42 || y === 41) return 'Z'; // deep edge bottom and right
+      if (x === 6 || y === 8) return 'M';
+      if (x === 41 || y === 40) return 'M';
+      if (x === 7 || y === 9 || x === 40 || y === 39) return (x === 7 || x === 40) && (y === 9 || y === 39) ? 'y' : 'n'; // a groove, amber rivets
+      if (cr < 1.2) return x + y < 48 ? 'r' : 'R'; // the cracks glow
+      if (cd < 9.8 + pulse * 1.2 && pulse > 0) return 'M'; // the core's glow bleeds into the sectors
+      if (y >= 34 && y <= 35 && x >= 16 && x <= 31) return '0101010110101010'[x - 16] === '1' ? (x % 2 ? 'a' : 'y') : 'A'; // 0x55AA
+      if (y === 11 && x >= 11 && x <= 18) return x === 11 ? 'c' : 'L'; // a sector label
+      const gx = (x - 8) % 5; const gy = (y - 10) % 5;
+      if (gx === 4 || gy === 4) return 'n';
+      const h = hash(Math.floor((x - 8) / 5), Math.floor((y - 10) / 5));
+      if (h === 3 || h === 11) return (gx + gy + f + h) % 4 === 0 ? 'c' : (h + f) % 4 === 1 ? 'm' : 'M'; // corrupt sectors flicker
+      if (h % 5 === 0) return gx + gy < 2 ? 'v' : 'V';
+      return gx === 0 && gy === 0 ? 'V' : 'Q';
+    });
+    const [y0, y1, dx] = BOOT_TEAR[f];
+    rows = nudge(rows, y0, y1, dx);
+    const side = dx > 0 ? 1 : 46; const sx = dx > 0 ? 1 : -1;
+    rows = dots(rows, [[side, y0 - 2, 'm'], [side + sx, y1 + 2, 'c'], [side, y1 + 3, 'k'], [24 + dx * 9, 3 + f, 'm'], [side, 30 - f * 3, f % 2 ? 'c' : 'v']]
+      .filter(([x, y]) => rows[y] && rows[y][x] === '.'));
+    return rows;
+  };
+  // Missing Kernel Wraith (64x64, four frames): a hooded violet robe with a kernel-shaped hole where its heart should be.
+  // The hole is real (you see the floor through it), ringed by a dashed cyan outline that marches round, the way a
+  // missing file is drawn. Cyan eyes burn in the hood, clawed hands hang from drooping sleeves, the tattered hem
+  // ripples, and the body floats up and down while the hem keeps touching the ground.
+  const WRAITH_SLEEVE = [[9, 22], [15, 22], [26, 37], [26, 41], [18.5, 40]]; // the left sleeve; the right one mirrors
+  const wraith = (f) => {
+    const b = [0, -1, -2, -1][f]; const sway = [0, 1, 0, -1][f]; const cx = 31.5;
+    const sleeveL = inPoly(WRAITH_SLEEVE.map(([x, y]) => [cx - x + 0.5 + (y > 30 ? sway : 0), y + b]));
+    const sleeveR = inPoly(WRAITH_SLEEVE.map(([x, y]) => [cx + x + 0.5 - (y > 30 ? sway : 0), y + b]));
+    const hem = (x) => Math.min(59, 55 + 5 * Math.abs(Math.sin(x * 0.42 + f * 0.79)));
+    let rows = inked(64, 64, (x, y) => {
+      const dx = x - cx; const ad = Math.abs(dx); const hy = y - b;
+      const hood = ell(x, y, cx, 15 + b, 10.5, 10.5) || (hy >= 3 && hy < 8 && ad < (hy - 3) * 1.4 + 0.6);
+      const hw = hy < 20 ? -1 : hy < 26 ? 8 + (hy - 20) * 0.9 : 13.4 + (hy - 26) * 0.29;
+      const robe = ad <= hw && y <= hem(x);
+      const sl = sleeveL(x, y) || sleeveR(x, y);
+      const sx = dx < 0 ? -1 : 1; const hx = cx + sx * (23.5 - (sx < 0 ? sway : -sway)); // the hands
+      const hdx = x - hx; const hand = (hy >= 40 && hy <= 42 && Math.abs(hdx) <= 2) || (hy >= 43 && hy <= 46 && (hdx === -2 || hdx === 0 || hdx === 2) && !(hdx !== 0 && hy === 46)); // palm, three claws
+      if (!hood && !robe && !sl && !hand) return null;
+      // the missing kernel: a hole through the chest, and a dashed outline marching round it
+      const kd = ad / 7 + Math.abs(hy - 36) / 9.5;
+      if (kd < 1) return null;
+      if (kd < 1.22) return (x + y + f * 2) % 4 < 2 ? 'c' : 'n';
+      if (hand && !sl) return hy >= 45 || (hdx === 2 && hy >= 43) ? 'd' : hdx <= 0 ? 'w' : 'd'; // bone-pale claws
+      if (hood) {
+        const fd = ((x - cx) / 6) ** 2 + ((y - 17 - b) / 6.5) ** 2;
+        if (fd < 1) { // the dark face, two cyan eyes
+          if ((y === 17 + b || y === 18 + b) && (Math.abs(x - 28) < 1 || Math.abs(x - 35) < 1 || x === 27 || x === 36)) {
+            if (f === 3 && y === 17 + b) return 'n'; // a narrowed glare
+            return (x === 28 || x === 35) && y === 17 + b ? 'W' : 'c';
+          }
+          return fd < 0.55 ? 'b' : 'n';
+        }
+        if (fd < 1.45) return dx < 2 ? 'm' : 'M'; // the hood's trim
+        if (hy < 8 && ad < 1) return 'v';
+        return dx < -3 ? 'v' : dx > 5 ? 'n' : 'V';
+      }
+      if (sl) { // drooping sleeves over the robe, open at the bottom
+        const own = sx < 0 ? sleeveL : sleeveR;
+        if (!own(x, y + 2)) return 'Q'; // the dark mouth of the sleeve
+        if (!own(x + sx * -1, y) || !own(x, y - 1)) return sx < 0 ? 'v' : 'V'; // its lit outer edge
+        if (!own(x - sx * -1, y) || !own(x - sx * -2, y)) return 'n'; // where it lies against the robe
+        return sx < 0 ? 'v' : 'V';
+      }
+      if (y > hem(x) - 2.5) return (x * 3 + f) % 5 === 0 ? 'm' : 'M'; // a magenta hem, frayed
+      if (hy === 50 && (x + f) % 4 < 2 && ad < hw - 2) return 'c'; // dashed runes above the hem: more missing things
+      const fold = ((ad + 70) % 7); // long folds: a crease with a lit ridge beside it
+      if (hy > 27 && fold < 1) return 'n';
+      if (hy > 27 && fold < 2) return dx < 0 ? 'v' : 'V';
+      if (ad > hw - 1.5) return dx < 0 ? 'v' : 'n';
+      return dx < -6 ? 'v' : dx > 9 ? 'n' : 'V';
+    });
+    return rows;
+  };
 
   // ---- props ---------------------------------------------------------------------------------------
   const terminal = (on) => grid(16, 24, (x, y) => {
@@ -464,51 +596,112 @@
   const barrier = grid(16, 16, (x, y) => ((x + y) % 4 === 0 ? 'W' : (x + y) % 4 === 1 ? 'm' : (x - y + 32) % 6 === 0 ? 'v' : null));
 
   // ---- Chapter 2: the Kernel Core ----------------------------------------------------------------
-  // Fork Imp (14x16): a small violet child process, two horns, darting legs.
-  const forkImp = (f) => grid(14, 16, (x, y) => {
-    if (y <= 3) return (x === 3 || x === 10) && y >= 1 ? 'm' : null;
-    if (y >= 13) return (x === 4 + f || x === 9 - f) ? 'k' : null;
-    if (!inEll(x, y, 6.5, 8, 5.5, 5)) return null;
-    if (!inEll(x, y, 6.5, 8, 4.5, 4)) return 'k';
-    if (y === 7 && (x === 4 || x === 9)) return 'g';
-    if (y === 10 && x >= 5 && x <= 8) return 'k';
-    return y < 7 ? 'm' : 'v';
-  });
-  // Forker (22x24): the parent, a domed process with a fork glyph on its belly that splits into children.
-  const forker = (f) => grid(22, 24, (x, y) => {
-    if (y >= 21) return (x === 6 || x === 7 || x === 14 || x === 15) ? (y === 23 ? 'k' : 'V') : null;
-    if (!inEll(x, y, 10.5, 12, 9.5, 9.5 + (f ? 0.5 : 0))) return null;
-    if (!inEll(x, y, 10.5, 12, 8.5, 8.5 + (f ? 0.5 : 0))) return 'k';
-    if (y === 8 && (x === 7 || x === 14)) return 'a';
-    if (y === 9 && (x === 7 || x === 14)) return 'O';
-    const fx = x - 10.5; // the fork glyph: a stem that branches in two
-    if (y >= 15 && y <= 18 && Math.abs(fx) < 1) return 'y';
-    if (y >= 12 && y < 15 && (Math.abs(fx - (15 - y)) < 0.8 || Math.abs(fx + (15 - y)) < 0.8)) return 'y';
-    if (y < 7) return 'V';
-    return inEll(x, y, 10.5, 13, 5, 4) ? 'v' : 'V';
-  });
-  // Zombie (16x20): a grey <defunct> process, X eyes, one arm out, shambling.
-  const zombie = (f) => grid(16, 20, (x, y) => {
-    if (y >= 16) return (x === 5 + f || x === 10 - f) ? (y === 19 ? 'k' : 'L') : null;
-    if (y >= 9 && y <= 10 && x >= 12 && x <= 15) return y === 9 ? 'd' : 'k';
-    if (!inEll(x, y, 7.5, 9, 6, 7.5)) return null;
-    if (!inEll(x, y, 7.5, 9, 5, 6.5)) return 'k';
-    if ((y === 6 || y === 8) && (x === 5 || x === 7 || x === 9 || x === 11)) return 'X';
-    if (y === 7 && (x === 6 || x === 10)) return 'X';
-    if (y === 11 && x >= 6 && x <= 9) return 'k';
-    return (x + y + f) % 5 === 0 ? 'L' : 'd';
-  });
-  // Spinlock (20x20): a padlock ring with four spokes that turn between frames.
-  const spinlock = (f) => grid(20, 20, (x, y) => {
-    const dx = x - 9.5; const dy = y - 10.5; const r = Math.hypot(dx, dy);
-    if (y <= 4 && r > 6 && r < 9 && Math.abs(dx) <= 5) return 'd'; // the shackle
-    if (r > 8.5) return null;
-    if (r > 7.5) return 'k';
-    if (r < 2.2) return 'W';
-    const a = Math.atan2(dy, dx) + (f ? Math.PI / 4 : 0);
-    if (Math.abs(Math.sin(a * 2)) < 0.22) return 'c';
-    return r > 6 ? 'B' : 'S';
-  });
+  // Fork Imp (14x16, four frames): a small violet child process with magenta horns, big green eyes, a fanged grin and a
+  // tail that ends in a fork. It runs on the spot: one foot lifts, both land as it bobs up, the other lifts; the tail flicks.
+  const forkImp = (f) => {
+    const bob = f % 2 ? -1 : 0; const cy = 8 + bob;
+    let rows = inked(14, 16, (x, y) => {
+      const hy = y - bob;
+      if ((hy === 4 && (x === 4 || x === 9)) || (hy === 3 && (x === 3 || x === 10))) return 'M'; // horns
+      if (hy === 2 && (x === 3 || x === 10)) return 'm';
+      if (!ell(x, y, 6.5, cy, 4.4, 3.9)) return null;
+      if (hy === 7 && (x === 4 || x === 8)) return f === 3 ? 'V' : 'W'; // eyes (blink on the last frame)
+      if ((hy === 7 && (x === 5 || x === 9)) || (hy === 8 && (x === 4 || x === 5 || x === 8 || x === 9))) return f === 3 && hy === 7 ? 'V' : hy === 8 && (x === 5 || x === 9) ? 'E' : 'g';
+      if (hy === 10 && x >= 4 && x <= 9) return x === 5 || x === 8 ? 'W' : 'k'; // the grin, two fangs
+      if (hy <= 5) return x < 7 ? 'm' : 'M';
+      return x - 6.5 + (hy - 8) > 2.5 ? 'V' : 'v';
+    });
+    const foot = 13 + bob; const legs = [];
+    const leg = (x0, lift, out) => { // a planted leg reaches row 15; a lifted one kicks out
+      for (let y = foot; y <= (lift ? 14 : 15); y++) legs.push([x0, y, 'k']);
+      legs.push(lift ? [x0 + out, 14, 'k'] : [x0 + out, 15, 'k']);
+    };
+    leg(5, f === 2, -1); leg(8, f === 0, 1);
+    const tip = [6, 5, 6, 7][f] + bob; // the forked tail
+    for (let y = tip + 1; y <= 9 + bob; y++) legs.push([12, y, y === tip + 1 ? 'm' : 'M']);
+    legs.push([11, tip, 'm'], [13, tip, 'm']);
+    return dots(rows, legs.filter(([x, y]) => rows[y] && rows[y][x] === '.'));
+  };
+  // Forker (22x24, four frames): the parent, a stern domed process with curled horns, amber eyes under a heavy brow and a
+  // gold fork glyph on its belly. A child buds off its right side, swelling frame by frame (fork() in progress) and
+  // opening a green eye just before it splits; the glyph pulses and the body breathes.
+  const forker = (f) => {
+    const breath = [0, 0.3, 0.6, 0.3][f]; const bud = [1.4, 2, 2.7, 2.3][f];
+    return inked(22, 24, (x, y) => {
+      const lx = x <= 9 ? x : 19 - x; // horns mirror about the middle
+      if ((lx === 4 && (y === 2 || y === 5 || y === 6)) || (lx === 3 && (y === 3 || y === 4)) || (lx === 5 && y === 6)) return y <= 3 ? 'm' : y === 4 ? 'M' : 'V'; // curled horns
+      if (y >= 20 && y <= 22 && ((x >= 5 && x <= 7) || (x >= 12 && x <= 14))) return y === 22 ? 'Q' : x === 5 || x === 12 ? 'v' : 'V'; // stubby legs
+      const inBody = ell(x, y, 9.5, 13 - breath / 2, 8, 8.5 + breath / 2);
+      const bd = Math.hypot(x - 18, y - 15);
+      if (!inBody) { // the budding child
+        if (bd > bud) return null;
+        if (f >= 2 && x === 18 && y === 14) return 'g';
+        return x + y < 32 ? 'v' : 'V';
+      }
+      if (bd < bud + 1 && x >= 16 && bd >= bud) return 'k'; // the pinch where it splits off
+      if (y === 9 && ((x >= 5 && x <= 8) || (x >= 11 && x <= 14))) return 'Q'; // a heavy brow
+      if (y === 10 && (x === 6 || x === 12)) return 'y';
+      if ((y === 10 && (x === 7 || x === 13)) || (y === 11 && (x === 6 || x === 7 || x === 12 || x === 13))) return y === 11 ? 'O' : 'a';
+      if (y === 12 && x >= 8 && x <= 11) return 'k';
+      const fx = x - 9.5; // the fork glyph: a stem that branches in two
+      const glow = f === 2 ? 'Y' : 'y';
+      if (y >= 16 && y <= 19 && Math.abs(fx) < 1) return fx < 0 ? glow : 'G';
+      if (y >= 13 && y < 16 && Math.abs(Math.abs(fx) - (16.5 - y)) < 1) return fx < 0 ? glow : 'G';
+      if (ell(x, y, 9.5, 16.5, 5.2, 4.2)) return y > 19 ? 'V' : 'v'; // a paler belly
+      const u = (x - 9.5) / 8; const v = (y - 13) / 8.5;
+      return u + v < -0.7 ? 'v' : u + v > 0.55 ? 'Q' : 'V';
+    });
+  };
+  // Zombie (16x20, four frames): a grey <defunct> process with X eyes, a stitched scalp, mossy patches, one arm out and
+  // an amber toe tag. It shambles: the top of the body lurches side to side, the arm droops and lifts, one foot drags.
+  const zombie = (f) => {
+    const lean = [0, 1, 0, -1][f]; const droop = f >= 2 ? 1 : 0; const drag = [0, 1, 0, 0][f]; const drag2 = [0, 0, -1, 0][f];
+    return inked(16, 20, (x, y) => {
+      const sx = x - (y <= 11 ? lean : 0); // the lurch, strongest at the head
+      if (y >= 15 && y <= 18 && ((x >= 4 + drag2 && x <= 6 + drag2) || (x >= 9 + drag && x <= 10 + drag))) { // legs
+        if (y === 18 && x === 10 + drag) return 'a'; // the toe tag
+        return x === 4 + drag2 || x === 9 + drag ? 'd' : 'L';
+      }
+      const ay = 10 + droop - y; // the arm out front
+      if (sx >= 12 && sx <= 14 && ay <= 0 && ay >= -1) return ay === 0 ? 'w' : 'L';
+      if (sx === 14 && y === 12 + droop) return 'd'; // dangling fingers
+      if (!ell(sx, y, 7.5, 8.6, 5.5, 6.4)) return null;
+      if (((y === 6 || y === 8) && (sx === 4 || sx === 6 || sx === 9 || sx === 11)) || (y === 7 && (sx === 5 || sx === 10))) return sx < 8 ? 'X' : 'R'; // X eyes
+      if (y === 11 && sx >= 5 && sx <= 9) return sx === 7 ? 'w' : 'k'; // a slack mouth, one tooth
+      if (y === 12 && sx === 6) return 'k';
+      if ((y === 4 && (sx === 4 || sx === 5)) || (y === 3 && (sx === 6 || sx === 7))) return 'k'; // a stitched scalp
+      if ((y === 3 && sx === 5) || (y === 4 && sx === 6) || (y === 2 && sx === 7)) return 'L';
+      if ((sx === 3 && y === 10) || (sx === 4 && y === 11) || (sx === 10 && y === 14) || (sx === 11 && y === 13)) return sx < 8 ? 'E' : 'l'; // moss
+      const u = (sx - 7.5) / 5.5; const v = (y - 8.6) / 6.4;
+      if (y >= 12) return y === 14 && sx % 2 ? 's' : sx > 9 ? 's' : 'S'; // a ragged shirt
+      return u + v < -0.85 ? 'w' : u + v > 0.45 ? 'L' : 'd';
+    });
+  };
+  // Spinlock (20x20, four frames): a padlock whose body is a spinning wheel. The four cyan spokes turn an eighth of a
+  // turn over the loop (with a motion smear behind each), the steel shackle rattles, and an amber spark flies off the rim:
+  // a lock busy-waiting, burning CPU.
+  const spinlock = (f) => {
+    const rattle = f % 2 ? -1 : 0; const a = (f * Math.PI) / 8; const Q4 = Math.PI / 2;
+    let rows = inked(20, 20, (x, y) => {
+      const dx = x - 9.5; const dy = y - 11.5; const r = Math.hypot(dx, dy);
+      const sr = Math.hypot(dx, y - 6.5 - rattle);
+      if (r > 6.2) { // the shackle
+        if (y > 8 || sr > 4.9 || sr < 2.7) return null;
+        return dx < -2 ? 'w' : dx < 2 ? 'd' : 'L';
+      }
+      if (r > 5) return dx + dy < -4 ? 'H' : dx + dy > 4 ? 'N' : 'B'; // the rim
+      if (r < 2.4) { // a gold hub with a keyhole
+        if ((y === 10 || y === 11) && (x === 9 || x === 10)) return y === 10 && x === 9 ? 'n' : 'k';
+        return dx + dy < 0 ? 'y' : 'G';
+      }
+      const phi = (((Math.atan2(dy, dx) - a) % Q4) + Q4) % Q4; // angle past the nearest spoke
+      if (r * Math.sin(Math.min(phi, Q4 - phi)) < 0.75) return r > 4.4 ? 'W' : 'c';
+      if (r * Math.sin(Q4 - phi) < 1.9 && phi > Q4 / 2) return 'C'; // the smear trailing each spoke
+      return dx + dy < -2 ? 'S' : 'e';
+    });
+    const sa = a * 4 - 0.3; const sx = Math.round(9.5 + Math.cos(sa) * 8); const sy = Math.round(11.5 + Math.sin(sa) * 8);
+    return dots(rows, [[sx, sy, 'y'], [Math.round(9.5 + Math.cos(sa - 0.4) * 9), Math.round(11.5 + Math.sin(sa - 0.4) * 9), 'a']].filter(([x, y]) => rows[y] && rows[y][x] === '.' && y <= 17));
+  };
   // Sched (24x28): the scheduler, a violet juggler with three process balls in the air.
   const schedSpr = grid(24, 28, (x, y) => {
     if (y <= 4) return [[5, 2, 'g'], [11, 0, 'a'], [18, 2, 'c']].some(([bx, by]) => Math.abs(x - bx) <= 1 && Math.abs(y - by - 1) <= 1) ? ['g', 'a', 'c'][[5, 11, 18].indexOf([5, 11, 18].find((bx) => Math.abs(x - bx) <= 1))] : null;
@@ -542,27 +735,79 @@
     return y < 9 ? 'y' : 'r';
   });
 
-  // Runaway Process Hydra body (44x40): a swollen violet process with a glowing core and stumps where heads fork from.
-  const hydraBody = (f) => grid(44, 40, (x, y) => {
-    const ry = 15 + (f ? 1 : 0);
-    if (y >= 35) return (x >= 12 && x <= 15) || (x >= 28 && x <= 31) ? (y === 39 ? 'k' : 'V') : null;
-    for (const [sx, sy] of [[6, 10], [37, 10], [21.5, 3]]) if (inEll(x, y, sx, sy, 3, 3)) return inEll(x, y, sx, sy, 2, 2) ? 'M' : 'k';
-    if (!inEll(x, y, 21.5, 20, 19, ry)) return null;
-    if (!inEll(x, y, 21.5, 20, 18, ry - 1)) return 'k';
-    if (inEll(x, y, 21.5, 21, 6, 5)) return inEll(x, y, 21.5, 21, 3, 2.5) ? 'W' : 'm';
-    if (y === 13 && (x === 15 || x === 28)) return 'a';
-    if ((x * 3 + y * 5 + f) % 11 === 0) return 'M';
-    return y < 14 ? 'v' : 'V';
-  });
-  // A Hydra head (18x18): a fanged process head on a short neck, amber eyes.
-  const hydraHead = (f) => grid(18, 18, (x, y) => {
-    if (y >= 14) return x >= 7 && x <= 10 ? (y === 17 ? 'k' : 'V') : null;
-    if (!inEll(x, y, 8.5, 8, 8, 6.5)) return null;
-    if (!inEll(x, y, 8.5, 8, 7, 5.5)) return 'k';
-    if (y === 6 && (x === 5 || x === 12)) return 'a';
-    if (y === 11 && x >= 4 && x <= 13) return (x + f) % 3 === 0 ? 'W' : 'k';
-    return y < 5 ? 'm' : 'v';
-  });
+  // Runaway Process Hydra body (44x40, four frames): a swollen, scaly violet process on clawed legs. Three cut neck stumps
+  // glow where its heads fork from, magenta veins run from its glowing core out to each stump like a process tree, and a
+  // pulse travels up them each loop while the body breathes and the core throbs. A row of spines runs along its back.
+  const HYDRA_STUMPS = [[5, 8], [38, 8], [21.5, 3.5]]; const HYDRA_NECK = [[10, 15], [33, 15], [21.5, 9]]; // stump ends, where each neck leaves the body
+  const hydraBody = (f) => {
+    const br = [0, 0.5, 1, 0.5][f]; const cy = 21 - br / 2; const ry = 13.5 + br / 2; const core = 3.4 + br * 0.8;
+    return inked(44, 40, (x, y) => {
+      const dx = x - 21.5;
+      for (const [i, [sx, sy]] of HYDRA_STUMPS.entries()) { // neck stumps, cut ends glowing
+        if (ell(x, y, sx, sy, 2.6, 1.6)) return ell(x, y, sx, sy, 1.2, 0.8) ? (f === 2 ? 'W' : 'm') : 'M';
+        const nd = segDist(x, y, [[sx, sy + 1], HYDRA_NECK[i]]);
+        if (nd < 2.7 && y > sy) return nd > 1.6 ? (x + y < sx + sy + 2 ? 'v' : 'n') : 'V';
+      }
+      if (y >= 31 && y <= 38) for (const lx of [12.5, 30.5]) { // legs, three claws each
+        const ldx = x - lx;
+        if (y === 38 && (ldx === -2.5 || ldx === -0.5 || ldx === 1.5)) return 'w';
+        const w = y < 34 ? 4 - (y - 31) * 0.5 : 2.5; // a haunch tapering to the ankle
+        if (y <= 37 && Math.abs(ldx) <= w) return ldx < 1 - w ? 'v' : ldx > w - 1 ? 'n' : y === 37 ? 'Q' : 'V';
+      }
+      for (const sx of [12, 16, 27, 31]) { // spines along the back
+        const top = cy - ry * Math.sqrt(Math.max(0, 1 - ((sx - 21.5) / 18.5) ** 2));
+        if (y < top + 1 && y >= top - 2.5 && Math.abs(x - sx) <= (y - (top - 2.5)) * 0.5) return x < sx ? 'm' : 'M';
+      }
+      if (!ell(x, y, 21.5, cy, 18.5, ry)) return null;
+      const cd = Math.hypot(x - 21.5, y - 22);
+      if (cd < core) return cd < core * 0.4 ? 'W' : cd < core * 0.75 ? 'm' : (x + y) % 2 ? 'm' : 'M';
+      if (cd < core + 1) return 'k';
+      if (cd < core + 2.2 && br > 0) return 'M'; // the core's glow on the hide
+      for (const [sx, sy] of HYDRA_STUMPS) { // veins from the core to each stump; a pulse climbs them
+        if (segDist(x, y, [[21.5, 22], [sx, sy + 3]]) < 0.55) {
+          const t = Math.hypot(x - 21.5, y - 22) / Math.hypot(sx - 21.5, sy + 3 - 22);
+          return Math.abs(t - (0.3 + f * 0.2)) < 0.12 ? 'W' : 'm';
+        }
+      }
+      if ((y === 13 || y === 14) && (x === 15 || x === 16 || x === 27 || x === 28)) return y === 13 ? (x === 15 || x === 27 ? 'y' : 'a') : 'O'; // eyes
+      if (y === 12 && ((x >= 14 && x <= 17) || (x >= 26 && x <= 29))) return 'Q'; // brows
+      if (ell(x, y, 21.5, 30, 9, 4.5)) return y % 3 === 0 ? 'v' : y % 3 === 1 ? 'V' : 'n'; // belly plates
+      const u = dx / 18.5; const v = (y - cy) / ry;
+      if (y % 3 === 0 && (x + y) % 4 === 0) return u + v > 0.3 ? 'n' : 'V'; // scales
+      return u + v < -0.55 ? 'v' : u + v > 0.6 ? 'n' : 'V';
+    });
+  };
+  // A Hydra head (18x18, four frames): a horned serpent head on a scaly neck, amber slit eyes under a magenta crest.
+  // It snaps: jaw shut, half open, wide open (fangs, red maw, tongue), half open again; the eyes glint as it bites.
+  const hydraHead = (f) => {
+    const open = [0, 1, 2, 1][f]; const j0 = 10 + open; // the lower jaw's top row
+    return inked(18, 18, (x, y) => {
+      const lx = x <= 8 ? x : 17 - x; const ax = Math.abs(x - 8.5); // mirror about the middle
+      if ((lx === 2 && (y === 1 || y === 2)) || (lx === 3 && y === 3)) return y === 1 ? 'm' : 'M'; // horns
+      if (y >= 10 && y <= 9 + open && ax < 4.6) { // the open mouth
+        if (y === 10 && (x === 5 || x === 12)) return 'W'; // upper fangs
+        if (open > 1 && y === 9 + open && (x === 8 || x === 9)) return 'r'; // tongue
+        return 'R';
+      }
+      if (y >= j0 && y <= j0 + 1 && ax < 5.6 - (y - j0)) { // the lower jaw
+        if (open && y === j0 && (x === 6 || x === 11)) return 'W'; // lower fangs
+        if (!open && y === j0 && (x === 5 || x === 12)) return 'W'; // fang tips over the lip
+        return x < 6 ? 'v' : x > 11 ? 'n' : 'V';
+      }
+      if (y === j0 + 2 && x >= 6 && x <= 11) return 'k'; // the chin's shadow on the neck
+      if (y >= 12 && y <= 16 && x >= 6 && x <= 11) return x === 6 ? 'V' : x === 11 ? 'n' : (y + open) % 2 ? 'Q' : x < 9 ? 'V' : 'Q'; // scaly neck, darker than the head
+      if (!ell(x, y, 8.5, 5.5, 7.6, 4.2) && !(y >= 8 && y <= 9 && ax < 5.6)) return null;
+      if (y === 9 && !open && ax < 5) return 'k'; // shut jaw line
+      if (y === 5 && (lx === 4 || lx === 5)) return lx === 5 ? (f === 2 ? 'W' : 'y') : 'a'; // amber eyes
+      if (y === 6 && (lx === 4 || lx === 5)) return lx === 5 ? 'k' : 'O';
+      if (y === 4 && lx >= 3 && lx <= 6) return 'Q'; // brow ridge
+      if (y <= 2) return x < 9 ? 'm' : 'M'; // crest
+      if (y === 3 && ax < 2) return 'm';
+      if (y === 8 && (x === 7 || x === 10)) return 'n'; // nostrils
+      const t = x - 8.5 + (y - 5.5) * 1.2;
+      return t < -4 ? 'v' : t > 4 ? 'n' : 'V';
+    });
+  };
 
   // ---- Chapter 3: systemd Station ----------------------------------------------------------------
   // Fault Spark (12x12): a crackling yellow star; the two frames swap its long and short rays.
@@ -942,13 +1187,15 @@
     nullnux_0: { rows: down0, palette: NN_PALETTE }, nullnux_1: { rows: front(true), palette: NN_PALETTE },
     shelly: { rows: shellySpr }, tee: { rows: teeSpr }, path: { rows: pathSpr }, hist: { rows: histSpr },
     files: { rows: filesSpr }, prune: { rows: pruneSpr }, octal: { rows: octalSpr }, inode: { rows: inodeSpr }, lost: { rows: lostSpr },
-    hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) },
-    forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) },
-    zombie_0: { rows: zombie(0) }, zombie_1: { rows: zombie(1) }, spinlock_0: { rows: spinlock(0) }, spinlock_1: { rows: spinlock(1) },
+    hydra_0: { rows: hydraBody(0) }, hydra_1: { rows: hydraBody(1) }, hydra_2: { rows: hydraBody(2) }, hydra_3: { rows: hydraBody(3) }, hydrahead_0: { rows: hydraHead(0) }, hydrahead_1: { rows: hydraHead(1) }, hydrahead_2: { rows: hydraHead(2) }, hydrahead_3: { rows: hydraHead(3) },
+    forkimp_0: { rows: forkImp(0) }, forkimp_1: { rows: forkImp(1) }, forkimp_2: { rows: forkImp(2) }, forkimp_3: { rows: forkImp(3) }, forker_0: { rows: forker(0) }, forker_1: { rows: forker(1) }, forker_2: { rows: forker(2) }, forker_3: { rows: forker(3) },
+    zombie_0: { rows: zombie(0) }, zombie_1: { rows: zombie(1) }, zombie_2: { rows: zombie(2) }, zombie_3: { rows: zombie(3) }, spinlock_0: { rows: spinlock(0) }, spinlock_1: { rows: spinlock(1) }, spinlock_2: { rows: spinlock(2) }, spinlock_3: { rows: spinlock(3) },
     sched: { rows: schedSpr }, nice: { rows: niceSpr }, irq: { rows: irqSpr },
     bios: { rows: bios }, grub: { rows: grubSpr }, liltux: { rows: liltux }, cmos: { rows: cmosSpr }, opti: { rows: optiSpr }, acpi: { rows: acpiSpr },
     wisp_0: { rows: wisp(0) }, wisp_1: { rows: wisp(1) }, boot_0: { rows: boot(0) }, boot_1: { rows: boot(1) },
     wraith_0: { rows: wraith(0) }, wraith_1: { rows: wraith(1) },
+    mite_2: { rows: mite(2) }, mite_3: { rows: mite(3) }, wisp_2: { rows: wisp(2) }, wisp_3: { rows: wisp(3) },
+    boot_2: { rows: boot(2) }, boot_3: { rows: boot(3) }, wraith_2: { rows: wraith(2) }, wraith_3: { rows: wraith(3) },
     terminal: { rows: terminal(true) }, terminal_off: { rows: terminal(false) }, pedestal: { rows: pedestal },
     mod_ram: { rows: modRam }, mod_fan: { rows: modFan }, mod_cpu: { rows: modCpu }, mod_ssd: { rows: modSsd }, bits: { rows: bits },
     crystal: { rows: crystal }, sign: { rows: sign }, switch_off: { rows: switchSpr(false) }, switch_on: { rows: switchSpr(true) },
