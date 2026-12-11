@@ -779,71 +779,206 @@
   });
 
   // ---- Chapter 5: the Bash Bazaar --------------------------------------------------------------------
-  // Glob (16x16): a gold star-blob with a * on its belly; it wobbles. The small copy (10x10) after it splits.
-  const glob = (f) => grid(16, 16, (x, y) => {
-    const dx = x - 7.5; const dy = y - 8; const a = Math.atan2(dy, dx); const rr = 5.2 + Math.cos(a * 5 + f * 0.6) * 1.8;
-    const d = Math.hypot(dx, dy); if (d > rr + 0.6) return null; if (d > rr - 0.6) return 'k';
-    if ((x === 7 || x === 8) && y >= 6 && y <= 10) return 'k'; if (y === 8 && x >= 5 && x <= 10) return 'k'; // *
-    if (y === 5 && (x === 5 || x === 10)) return 'k';
-    return y < 7 ? 'y' : 'G';
-  });
-  const globlet = (f) => grid(10, 10, (x, y) => {
-    const dx = x - 4.5; const dy = y - 5; const a = Math.atan2(dy, dx); const rr = 3.3 + Math.cos(a * 5 + f * 0.6) * 1.1;
-    const d = Math.hypot(dx, dy); if (d > rr + 0.6) return null; if (d > rr - 0.6) return 'k';
-    if (y === 4 && (x === 3 || x === 6)) return 'k';
-    return y < 5 ? 'y' : 'G';
-  });
-  // Alias Mimic (16x16): the barrel it pretends to be; revealed, the lid gapes open on teeth and an eye.
-  const mimic = (f, open) => grid(16, 16, (x, y) => {
-    if (x < 2 || x > 13) return null;
-    if (open && y <= 4) return y <= 1 - f ? null : (x === 2 || x === 13 || y === 4 - f) ? 'k' : 'A'; // the lid, lifted
-    if (y < 3) return null;
-    if (x === 2 || x === 13 || y === 3 || y === 15) return 'k';
-    if (y === 6 || y === 12) return 'G';
-    if (open && y >= 4 && y <= 6) return x % 2 ? 'w' : 'k'; // teeth
-    if (open && y === 9 && (x === 6 || x === 9)) return 'r';
-    return x < 5 ? 'O' : 'A';
-  });
-  // Unclosed Quote (16x16): a big violet opening quote mark with one eye, waiting for its partner.
-  const quoteSpr = (f) => grid(16, 16, (x, y) => {
-    for (const cx of [4.5, 10.5]) {
-      if (inEll(x, y, cx, 5, 3, 3)) return inEll(x, y, cx, 5, 2, 2) ? (x === Math.round(cx) && y === 4 ? (f ? 'W' : 'y') : 'v') : 'k';
-      const tx = Math.round(cx) + 1; if (y >= 7 && y <= 12 && (x === tx || x === tx + 1) && x - tx <= (12 - y) / 3) return x === tx + 1 ? 'k' : 'V';
+  // Creature kit (round 3): paint a filled shape, then outline() rings it in 'k'. Tones come from a surface normal
+  // lit from the top left; every creature has a four-frame loop (kind_0..kind_3, the scene plays them at 8 fps).
+  const ink = (w, h, fn) => outline(shapes(w, h, [fn]));
+  const lightOf = (nx, ny) => -(nx * 0.62 + ny * 0.78); // +1 faces the light (top left), -1 faces away
+  const tone = (ramp, l, cuts) => { cuts = cuts || [0.5, 0.05, -0.4, -0.8]; for (let i = 0; i < ramp.length - 1; i++) if (l > cuts[i]) return ramp[i]; return ramp[ramp.length - 1]; };
+  const dots = (rows, pts) => rows.map((r, y) => r.split('').map((c, x) => { const p = pts.find((q) => q[0] === x && q[1] === y); return p ? p[2] : c; }).join(''));
+  const GOLD = ['Y', 'y', 'G', 'D']; const BRASS = ['y', 'a', 'O', 'A']; const VIOLET = ['v', 'v', 'V', 'Q']; const CYAN = ['W', 'c', 'C', 'B']; const STEEL = ['T', 'w', 'd', 'L']; const WOOD = ['a', 'O', 'O', 'A'];
+
+  // Glob (16x16): a gold star-blob with a * on its belly. Its five lobes roll round one step a frame (four frames
+  // turn it by exactly one lobe, so the loop is seamless), it breathes, and the * twinkles between + and x.
+  const blobAt = (x, y, cx, cy, r0, amp, f, sq) => {
+    const dx = (x + 0.5 - cx) * (1 + sq); const dy = (y + 0.5 - cy) * (1 - sq);
+    const a = Math.atan2(dy, dx); const rr = r0 + Math.cos(a * 5 + Math.PI / 2 + f * Math.PI / 10) * amp; const d = Math.hypot(dx, dy);
+    return d > rr ? null : { nx: dx / rr, ny: dy / rr, d: d / rr };
+  };
+  const glob = (f) => ink(16, 16, (x, y) => {
+    const b = blobAt(x, y, 8, 8.9, 5.3, 1.0, f, [0, 0.07, 0, -0.07][f]); if (!b) return null;
+    if (y === 7 || y === 8) { if (x === 6 || x === 9) return f === 3 ? (y === 8 ? 'k' : 'y') : y === 7 ? 'W' : 'k'; } // eyes; blink on the last frame
+    const ax = x - 8; const ay = y - 11; // the * on its belly
+    if (Math.abs(ax + 0.5) <= 1.5 && Math.abs(ay) <= 1.5) {
+      if (ax === 0 && ay === 0 || ax === -1 && ay === 0) return 'W';
+      if (f % 2 === 0 ? (ay === 0 || (ax === 0 || ax === -1) && Math.abs(ay) === 1) : (Math.abs(ay) === 1 && (ax === -2 || ax === 1))) return 'Y';
     }
-    return null;
+    if (x === 5 && y === 4) return 'W'; // a glint
+    return tone(GOLD, lightOf(b.nx, b.ny) * b.d + (b.d < 0.45 ? 0.1 : 0), [0.42, -0.05, -0.45]);
   });
-  // Pipe Writer (20x20): a squat brass boiler with a spout, steam puffing; Pipe Reader (14x14): a funnel mouth on legs.
-  const writer = (f) => grid(20, 20, (x, y) => {
-    if (y <= 3) return (x === 14 + f && y <= 2) || (x === 15 - f && y === 1) ? 'w' : null; // steam
-    if (x >= 13 && x <= 17 && y >= 4 && y <= 7) return x === 13 || x === 17 || y === 4 ? 'k' : 'y'; // spout
-    if (y >= 18) return (x === 5 || x === 13) ? 'k' : null;
-    if (!inEll(x, y, 9, 12, 8, 6)) return null; if (!inEll(x, y, 9, 12, 7, 5)) return 'k';
-    if (y === 10 && (x === 6 || x === 11)) return 'k';
-    if (y === 14) return 'a';
-    return y < 11 ? 'y' : 'G';
+  const globlet = (f) => ink(10, 10, (x, y) => {
+    const b = blobAt(x, y, 5, 5.2, 3.2, 0.6, f, [0, 0.08, 0, -0.08][f]); if (!b) return null;
+    if (y === 4 && (x === 3 || x === 6)) return f === 3 ? 'G' : 'k';
+    if (y === 6 && (x === 4 || x === 5)) return 'D'; // a tiny * of its own
+    return tone(GOLD, lightOf(b.nx, b.ny) * b.d, [0.35, -0.1, -0.5]);
   });
-  const reader = (f) => grid(14, 14, (x, y) => {
-    if (y <= 6) { const w = 6 - y * 0.7; if (Math.abs(x - 6.5) > w + 0.5) return null; return Math.abs(x - 6.5) > w - 0.5 || y === 0 ? 'k' : y < 2 ? 'C' : 'c'; } // the funnel
-    if (y >= 11) return (x === 4 + f || x === 9 - f) ? 'k' : null;
-    if (x < 4 || x > 9) return null; if (x === 4 || x === 9 || y === 10) return 'k';
-    if (y === 8 && (x === 5 || x === 8)) return 'k';
-    return 'c';
+
+  // Alias Mimic (16x16): the wooden barrel it pretends to be (staves, two gold hoops, a lid); revealed, the lid gapes
+  // open and chomps on four frames, white teeth and two red eyes glowing in the dark inside.
+  const barrelPix = (x, y, top) => { // a bulging barrel from row top to row 14; null outside
+    const t = (y - top) / (14 - top); const hw = 5.0 + 0.85 * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
+    if (y < top || y > 14 || Math.abs(x - 7.5) > hw) return null;
+    const nx = (x - 7.5) / hw;
+    if (y === 12 || y === top + 2) return nx < -0.6 ? 'Y' : nx > 0.55 ? 'D' : (x === 4 || x === 11) ? 'y' : 'G'; // hoops, a rivet each side
+    if ((x === 5 || x === 10) && y > top) return 'A'; // stave seams
+    return nx < -0.55 ? 'a' : nx > 0.45 ? 'A' : x === 7 ? 'a' : 'O';
+  };
+  const barrelRows = ink(16, 16, (x, y) => {
+    if (y === 4 || y === 5) { if (Math.abs(x - 7.5) > 5) return null; return (y === 4 && x > 3 && x < 12) ? (x < 6 ? 'o' : 'a') : 'O'; } // the lid, from above
+    return barrelPix(x, y, 6);
   });
-  // Pipe Serpent head (32x28): a brass snake head with gold eyes and a forked red tongue; segments (16x14) are pipe
-  // joints, the tail joint glows cyan (the only one that can be hurt).
-  const serpent = (f) => grid(32, 28, (x, y) => {
-    if (y >= 22 && x >= 14 && x <= 17) return f && y > 24 ? null : (x === 14 || x === 17) && y > 24 ? 'r' : y <= 24 ? 'r' : null; // tongue
-    if (!inEll(x, y, 15.5, 12, 14, 10)) return null; if (!inEll(x, y, 15.5, 12, 13, 9)) return 'k';
-    for (const ex of [9, 22]) if (inEll(x, y, ex, 9, 2.5, 2.5)) return inEll(x, y, ex, 9, 1, 1.4) ? 'k' : 'y';
-    if (y === 17 && x >= 8 && x <= 23) return 'k';
-    if ((x + y) % 6 === 0 && y < 14) return 'G';
-    return y < 8 ? 'a' : y < 15 ? 'O' : 'A';
+  const mimic = (f, open) => (!open ? barrelRows : ink(16, 16, (x, y) => {
+    const L = [3, 2, 1, 2][f]; // the lid's top row: it chomps
+    if (y === L || y === L + 1) { const tilt = y === L && x < 5 ? 1 : 0; if (Math.abs(x - 7.5) > 5 || tilt && y === L && x < 4) return null; return y === L ? (x < 6 ? 'o' : 'a') : (x < 4 ? 'Y' : x > 11 ? 'D' : 'G'); }
+    if (y > L + 1 && y <= 7) { // the mouth
+      if (Math.abs(x - 7.5) > 5.2) return null;
+      if (y === L + 2) return x % 2 ? 'T' : 'Q'; // upper teeth
+      if (y === 7) return x % 2 ? 'Q' : 'w'; // lower teeth
+      if (y === L + 3 && (x === 5 || x === 10)) return f === 2 ? 'W' : 'r'; // eyes
+      if (y === L + 3 && (x === 4 || x === 11) || y === L + 4 && (x === 5 || x === 10)) return 'R';
+      if (y === 6 && x >= 6 && x <= 9) return x === 6 || x === 9 ? 'R' : 'U'; // a tongue
+      return 'Q';
+    }
+    return barrelPix(x, y, 8);
+  }));
+
+  // Unclosed Quote (16x16): a big violet opening quote mark (two 6-shaped commas) with one eye, waiting for its
+  // partner. It hovers (a 1 px bob), its tails sway, and its eye glances about and blinks.
+  const quoteSpr = (f) => {
+    const bob = [0, 1, 1, 0][f]; const sw = [0, 0.6, 0, -0.6][f];
+    return ink(16, 16, (x, y) => {
+      y += bob;
+      for (const cx of [4.6, 10.9]) {
+        const inB = inEll(x + 0.5, y + 0.5, cx, 9.6, 2.75, 2.75);
+        const inT = inPoly([[cx - 2.8, 9.7], [cx - 2.5, 7], [cx - 1.3, 5], [cx + 0.5, 3.4], [cx + 2.3 + sw, 2.5], [cx + 2.1 + sw, 3.9], [cx + 0.6, 5.4], [cx - 0.3, 7.2], [cx - 0.1, 8.6]])(x, y);
+        if (!inB && !inT) continue;
+        if (cx > 8 && inB) { // the one eye
+          const look = [0, 1, 0, -1][f];
+          if (y === 9 && (x === 10 || x === 11)) return f === 3 ? 'V' : x === 10 + (look > 0 ? 1 : 0) ? 'k' : 'W';
+          if (y === 10 && (x === 10 || x === 11)) return f === 3 ? 'k' : x === 10 + (look > 0 ? 1 : 0) ? 'k' : 'T';
+          if (y === 8 && (x === 10 || x === 11)) return 'V'; // a heavy lid
+        }
+        if (inB && x === Math.round(cx - 2) && y === 8) return 'W';
+        const nx = (x + 0.5 - cx) / 2.75; const ny = (y + 0.5 - (inB ? 9.6 : 6)) / 2.75;
+        return tone(['m', 'v', 'V', 'Q'], lightOf(nx, ny), [0.75, -0.05, -0.6]);
+      }
+      return null;
+    });
+  };
+
+  // Pipe Writer (20x20): a squat brass boiler on iron feet, a red valve wheel that turns, a pressure gauge whose
+  // needle climbs, a riveted band, and a chimney puffing steam that rises a step each frame.
+  const writer = (f) => {
+    const up = f % 2 ? 1 : 0; // the body rises when a foot lifts
+    const rows = ink(20, 20, (x, y) => {
+      // feet: left lifts on 1, right on 3
+      if (y >= 17 && y <= 18) { const lf = f === 1 ? 17 : 18; const rf = f === 3 ? 17 : 18; if ((x === 5 || x === 6) && y <= lf) return y === lf ? 'L' : 'd'; if ((x === 12 || x === 13) && y <= rf) return y === rf ? 'L' : 'd'; return null; }
+      const by = y + up;
+      if (x >= 13 && x <= 15 && by >= 3 && by <= 7) return by === 3 ? (x === 13 ? 'Y' : 'G') : x === 13 ? 'y' : x === 15 ? 'D' : 'G'; // chimney
+      if (x === 16 && by === 3 || x === 12 && by === 3) return x === 12 ? 'Y' : 'D'; // its rim
+      if (by >= 4 && by <= 5 && x >= 3 && x <= 6) { const sp = f % 2; if (by === 4 ? x === 4 || x === 5 : x === 3 || x === 6) return 'r'; if (by === 5 && (x === 4 || x === 5)) return sp ? 'R' : 'U'; return null; } // valve wheel
+      if (!inEll(x + 0.5, by + 0.5, 9.5, 11.5, 7.6, 5.6)) return by === 6 && x === 4 ? 'L' : null;
+      const nx = (x + 0.5 - 9.5) / 7.6; const ny = (by + 0.5 - 11.5) / 5.6;
+      if (by === 13) return x % 3 === 1 ? 'Y' : nx > 0.5 ? 'A' : 'O'; // the riveted band
+      if (inEll(x + 0.5, by + 0.5, 6.5, 10, 2, 2)) { // pressure gauge
+        const nd = [[5, 10], [5, 9], [6, 8], [7, 9]][f]; // the needle climbs and falls back
+        if (x === 6 && by === 10) return 'k'; if (x === nd[0] && by === nd[1]) return 'r';
+        return by === 9 && x === 5 ? 'W' : 'T';
+      }
+      if (by === 9 && (x === 11 || x === 14)) return 'k'; if (by === 8 && (x === 11 || x === 14)) return 'W'; // eyes
+      if (by === 11 && x >= 12 && x <= 13) return 'D'; // a grim little mouth
+      return tone(GOLD, lightOf(nx, ny), [0.45, 0.0, -0.45]);
+    });
+    const puffs = [[[16, 2, 'W'], [17, 1, 'w']], [[16, 1, 'W'], [17, 0, 'w'], [15, 2, 'w']], [[17, 0, 'W'], [18, 1, 'd'], [16, 2, 'w']], [[18, 0, 'w'], [16, 1, 'd']]][f];
+    return dots(rows, puffs.map(([x, y, c]) => [x, y + up, c]).filter((p) => rows[p[1]] && rows[p[1]][p[0]] === '.'));
+  };
+  // Pipe Reader (14x14): a cyan funnel mouth on a little body and two scissoring legs; the swirl in its mouth turns.
+  const reader = (f) => ink(14, 14, (x, y) => {
+    if (y >= 11 && y <= 12) { const lx = [4, 5, 5, 4][f]; const rx = [9, 8, 8, 9][f]; const lift = [false, true, false, false][f]; const rl = f === 3; if (x === lx && !(lift && y === 12)) return 'L'; if (x === rx && !(rl && y === 12)) return 'L'; return null; }
+    if (y >= 1 && y <= 6) { // the funnel
+      const hw = 5.6 - (y - 1) * 0.8; const dx = x + 0.5 - 7; if (Math.abs(dx) > hw) return null;
+      if (y === 1 || (y === 2 && Math.abs(dx) < hw - 1.2)) { // the open mouth, a swirl inside
+        if (y === 1) return Math.abs(dx) > hw - 1 ? 'c' : 'W';
+        const sw = [[5, 2], [7, 2], [8, 2], [6, 2]][f]; return x === sw[0] || x === sw[0] + 1 ? 'H' : 'B';
+      }
+      if (y === 4) return dx < -2 ? 'c' : dx > 1.5 ? 'B' : 'C'; // a ridge
+      return tone(CYAN, lightOf(dx / 5, 0) + 0.2, [0.6, 0.05, -0.35]);
+    }
+    if (!inEll(x + 0.5, y + 0.5, 7, 9, 3.2, 2.4)) return null; // the body
+    if (y === 8 && (x === 5 || x === 8)) return f === 3 ? 'C' : 'k'; if (y === 7 && (x === 5 || x === 8)) return f === 3 ? 'C' : 'W';
+    return tone(CYAN, lightOf((x + 0.5 - 7) / 3.2, (y + 0.5 - 9) / 2.4), [0.4, -0.1, -0.6]);
   });
-  const seg = (f, tail) => grid(16, 14, (x, y) => {
-    if (!inEll(x, y, 7.5, 7, 7, 6)) return null; if (!inEll(x, y, 7.5, 7, 6, 5)) return 'k';
-    if (x === 3 || x === 12) return tail ? 'c' : 'G'; // the pipe joint's flanges
-    if (tail && y === 7 && (x === 6 || x === 9)) return f ? 'W' : 'C';
-    return tail ? (y < 6 ? 'c' : 'C') : (y < 6 ? 'a' : 'O');
+
+  // Pipe Serpent head (32x28): a brass snake head screwed onto the pipeline: a bolted copper flange at the back of its
+  // skull, a raised crest down the middle, engraved scale plates, gold eyes with black slits bulging at the sides under
+  // angry brows, hex-nut cheek bolts. On the loop the jaw drops (fangs, a dark throat), the eyes flare and the forked
+  // red tongue flicks out and back.
+  const HEAD = inPoly([[3, 7.5], [6.5, 4.2], [16, 3.4], [25.5, 4.2], [29, 7.5], [29.6, 10.5], [28, 13.5], [24, 17.2], [20, 20.4], [16, 21.6], [12, 20.4], [8, 17.2], [4, 13.5], [2.4, 10.5]]);
+  const serpent = (f) => {
+    const jaw = [0, 1, 2, 1][f]; const tip = [0, 23, 25, 22][f]; const glow = f === 1 || f === 2; const MY = 17; // the mouth line
+    return ink(32, 28, (x, y) => {
+      if (tip && (x === 15 || x === 16) && y >= MY + 1 && y <= tip) return y < MY + 1 + jaw ? 'R' : x === 15 ? 'r' : 'U'; // the tongue
+      if (tip && y === tip + 1 && (f === 2 ? x === 14 || x === 17 : x === (f === 1 ? 14 : 17))) return 'r'; // its fork flicks
+      if (tip && f === 2 && y === tip + 2 && (x === 13 || x === 18)) return 'U';
+      if (y >= 1 && y <= 3 && x >= 6 && x <= 25) { // the flange it is screwed on with
+        if (y === 2 && (x === 8 || x === 12 || x === 19 || x === 23)) return 'k';
+        if (y === 1) return x < 9 ? 'Y' : x > 22 ? 'a' : 'y';
+        if (y === 2) return x < 8 ? 'a' : x > 23 ? 'A' : 'O';
+        return x < 10 ? 'O' : 'A';
+      }
+      let sy = y; let lower = false;
+      if (y > MY) {
+        if (y <= MY + jaw) { // the open mouth
+          if (!HEAD(x, MY)) return null;
+          if ((x === 11 || x === 20) && y === MY + 1) return 'W'; // fangs
+          if ((x === 11 || x === 20) && y === MY + 2) return 'T';
+          return (x <= 8 || x >= 23) ? 'k' : y === MY + jaw && x > 12 && x < 19 ? 'R' : 'Q';
+        }
+        sy = y - jaw; lower = true;
+      }
+      const eyeL = inEll(x + 0.5, sy + 0.5, 7.5, 9.6, 2.5, 2.7); const eyeR = inEll(x + 0.5, sy + 0.5, 24.5, 9.6, 2.5, 2.7);
+      if (eyeL || eyeR) { // gold eyes, a black slit, a glint; they flare while the jaw is open
+        const ex = eyeL ? 7 : 24;
+        if (x === ex + (eyeL ? 1 : 0) && sy >= 8 && sy <= 11) return 'k';
+        if (sy === 8 && x === (eyeL ? 7 : 24)) return 'W';
+        return sy <= 8 ? (glow ? 'W' : 'Y') : sy <= 10 ? (glow ? 'Y' : 'y') : glow ? 'y' : 'G';
+      }
+      if (!HEAD(x, sy)) return null;
+      if (inEll(x + 0.5, sy + 0.5, 7.5, 9.6, 3.4, 3.6) || inEll(x + 0.5, sy + 0.5, 24.5, 9.6, 3.4, 3.6)) return sy < 8 ? 'D' : 'A'; // sockets
+      const bx = x < 16 ? x : 31 - x; // mirrored, for the symmetric parts
+      if ((sy === 5 && bx >= 5 && bx <= 7) || (sy === 6 && bx >= 8 && bx <= 10) || (sy === 7 && bx >= 11 && bx <= 12)) return x < 16 ? 'G' : 'A'; // angry brows
+      if (sy === MY && bx >= 8) return 'k'; // the mouth line
+      if (sy === MY - 1 && bx === 7) return 'k'; // curling up at the corners
+      if ((bx === 3 || bx === 4) && (sy === 12 || sy === 13)) return bx === 3 && sy === 12 ? 'T' : bx === 4 && sy === 13 ? 'L' : 'd'; // hex-nut cheek bolts
+      if (sy === 15 && bx === 13) return 'k'; if (sy === 14 && bx === 13) return 'A'; // nostrils
+      const nx = (x + 0.5 - 16) / 13; const ny = (sy + 0.5 - 10.5) / 10.5;
+      let l = lightOf(nx, ny) * 0.85 + (1 - Math.hypot(nx, ny)) * 0.3;
+      if (lower) l -= 0.4; // the lower jaw sits in the head's shadow
+      if (bx === 15 && sy >= 4 && sy <= 14) return x === 15 ? (sy < 9 ? 'Y' : 'y') : sy < 9 ? 'a' : 'G'; // the crest
+      const ramp = ['Y', 'y', 'a', 'G', 'O', 'A'];
+      let i = l > 0.62 ? 0 : l > 0.32 ? 1 : l > 0.05 ? 2 : l > -0.25 ? 3 : l > -0.55 ? 4 : 5;
+      if (!lower && sy >= 4 && sy <= 14 && bx >= 10 && ((x + sy) % 6 === 0 || (x - sy + 60) % 6 === 0)) i = Math.min(5, i + 1); // engraved scale plates
+      return ramp[i];
+    });
+  };
+  // Serpent segment (16x14): a brass pipe coupling, its flanged ends standing proud and bolted, a sight glass in the
+  // middle where a bead of data slides through on its way to the next command. The tail joint (the only one you can
+  // hurt) is cyan glass, its core pulsing.
+  const seg = (f, tail) => ink(16, 14, (x, y) => {
+    const flange = (x === 3 || x === 4 || x === 11 || x === 12) && y >= 2 && y <= 11;
+    const body = x >= 2 && x <= 13 && y >= 3 && y <= 10 && !((x === 2 || x === 13) && (y === 3 || y === 10));
+    if (!flange && !body) return null;
+    if (flange) {
+      if ((y === 3 || y === 10) && (x === 3 || x === 12)) return tail ? 'B' : 'k'; // bolts
+      const l = -((y + 0.5 - 6.8) / 5) * 0.9 + (x === 3 || x === 11 ? 0.35 : -0.15);
+      return tone(tail ? ['W', 'c', 'C', 'B'] : GOLD, l, [0.55, 0, -0.5]);
+    }
+    if (x >= 6 && x <= 9 && y >= 5 && y <= 8) { // the sight glass
+      if (tail) { const p = ['C', 'c', 'W', 'c'][f]; return (x === 7 || x === 8) && (y === 6 || y === 7) ? p : f === 2 ? 'c' : (x + y) % 2 ? 'C' : 'H'; }
+      if (x === 6 + f && (y === 6 || y === 7)) return y === 6 ? 'W' : 'c'; // the bead
+      return x === 6 && y === 5 ? 'H' : 'B';
+    }
+    const l = -((y + 0.5 - 6.8) / 4) * 0.9 - ((x + 0.5 - 8) / 6) * 0.2 + (tail && f === 2 ? 0.2 : 0); // a lying cylinder
+    return tone(tail ? CYAN : BRASS, l, [0.55, 0.05, -0.45]);
   });
   // Shelly (24x28): a conch shell with a $ prompt glowing in its spiral, and a market-keeper's scarf.
   const shellySpr = grid(24, 28, (x, y) => {
@@ -881,64 +1016,139 @@
     if (y >= 14 && y <= 20 && y % 2 === 0) return x <= 6 ? 'a' : x <= 16 ? 'd' : null;
     return 'w';
   });
-  // Background Job (14x16): an ampersand on two stubby feet, a little "%1" job tag on its loop; its eye blinks.
+  // Background Job (14x16): an ampersand on two stubby feet; its top loop is its eye (it blinks), a little amber "%1"
+  // job tag swings on its tail, and it waddles.
+  const AMP = ['..............', '....####......', '...##..##.....', '...##..##.....', '....###.......', '...####...##..', '..##..##..##..', '.##....##.#...',
+    '.##.....###...', '.##.....###...', '..##...##.##..', '...#####...##.', '..............', '..............', '..............', '..............'];
   const jobRows = (f) => {
-    const amp = ['....kkkk......', '...kvvvvk.....', '..kvvkkvvk....', '..kvvk.kvk....', '..kvvkkvvk....', '...kvvvvk..kk.', '..kvvvvvk.kvk.',
-      '.kvvkkvvvkvvk.', 'kvvk..kvvvvk..', 'kvvk...kvvk...', 'kvvk..kvvvvk..', '.kvvvvvvkkvvk.', '..kvvvvk..kvvk', '...kkkk....kk.', '...kk....kk...', '..kkk....kkk..'];
-    return amp.map((r, y) => r.split('').map((c, x) => (y === 2 && (x === 5 || x === 6) ? (f ? 'k' : 'W') : c === '.' ? '.' : c)).join(''));
+    const sway = [0, 1, 0, -1][f];
+    const rows = ink(14, 16, (x, y) => {
+      if (y === 13 || y === 14) { const lx = f === 1 ? 13 : 14; const rx = f === 3 ? 13 : 14; if ((x === 3 || x === 4) && y <= lx) return y === lx ? 'V' : 'v'; if ((x === 8 || x === 9) && y <= rx) return y === rx ? 'V' : 'v'; return null; }
+      const sx = y <= 4 ? x - sway : x; // the top loop leans as it waddles
+      const c = AMP[y] && AMP[y][sx]; if (c !== '#') { if (y >= 2 && y <= 3 && sx >= 5 && sx <= 6) return f === 3 ? (y === 3 ? 'k' : 'V') : sx === 6 && y === 3 ? 'k' : y === 2 && sx === 5 ? 'W' : 'T'; return null; } // the eye
+      const ab = (dx, dy) => AMP[y + dy] && AMP[y + dy][sx + dx] === '#';
+      if (!ab(0, -1) || !ab(-1, 0)) return (x + y) % 6 === 0 ? 'm' : 'v'; return !ab(0, 1) && y > 8 ? 'Q' : 'V';
+    });
+    const tag = f % 2 ? [[12, 9, 'a'], [13, 9, 'a'], [12, 10, 'O'], [13, 10, 'k']] : [[12, 8, 'a'], [13, 8, 'O'], [12, 9, 'a'], [13, 9, 'k']];
+    return dots(rows, tag.filter(([x, y]) => rows[y][x] === '.' || rows[y][x] === 'k'));
   };
-  // Stray Pointer (12x12): a mouse-pointer arrow gone feral, trailing the bytes it grabbed (code drops, all chapters)
+  // Stray Pointer (12x12): a mouse-pointer arrow gone feral (one red eye, a ragged notch), its tail twitching, trailing
+  // the bytes it grabbed; they drift behind it frame by frame (code drops, all chapters).
+  const ARROW = ['............', '.#..........', '.##.........', '.###........', '.####.......', '.#####......', '.######.....', '.####.......', '.##.##......', '.#...##.....', '.....##.....', '............'];
   const strayRows = (f) => {
-    const arrow = ['k...........', 'kk..........', 'kWk.........', 'kWyk........', 'kWyyk.......', 'kWyyyk......', 'kWyyyyk.....', 'kWyykkkk....', 'kWkkyk......', 'kk..kyk.....', 'k....kk.....', '............'];
-    const trail = f ? [[10, 9], [8, 11], [11, 6]] : [[9, 10], [11, 8], [10, 4]];
-    return arrow.map((r, y) => r.split('').map((c, x) => (c === '.' && trail.some(([tx, ty]) => tx === x && ty === y) ? 'm' : c)).join(''));
+    const rows = ink(12, 12, (x, y) => {
+      const kick = y >= 8 && [0, 1, 0, 0][f] ? 1 : 0; const sx = x - kick; // the tail twitches
+      if (!(ARROW[y] && ARROW[y][sx] === '#')) return null;
+      if (y === 5 && sx === 3) return f === 3 ? 'G' : 'r'; if (y === 4 && sx === 3) return 'k'; // a feral eye under a scowl
+      if (sx === 1 && y < 8) return 'W'; if (sx === 1) return 'T';
+      if (y === 7 && sx === 4 || y === 6 && sx >= 5) return 'D';
+      return sx >= y - 1 ? 'G' : sx === 2 ? 'Y' : 'y';
+    });
+    const trail = [[[9, 9, 'm'], [11, 7, 'c'], [8, 11, 'M']], [[10, 10, 'm'], [11, 5, 'c'], [7, 11, 'm']], [[10, 11, 'M'], [10, 6, 'c'], [9, 9, 'm']], [[11, 8, 'm'], [11, 6, 'C'], [8, 10, 'm']]][f];
+    return dots(rows, trail.filter(([x, y]) => rows[y][x] === '.'));
   };
 
-  // Tile Thief (12x12): a masked violet scrap of root privilege clutching a stolen amber command tile; its wing flicks.
-  const thiefRows = (f) => grid(12, 12, (x, y) => {
-    if (x >= 7 && x <= 11 && y >= 6 && y <= 10) return x === 7 || x === 11 || y === 6 || y === 10 ? 'k' : (x === 9 && y === 8 ? 'A' : 'a'); // the tile
-    if (y <= 2 && (f ? x === 2 || x === 3 : x === 1 || x === 2)) return 'k'; // a flicking wing tip
-    if (!inEll(x, y, 4.5, 5.5, 4, 4.2)) return null; if (!inEll(x, y, 4.5, 5.5, 3, 3.2)) return 'k';
-    if (y === 4 || y === 5) return (x === 3 || x === 6) && y === 5 ? 'r' : 'W'; // the white mask, red eyes
-    if (y === 8 && (x === 3 || x === 5)) return 'k'; // feet tucked
-    return y < 4 ? 'v' : 'V';
-  });
+  // Tile Thief (12x12): a masked violet scrap of root privilege clutching a stolen amber command tile (a # on it);
+  // its little bat wing beats up, level, down, level.
+  const thiefRows = (f) => {
+    const WING = [[[1, 1], [2, 1], [2, 2], [3, 2]], [[1, 2], [2, 2], [1, 3], [2, 3]], [[1, 4], [1, 5], [0, 5]], [[1, 2], [2, 2], [1, 3], [2, 3]]][f];
+    const bob = f === 2 ? 1 : 0; // it dips on the downbeat
+    return ink(12, 12, (x, y) => {
+      const ty = y - bob;
+      if (x >= 7 && x <= 11 && y >= 5 && y <= 9) { const ty = y + 1; // the stolen tile, its own dark edge
+        if (x === 7 && ty === 8) return 'v'; // a claw on the tile
+        if (x === 7 || x === 11 || ty === 6 || ty === 10) return 'k';
+        if ((x === 8 || x === 10) && ty === 8 || x === 9 && (ty === 7 || ty === 9)) return 'A'; // #
+        return x === 8 && ty === 7 ? 'Y' : x === 10 && ty === 9 ? 'O' : 'a';
+      }
+      if (WING.some(([wx, wy]) => wx === x && wy === ty)) return ty <= 2 ? 'M' : 'V';
+      if (!inEll(x + 0.5, ty + 0.5, 4.5, 6.2, 3.4, 3.3)) return (x === 2 || x === 6) && ty === 2 ? 'V' : null; // little ears
+      if (ty === 5) return (x === 3 || x === 6) ? (f === 1 ? 'W' : 'r') : x <= 1 ? 'w' : 'T'; // the white mask, red eyes
+      if (ty === 6 && x >= 2 && x <= 7) return 'd';
+      if (ty === 8 && (x === 3 || x === 5)) return 'k';
+      return tone(['v', 'v', 'V', 'Q'], lightOf((x + 0.5 - 4.5) / 3.4, (ty + 0.5 - 6.2) / 3.3), [0.55, -0.05, -0.6]);
+    });
+  };
   // Blinks: Pip's lid comes down over his eye; Lil Tux's eyes close.
   const pipBlink = pip.map((r, y) => r.split('').map((c, x) => (c === 'W' || c === 'b' ? (y === 8 && x >= 5 && x <= 10 ? 'k' : (Math.hypot(x - 4, y - 5) < 1.3 ? 'W' : 'c')) : c)).join(''));
   const liltuxBlink = liltux.map((r, y) => r.split('').map((c, x) => ((y === 6 || y === 7) && (x === 8 || x === 15) ? (y === 7 ? 'k' : 'b') : c)).join(''));
 
   // ---- Chapter 6: the core --------------------------------------------------------------------------
-  // Watchdog (16x16): a squat grey hound whose body is a stopwatch, ears up, a red collar LED.
-  const watchdogSpr = (f) => grid(16, 16, (x, y) => {
-    if (y >= 14) return (x === 4 + f || x === 11 - f) ? 'k' : null; // legs trot
-    if ((x === 3 || x === 12) && y >= 1 && y <= 3) return 'k'; // ears
-    if (!inEll(x, y, 7.5, 8, 6, 5.5)) return null; if (!inEll(x, y, 7.5, 8, 5, 4.5)) return 'k';
-    if (inEll(x, y, 7.5, 8.5, 3, 2.6)) return (x === 7 || x === 8) && y >= 7 && y <= 8 ? 'k' : 'w'; // the stopwatch face
-    if (y === 12 && x >= 5 && x <= 10) return x === 7 ? 'r' : 'k'; // collar
-    return y < 6 ? 'd' : 'L';
-  });
-  // Audit Eye (16x16): a floating eye on a curled log scroll.
-  const auditSpr = (f) => grid(16, 16, (x, y) => {
-    if (y >= 12 && y <= 14 && x >= 3 && x <= 12) return y === 12 || x === 3 || x === 12 ? 'k' : (x % 3 === 0 ? 'd' : 'w'); // the log
-    if (!inEll(x, y, 7.5, 6, 6, 4.5)) return null; if (!inEll(x, y, 7.5, 6, 5, 3.5)) return 'k';
-    if (inEll(x, y, 7.5 + (f ? 1 : -1), 6, 2, 2)) return inEll(x, y, 7.5 + (f ? 1 : -1), 6, 1, 1) ? 'k' : 'r';
-    return 'w';
-  });
+  // Watchdog (16x16): a squat steel hound whose body is a stopwatch with a gold bezel. Its hand sweeps a quarter
+  // turn a frame (the timer it wants petted), the collar LED blinks, ears twitch, tail wags and it trots.
+  const watchdogSpr = (f) => {
+    const hand = [[7, 8], [9, 10], [7, 11], [5, 10]][f]; const hand2 = [[7, 9], [8, 10], [7, 11], [6, 10]][f]; const DOG = ['d', 'L', 'S', 'P'];
+    return ink(16, 16, (x, y) => {
+      if (y >= 13 && y <= 14) { const l = [4, 4, 5, 5][f]; const r = [11, 10, 10, 11][f]; if (x === l || x === l + 1 || x === r || x === r - 1) return y === 14 ? 'S' : 'L'; return null; } // trotting legs
+      if (x >= 12 && x <= 13 && y === [7, 6, 7, 8][f] || x === 14 && y === [6, 5, 6, 8][f]) return 'd'; // a wagging tail
+      if ((x === 3 || x === 4) && y >= 1 && y <= 3 && !(f === 1 && y === 1 && x === 3) && !(y === 1 && x === 4)) return x === 3 ? 'd' : 'L'; // pointed ears
+      if ((x === 11 || x === 12) && y >= 1 && y <= 3 && !(f === 3 && y === 1 && x === 12) && !(y === 1 && x === 11)) return x === 11 ? 'd' : 'S';
+      if (y === 2 && x >= 7 && x <= 8) return x === 7 ? 'y' : 'G'; // the stopwatch crown
+      if (inEll(x + 0.5, y + 0.5, 8, 4.8, 4.3, 2.6)) { // head
+        if (y === 4 && (x === 5 || x === 10)) return f === 2 ? 'L' : 'k'; if (y === 3 && (x === 5 || x === 10)) return 'W';
+        if (y === 5 && (x === 7 || x === 8)) return 'k'; // nose
+        if (y === 6 && x >= 6 && x <= 9 || y === 5 && (x === 6 || x === 9)) return 'T'; // a pale muzzle
+        return tone(STEEL, lightOf((x + 0.5 - 8) / 4.3, (y + 0.5 - 4.8) / 2.6), [0.45, -0.05, -0.55]);
+      }
+      if (y === 7 && x >= 4 && x <= 11) return x === 8 ? (f % 2 ? 'R' : 'r') : x === 9 && f % 2 === 0 ? 'U' : 'k'; // collar, its LED
+      if (!inEll(x + 0.5, y + 0.5, 8, 9.9, 4.4, 3.6)) return null;
+      if (inEll(x + 0.5, y + 0.5, 8, 10, 2.6, 2.3)) { // the stopwatch face
+        if ((x === hand[0] && y === hand[1]) || (x === hand2[0] && y === hand2[1])) return 'k';
+        if (x === 7 && y === 10) return 'r'; // the pin
+        if (x === 8 && y === 8 || (x === 5 || x === 10) && y === 10 || x === 8 && y === 11) return 'd'; // ticks
+        return x + y < 15 ? 'W' : 'T';
+      }
+      if (inEll(x + 0.5, y + 0.5, 8, 10, 3.5, 3.1)) return x + y < 16 ? 'y' : 'G'; // gold bezel
+      return tone(DOG, lightOf((x + 0.5 - 8) / 4.4, (y + 0.5 - 9.9) / 3.6), [0.55, 0.05, -0.45]);
+    });
+  };
+  // Audit Eye (16x16): a floating bloodshot eye under a heavy lid, over a log scroll curled at both ends whose lines
+  // scroll as it writes. It looks left, ahead, right, ahead, and bobs.
+  const auditSpr = (f) => {
+    const look = [-1.5, 0, 1.5, 0][f]; const bob = f === 1 || f === 2 ? 1 : 0;
+    return ink(16, 16, (x, y) => {
+      if (y >= 12 && y <= 13) { // the log scroll, its curls rolled
+        if (x === 2 || x === 13) return y === 12 ? 'w' : 'd';
+        if (x === 3 || x === 12) return 'L';
+        if (x < 2 || x > 13) return null;
+        if (y === 12) return (x + f) % 3 === 0 ? 'd' : (x + f) % 3 === 1 ? 'L' : 'T';
+        return (x + f + 1) % 4 === 0 ? 'w' : (x + f + 1) % 4 === 1 ? 'd' : 'w';
+      }
+      const ey = y + bob;
+      if (!inEll(x + 0.5, ey + 0.5, 8, 6, 5.8, 4.3)) return null;
+      if (ey <= 3) return ey === 2 ? 'S' : 'L'; // the heavy lid
+      const ix = 8 + look;
+      if (inEll(x + 0.5, ey + 0.5, ix, 6.6, 2.3, 2.3)) {
+        if (inEll(x + 0.5, ey + 0.5, ix, 6.6, 1.1, 1.1)) return 'k';
+        if (x === Math.floor(ix) - 1 && ey === 5) return 'W';
+        return ey <= 6 ? 'r' : 'R';
+      }
+      if ((ey === 8 && (x === 4 || x === 11)) || (ey === 5 && (x === 3 || x === 12))) return 'U'; // bloodshot
+      return tone(['T', 'w', 'w', 'd'], lightOf((x + 0.5 - 8) / 5.8, (ey + 0.5 - 6) / 4.3), [0.4, 0, -0.45]);
+    });
+  };
   // NullNux: the Colonel himself, pixel for pixel, painted white and gold with a red visor (NN_PALETTE).
   // Root terminal (16x20): a black console with a red # prompt; green once fixed (drawn by the scene).
 
   const SET = {
-    stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) }, job_0: { rows: jobRows(0) }, job_1: { rows: jobRows(1) },
+    stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) }, stray_2: { rows: strayRows(2) }, stray_3: { rows: strayRows(3) },
+    job_0: { rows: jobRows(0) }, job_1: { rows: jobRows(1) }, job_2: { rows: jobRows(2) }, job_3: { rows: jobRows(3) },
     spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
     crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
     golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
     link_0: { rows: link(0) }, link_1: { rows: link(1) }, tmpmite_0: { rows: tmpMite(0) }, tmpmite_1: { rows: tmpMite(1) }, hog_0: { rows: hog(0) }, hog_1: { rows: hog(1) },
     gremlin_0: { rows: gremlin(0) }, gremlin_1: { rows: gremlin(1) }, king_0: { rows: king(0) }, king_1: { rows: king(1) },
-    glob_0: { rows: glob(0) }, glob_1: { rows: glob(1) }, globlet_0: { rows: globlet(0) }, globlet_1: { rows: globlet(1) },
-    mimicbarrel_0: { rows: mimic(0, false) }, mimicbarrel_1: { rows: mimic(0, false) }, mimic_0: { rows: mimic(0, true) }, mimic_1: { rows: mimic(1, true) },
-    quote_0: { rows: quoteSpr(0) }, quote_1: { rows: quoteSpr(1) }, writer_0: { rows: writer(0) }, writer_1: { rows: writer(1) }, reader_0: { rows: reader(0) }, reader_1: { rows: reader(1) },
-    serpent_0: { rows: serpent(0) }, serpent_1: { rows: serpent(1) }, seg_0: { rows: seg(0, false) }, seg_1: { rows: seg(1, false) }, segtail_0: { rows: seg(0, true) }, segtail_1: { rows: seg(1, true) },
-    watchdog_0: { rows: watchdogSpr(0) }, watchdog_1: { rows: watchdogSpr(1) }, audit_0: { rows: auditSpr(0) }, audit_1: { rows: auditSpr(1) },
+    glob_0: { rows: glob(0) }, glob_1: { rows: glob(1) }, glob_2: { rows: glob(2) }, glob_3: { rows: glob(3) },
+    globlet_0: { rows: globlet(0) }, globlet_1: { rows: globlet(1) }, globlet_2: { rows: globlet(2) }, globlet_3: { rows: globlet(3) },
+    mimicbarrel_0: { rows: mimic(0, false) }, mimicbarrel_1: { rows: mimic(0, false) }, mimic_0: { rows: mimic(0, true) }, mimic_1: { rows: mimic(1, true) }, mimic_2: { rows: mimic(2, true) }, mimic_3: { rows: mimic(3, true) },
+    quote_0: { rows: quoteSpr(0) }, quote_1: { rows: quoteSpr(1) }, quote_2: { rows: quoteSpr(2) }, quote_3: { rows: quoteSpr(3) },
+    writer_0: { rows: writer(0) }, writer_1: { rows: writer(1) }, writer_2: { rows: writer(2) }, writer_3: { rows: writer(3) },
+    reader_0: { rows: reader(0) }, reader_1: { rows: reader(1) }, reader_2: { rows: reader(2) }, reader_3: { rows: reader(3) },
+    serpent_0: { rows: serpent(0) }, serpent_1: { rows: serpent(1) }, serpent_2: { rows: serpent(2) }, serpent_3: { rows: serpent(3) },
+    seg_0: { rows: seg(0, false) }, seg_1: { rows: seg(1, false) }, seg_2: { rows: seg(2, false) }, seg_3: { rows: seg(3, false) },
+    segtail_0: { rows: seg(0, true) }, segtail_1: { rows: seg(1, true) }, segtail_2: { rows: seg(2, true) }, segtail_3: { rows: seg(3, true) },
+    watchdog_0: { rows: watchdogSpr(0) }, watchdog_1: { rows: watchdogSpr(1) }, watchdog_2: { rows: watchdogSpr(2) }, watchdog_3: { rows: watchdogSpr(3) },
+    audit_0: { rows: auditSpr(0) }, audit_1: { rows: auditSpr(1) }, audit_2: { rows: auditSpr(2) }, audit_3: { rows: auditSpr(3) },
     nullnux_0: { rows: down0, palette: NN_PALETTE }, nullnux_1: { rows: front(true), palette: NN_PALETTE },
     shelly: { rows: shellySpr }, tee: { rows: teeSpr }, path: { rows: pathSpr }, hist: { rows: histSpr },
     files: { rows: filesSpr }, prune: { rows: pruneSpr }, octal: { rows: octalSpr }, inode: { rows: inodeSpr }, lost: { rows: lostSpr },
@@ -960,7 +1170,7 @@
     colonel_attack_down_2: { rows: attackDown2 }, colonel_attack_up_2: { rows: attackUp2 }, colonel_attack_side_2: { rows: attackSide2 },
     colonel_attack_down_3: { rows: attackDown3 }, colonel_attack_up_3: { rows: attackUp3 }, colonel_attack_side_3: { rows: attackSide3 },
     colonel_dash: { rows: dash },
-    pip: { rows: pip }, pip_blink: { rows: pipBlink }, liltux_blink: { rows: liltuxBlink }, thief_0: { rows: thiefRows(0) }, thief_1: { rows: thiefRows(1) }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
+    pip: { rows: pip }, pip_blink: { rows: pipBlink }, liltux_blink: { rows: liltuxBlink }, thief_0: { rows: thiefRows(0) }, thief_1: { rows: thiefRows(1) }, thief_2: { rows: thiefRows(2) }, thief_3: { rows: thiefRows(3) }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
     orb: { rows: orb }, bolt: { rows: bolt },
     tile_floor: { rows: floor }, tile_floor_alt: { rows: floorAlt },
     tile_wall_top: { rows: wallTop }, tile_wall_front: { rows: wallFront }, tile_door: { rows: door },
