@@ -132,19 +132,21 @@
     bios: {
       id: 'bios', name: 'Bios', title: 'Firmware guardian', color: '#ffb347',
       lines: [
-        'HALT. Who goes there? …Oh. A kernel-shaped thing. You look terrible.',
+        'HALT. Who goes there? …Oh. A kernel-shaped thing. You look terrible. Pip punched you awake at the Power Rail, didn’t he? He does that.',
         'I’m BIOS. Technically UEFI these days, but nobody can pronounce that. I’m firmware: code baked into the motherboard that runs before any operating system.',
         'My job is POST — Power-On Self-Test. Check every part is alive, find something bootable, hand over control. Simple. Normally.',
-        'But Glitch Mites got in. Cloaked little pests. You can’t hit what you can’t see — so take ls. It lists what’s in a place. Down here it’s a light pulse. Type it.',
+        'I run first on every boot, and everyone forgets me the moment Linux starts. It’s fine. I’m fine. Somebody has to be the opening act.',
+        'But Glitch Mites got in. Cloaked little pests. You can’t hit what you can’t see — so take `ls`. It lists what’s in a place. Down here it’s a light pulse. Type it.',
       ],
     },
     grub: {
       id: 'grub', name: 'Grub', title: 'GRand Unified Bootloader', color: '#b6ff5c',
       lines: [
-        'Oh hi! Welcome to the boot menu! I’m GRUB — GRand Unified Bootloader. Yes, I’m a grub. Yes, the jokes write themselves.',
+        'Oh hi! Welcome to the boot menu! I’m GRUB — GRand Unified Bootloader. Yes, I’m a grub. Yes, the jokes write themselves. Bios let you through? Bios never lets anyone through!',
         'Firmware hands control to me. I find the Linux kernel on the disk, load it into memory, give it its settings, and press GO.',
-        'Except the kernel I’m supposed to load has… gone missing. And something keeps rewriting my paths into loops.',
-        'You’ll want cd — change directory. In a terminal it moves you between folders. Out here it works the old terminals and my path signs. Type it!',
+        'Most boots I’m invisible, counting down behind a hidden menu. So a visitor? A real one? I’m going to be insufferable about this.',
+        'Except the kernel I’m supposed to load has… gone missing. And something keeps rewriting my paths into loops. Always while everyone’s resting. Odd hours for an edit.',
+        'You’ll want `cd` — change directory. In a terminal it moves you between folders. Out here it works the old terminals and my path signs. Type it!',
         'Fun fact: Fedora hides my menu unless something went wrong. Hold Shift or tap Esc while the computer starts and you’ll see me.',
       ],
     },
@@ -155,6 +157,7 @@
     lines: [
       'You did it! The whole machine booted! I’m Lil Tux — I live here at Home, the desktop that appears when Linux is up and running.',
       'Firmware checked the hardware, GRUB loaded the kernel, the kernel started PID 1… and now there’s a working computer. A tiny one, but a real one!',
+      'I keep Home tidy: the Activities button, the clock in the top bar, the wallpaper. Small jobs. But a computer should feel like somebody lives in it.',
       'Colonel, you look exhausted. Even kernels need rest. When you rest, the system goes quiet — the CPU idles until something wakes it up.',
       'On a real Fedora computer, `systemctl suspend` puts it to sleep. Type it, and you can rest at any safe spot — or just close the game; that counts too.',
       'And if you’ve been playing for ages, I’ll remind you to take a break. Promise you’ll actually take it? 🐧',
@@ -164,32 +167,32 @@
   // Optional Firmware neighbours: no commands to learn, just a voice and a true fact or two. (Facts checked against real firmware/Linux behaviour.)
   CHARACTERS.cmos = {
     id: 'cmos', friend: true, name: 'CMOS', title: 'Coin battery · keeps the time', color: '#c9d4ef',
-    toast: 'Still ticking. Somebody has to.',
+    toast: 'Still ticking. Still counting. Still not asking questions.',
     lines: [
-      'Mmh? Oh. A visitor. Keep it down. When the power’s off, I’m the only one in here still awake.',
+      'Mmh? Oh. The one Pip was shouting at by the Power Rail. Keep it down. When the power’s off, I’m the only one in here still awake. Usually.',
       'I’m CMOS: a coin battery, about three volts, the size of a button. I keep the clock running while the computer is switched off. On older boards I remember the firmware’s settings too.',
-      'If I ever die, the machine forgets the date. On Linux, `timedatectl` shows what time the system thinks it is, and `hwclock` reads the battery-backed clock directly.',
-      'Years, I’ve lasted. Years. Nobody ever says thank you. …Anyway. Go on.',
+      'If I ever die, the machine forgets the date. On Linux, `timedatectl` shows what time the system thinks it is, and `sudo hwclock` reads the battery-backed clock directly.',
+      'Years, I’ve lasted. Nobody says thank you. And lately, once the lights go out, something else hums in here. Not my business. I only keep the time.',
     ],
   };
   CHARACTERS.opti = {
     id: 'opti', friend: true, name: 'Opti', title: 'Option ROM · a card’s own firmware', color: '#38f2ff',
     toast: 'Do come again. I do enjoy an audience.',
     lines: [
-      'Ah! An audience! I am Option ROM: firmware that lives on the add-in card itself. Graphics cards, network cards, storage controllers.',
-      'When the computer starts, the main firmware gives me a turn, and I get my card ready to work before any operating system exists. I am extremely important.',
+      'Ah! An audience! You cleared the PCIe Lane? I can hear my card again. I am Option ROM: firmware that lives on the add-in card itself. Graphics, network, storage controllers.',
+      'When the computer starts, the main firmware gives me a turn, and I get my card ready to work before any operating system exists. I am extremely important. Ask anyone. Ask me.',
       'Modern UEFI machines run me as a driver stored on the card, but “Option ROM” sounds grander, so we keep the name.',
-      'That first picture on the screen, before the Fedora logo? Display firmware like me helps draw it. You’re welcome.',
+      'That first picture on the screen, before the Fedora logo? Display firmware like me helps draw it. Then Linux loads its own driver and I take my bow. Brief, but dazzling.',
     ],
   };
   CHARACTERS.acpi = {
     id: 'acpi', friend: true, name: 'Acpi', title: 'ACPI tables · what the hardware can do', color: '#b6ff5c',
-    toast: 'Shh. Reading.',
+    toast: 'Shh. Page four of the DSDT. It’s getting good.',
     lines: [
-      'Shh. I’m ACPI: a set of tables the firmware hands to the operating system. They describe the hardware: what’s installed, and how to switch it on and off.',
-      'I’m also how a computer sleeps. ACPI defines sleep states, and S3 is “suspend to RAM”: nearly everything powers down while memory stays alive.',
+      'Shh. You rerouted the Power Bus; I felt it. I’m ACPI: a set of tables the firmware hands to the operating system. They describe the hardware: what’s installed, and how to switch it on and off.',
+      'I’m also how a computer sleeps. ACPI defines sleep states. S3 is “suspend to RAM”: nearly everything powers down while memory stays alive. Newer laptops often use a lighter s2idle.',
       'On Fedora, `systemctl suspend` asks the system to go to sleep, and I help make that happen. Rest isn’t a luxury, Colonel. It’s a feature.',
-      'Ask me about S4 sometime: hibernate. Memory gets written to disk and the power goes off completely, so it survives even a flat battery. Slower to wake, though.',
+      'Ask me about S4 sometime: hibernate. Memory gets written to disk and the power goes off completely, so it survives a flat battery. Fedora leaves it off out of the box. Shh. Footnotes.',
     ],
   };
 

@@ -68,7 +68,9 @@
       lines: [
         'Hup! Hup! Don’t mind me, Colonel, I’m juggling. Two hundred and twelve processes, a handful of CPU cores, and all of them want a turn RIGHT NOW.',
         'I’m Sched, the scheduler. Every process gets a slice of CPU time, a few milliseconds, then I swap in the next one. Fast enough and it looks like they all run at once.',
+        'Also: hi, boss. The scheduler lives inside the kernel, so technically I work for you. You don’t remember me at all, do you? Rude. Fine.',
         'Every process has a number, its PID, and a parent: the process that forked it. Pip is PID 1, the great-great-grandparent of nearly everything.',
+        'When nobody needs a turn, I hand the CPU to the idle task. It just waits. Lately it waits… louder. Idle tasks aren’t supposed to have opinions.',
         'Something in here is forking out of control. Hitting the children won’t help; the parent just makes more. Find the parent.',
         'Here’s how: `ps`. It lists processes with their PIDs and their parents. Down here it tags every creature with its family tree. Type it.',
       ],
@@ -79,7 +81,9 @@
       lines: [
         'Oh! Please, go ahead of me. I insist. I’m Nice: a process’s niceness, from -20 to 19.',
         'The higher my number, the nicer I am: I let other processes have the CPU first. -20 is the least nice of all.',
+        'Sched juggles; I wait. At 19 I still get a turn, just a tiny slice next to a process at 0. Small portions. I don’t like to make a fuss.',
         'On Fedora, `nice -n 10 command` starts a program politely, and `renice` changes a running one. Making yourself LESS nice needs sudo. Fair, really.',
+        'People think nice means weak. Nice means the desktop stays smooth while something huge builds in the background. Patience is a feature.',
       ],
     },
     irq: {
@@ -87,7 +91,9 @@
       toast: 'INTERRUPT! …sorry. Habit.',
       lines: [
         'EXCUSE ME! Sorry. INTERRUPT! I’m Irq, an interrupt request. When a key is pressed or a packet arrives, hardware taps the CPU on the shoulder: me.',
+        'Every key you’ve typed since the Foundry? Every `kill`, every `ls`? I carried those. Well, the keyboard did, then me. Mostly me.',
         'The CPU drops what it’s doing, runs a tiny handler for me, then goes back. Thousands of times a second.',
+        'The trick is speed. A slow handler holds everyone up, so the heavy work gets pushed to later. I hate later. Later is the worst word.',
         'Want to see us? `cat /proc/interrupts` counts every interrupt each CPU has handled since boot. I’m in there. A lot.',
       ],
     },
