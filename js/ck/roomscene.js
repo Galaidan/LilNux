@@ -338,7 +338,7 @@
       for (const e0 of sim.enemies) if (!e0.dead) { const e = atBody(e0); list.push({ y: e0.y + e0.r, draw: () => (e.kind === 'glitchMite' ? drawMite(g, e) : drawFoe(g, e)) }); }
       art.props.forEach((p, i) => list.push({ y: p.sortY, draw: () => drawLayered(g, p.img, art.off.props[i].img, p.x, p.y) }));
       for (const p of room.props || []) list.push({ y: (p.ty + p.h) * TILE, draw: () => drawProp(g, p) });
-      list.push({ y: P.y - 2, draw: () => Pix.draw(g, spr.pip, pip.x, pip.y + (reduced() ? 0 : Math.round(Math.sin(t * 3) * 1.5)), { glow: 0.7 }) });
+      list.push({ y: P.y - 2, draw: () => Pix.draw(g, blinking(0) ? spr.pip_blink : spr.pip, pip.x, pip.y + (reduced() ? 0 : Math.round(Math.sin(t * 3) * 1.5)), { glow: 0.7 }) });
       list.sort((a, b) => a.y - b.y).forEach((it) => it.draw());
       drawProcTree(g);
 
@@ -502,6 +502,7 @@
       const b0 = foeBodies.get(e.id); const frame = b0 && b0.moving && !reduced() ? Math.floor(t * 8) % 2 : 0;
       return { b: spr[`nullnux_${dir}_${frame}`], flip };
     }
+    const blinking = (ph) => !reduced() && ((t + ph * 0.37) % 3.7) < 0.13; // a blink about every 3.7 s, each character on its own beat
     const foeImg = (e, frame) => (e.kind === 'nullnux' ? nullnuxPose(e).b : e.kind === 'glitchMite' ? spr['mite_' + frame] : spr[foeSprite(e) + '_' + frame]);
     // a hit squashes a creature wide and short, then it springs back; at rest it breathes (drawing only)
     function squashOf(e) {
@@ -568,7 +569,7 @@
       switch (p.kind) {
         case 'terminal': Pix.draw(g, p.broken ? spr.terminal_off : spr.terminal, fx, fy, { glow: p.broken ? 0 : 0.4 }); break;
         case 'npc': { const who = npcAt(p); if (who && spr[who]) { // standing still, breathing; the shadow is its own shape
-          Pix.castShadow(g, spr[who], fx, fy, { dark: shade.dark, k: shade.k }); Pix.draw(g, spr[who], fx, fy, { glow: 0.2, sy: reduced() ? 1 : 1 + 0.035 * Math.sin(t * 2.2 + p.tx) }); } break; }
+          Pix.castShadow(g, spr[who], fx, fy, { dark: shade.dark, k: shade.k }); Pix.draw(g, (blinking(p.tx) && spr[who + '_blink']) || spr[who], fx, fy, { glow: 0.2, sy: reduced() ? 1 : 1 + 0.035 * Math.sin(t * 2.2 + p.tx) }); } break; }
         case 'pedestal': Pix.draw(g, spr.pedestal, fx, fy); if (p.icon && spr[p.icon] && !p.taken) Pix.draw(g, spr[p.icon], fx, fy - 10 + bob, { glow: 0.7 }); break;
         case 'crystal': if (!p.taken) { shadow(g, fx, fy - 1, 5); Pix.draw(g, spr.crystal, fx, fy - 2 + bob, { glow: 0.8 }); } break;
         case 'sign': Pix.draw(g, spr.sign, fx, fy); break;
@@ -662,7 +663,7 @@
     const FOE_SPRITE = { loopWisp: 'wisp', bootGlitch: 'boot', kernelWraith: 'wraith', forkImp: 'forkimp', forker: 'forker', zombie: 'zombie', spinlock: 'spinlock', hydra: 'hydra', hydraHead: 'hydrahead',
       faultSpark: 'spark', timerUnit: 'timer', crashLoop: 'crash', socketUnit: 'socket', golem: 'golem',
       brokenLink: 'link', tmpMite: 'tmpmite', diskHog: 'hog', gremlin: 'gremlin', gremlinKing: 'king',
-      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray', bgJob: 'job', watchdog: 'watchdog', auditd: 'audit', nullnux: 'nullnux', tileThief: 'stray' };
+      glob: 'glob', aliasMimic: 'mimic', quote: 'quote', pipeWriter: 'writer', pipeReader: 'reader', serpent: 'serpent', serpentSeg: 'seg', strayPointer: 'stray', bgJob: 'job', watchdog: 'watchdog', auditd: 'audit', nullnux: 'nullnux', tileThief: 'thief' };
     // Chapter 5: a split glob is a globlet, a disguised mimic is just a barrel, the serpent's tail joint glows
     const foeSprite = (e) => (e.kind === 'glob' && e.small ? 'globlet' : e.kind === 'aliasMimic' && e.disguised ? 'mimicbarrel' : e.kind === 'serpentSeg' && e.tail ? 'segtail' : FOE_SPRITE[e.kind]);
     // Chapter 5: a brass pipe joins each reader to its writer, and the Pipe Serpent's joints to its head.

@@ -28,6 +28,28 @@
     return { w, h, data };
   }
 
+  // Volume for flat-filled sprites (the refresh, 2026-12-11): light from the top left. A pixel on the silhouette's upper-left
+  // rim is mixed toward warm light, one on the lower-right rim toward the deep navy shade, and every fill gets a gentle
+  // top-to-bottom gradient. The dark outline ('k') and transparent pixels are left alone, so silhouettes never change.
+  const LIT = [255, 243, 214]; const DEEP = [16, 22, 46];
+  const VOL = { RIM_LIT: 0.26, RIM_DEEP: 0.32, GRAD: 0.12 };
+  function volume(p, rows, o) {
+    o = o || VOL; const { w, h, data } = p; let top = h; let bot = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] !== '.') { top = Math.min(top, y); bot = Math.max(bot, y); }
+    const clear = (x, y) => x < 0 || y < 0 || x >= w || y >= h || rows[y][x] === '.';
+    // the silhouette's edge: open space, or the outer outline (a 'k' touching open space); eyes and inner lines don't count
+    const edge = (x, y) => clear(x, y) || (rows[y][x] === 'k' && (clear(x + 1, y) || clear(x - 1, y) || clear(x, y + 1) || clear(x, y - 1)));
+    const mix = (i, c, k) => { for (let j = 0; j < 3; j++) data[i + j] = Math.round(data[i + j] + (c[j] - data[i + j]) * k); };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ch = rows[y][x]; if (ch === '.' || ch === 'k') continue; const i = (y * w + x) * 4;
+      const g = bot > top ? (y - top) / (bot - top) : 0.5; // 0 at the top of the figure, 1 at its feet
+      if (g < 0.5) mix(i, LIT, (0.5 - g) * o.GRAD); else mix(i, DEEP, (g - 0.5) * o.GRAD * 1.4);
+      if (edge(x, y - 1) || edge(x - 1, y)) mix(i, LIT, o.RIM_LIT);
+      else if (edge(x, y + 1) || edge(x + 1, y)) mix(i, DEEP, o.RIM_DEEP);
+    }
+    return p;
+  }
+
   const GLOW_PAD = 4;
   const SHADOW_INK = '#081e36'; const SHADOW_DARK = '#020208'; // the floor's shade (deep navy, the colour of A.shadow), never black or white
   // Light comes from the top left, so a standing sprite's shadow lies on the floor toward the bottom right: its feet
@@ -58,7 +80,7 @@
 
   // Browser only. img = the sprite; glow = soft halo (drawn later with 'lighter'); white = hit flash.
   function build(sprite, palette) {
-    const p = parse(sprite.rows, palette);
+    const p = parse(sprite.rows, palette); if (sprite.volume) volume(p, sprite.rows);
     const img = canvasOf(p.w, p.h);
     img.getContext('2d').putImageData(new ImageData(p.data, p.w, p.h), 0, 0);
     const white = canvasOf(p.w, p.h); const wx = white.getContext('2d');
@@ -95,5 +117,5 @@
     ctx.restore();
   }
 
-  CK.Pixel = { parse, build, draw, hex, GLOW_PAD, SHADOW, SHADOW_INK, SHADOW_DARK, floorShade, shadowMatrix, castShadow };
+  CK.Pixel = { parse, build, volume, VOL, draw, hex, GLOW_PAD, SHADOW, SHADOW_INK, SHADOW_DARK, floorShade, shadowMatrix, castShadow };
 })(typeof window !== 'undefined' ? window : globalThis);
