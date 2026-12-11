@@ -68,8 +68,9 @@
     conductor: {
       id: 'conductor', name: 'Conductor', title: 'Runs systemd’s timetable · every service on time', color: '#38f2ff',
       lines: [
-        'All aboard! Ah. Colonel. And… Pip. Welcome home, Pip.',
+        'All aboard! Ah. Colonel. And… Pip. Welcome home, Pip. The Kernel Core sent you through right on schedule. I approve.',
         'I’m the Conductor. Pip is PID 1, systemd itself; I run his timetable. Every service on this machine is a train: I start them in the right order, watch them run, and restart the ones that crash.',
+        'I live by the timetable. A late service makes me twitch. `systemd-analyze blame` lists how long each unit took at boot, slowest first. I read it every morning.',
         'Each one is a unit with a lamp. Green is active, red is failed, grey hasn’t started. Units say what they need: `Requires=` means “start that first”.',
         'Something is failing whole chains of lamps. Restart the top of a chain and I start everything it needs. If one of those is broken, the restart fails, and the message tells you so.',
         'So: `systemctl status` to see what’s wrong, fix the cause, then `systemctl restart`. Try one now.',
@@ -81,7 +82,9 @@
       lines: [
         'Oh, hello. Hold still, I’m writing you down. 09:14:07, Colonel entered Journal Office. There.',
         'I’m Journald. Every service’s messages come to me, and I keep them, in order, with the time and who said it.',
+        'The kernel’s messages come to me too: `journalctl -k`. The Hydra fight alone runs three pages. You were very loud.',
         'When a restart fails, the fix is usually in here: `journalctl -xe` shows the newest messages with explanations, and `journalctl -u nginx.service` shows just one service.',
+        'Odd thing. Some entries arrive while the whole station is asleep. Signed and timestamped, all proper. I just don’t like the hour they keep.',
       ],
     },
     udev: {
@@ -90,7 +93,9 @@
       lines: [
         'A new device! Oh, it’s you. Sorry, reflex. I’m Udev. Plug something in and I’m the one who notices.',
         'I give it a name under /dev, like /dev/sda for a disk or /dev/input/event3 for a keyboard, and tell the services it’s there.',
+        'Remember the PCIe Lane in the Foundry? I name those cards by where they sit: enp3s0 is Ethernet on PCI bus 3, slot 0. Predictable, not pretty.',
         'My rules live in /etc/udev/rules.d. One typo in there and a device gets no name at all. `udevadm monitor` lets you watch me work.',
+        'I’d name you too, Colonel. /dev/colonel0? No? Fine. Everyone deserves a name, even the gadget nobody plugs in twice.',
       ],
     },
   });
