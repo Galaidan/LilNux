@@ -125,7 +125,7 @@
       lines: [
         '…boot sequence… hey. HEY. Oh good, you’re awake. I was starting to talk to myself, and honestly? Terrible company.',
         'I’m Pip. PID 1. On Linux the very first program the kernel starts gets process ID 1, and it starts and babysits everything else. So yes — I’m technically your oldest friend. You’re welcome.',
-        'You don’t remember who you are? Great. Fantastic. My memory’s scrambled too, so that makes two of us. Let’s fix this machine and hope it shakes something loose.',
+        'You don’t remember who you are? Great. Fantastic. My memory’s scrambled too. Two amnesiacs in a dark computer: totally fine, not worried at all. Let’s fix this machine and hope it shakes something loose.',
         'Lesson one: kill. In a real terminal it sends a signal to a process — SIGTERM by default, a polite “please stop”. Down here it’s your fists. Type it.',
       ],
     },
@@ -235,7 +235,7 @@
   const grubRegion = {
     id: 'grub', name: 'GRUB Gate', accent: '#b6ff5c', start: 'g0', boss: 'g12', exit: null, home: 'g13', powerNode: 'g9',
     intro: ['GRUB Gate. The bootloader’s job: find the kernel, load it, and hand over control. Basically a very fancy “start” button.', 'Somewhere past these loops is the kernel image. Try not to get lost. Again.'],
-    outro: ['The kernel image is loaded and GRUB just handed over control to… wait.', 'Colonel. The log says “Run /init as init process”. That’s me — PID 1. And the thing that starts PID 1 is the kernel. Which means you’re…', '…not important right now. The machine is booting! Look — Home just came online. Someone’s waving at us. Wave back, Colonel. It’s polite.'],
+    outro: ['The kernel image is loaded and GRUB just handed over control to… wait.', 'Colonel. The log says “Run /init as init process”. That’s me — PID 1. And the thing that starts PID 1 is the kernel. Which means you’re…', '…not important right now. Strange, though, meeting whoever starts you. Anyway! The machine is booting. Home just came online, and someone’s waving. Wave back, Colonel. It’s polite.'],
     nodes: {
       g0: n(110, 500, 'Boot Menu', 'start'),
       g1: n(300, 500, 'GRUB Shell', 'character', 'grub'),

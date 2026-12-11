@@ -404,7 +404,7 @@
         ui.toast(`${shell('$ ' + r.cmd)}${pick === 'file' ? `<br><span class="ck-dim">&gt; printed nothing: it went into ${ref.out}. $ cat ${ref.out}:</span>` : ''}${pre(shown)}`);
         if (r.solved) {
           p.done = true; fsSolved(`📦 Order filled: ${ref.job}`);
-          if (ref.clue === 6 && !state.story.clue6) { state.story.clue6 = true; save(); await say('pip', ['pid 0? That’s the idle task, swapper. Nothing lives there. It only runs when the kernel has nothing to do.', 'And host: colonel. That’s… you. The log must be corrupt. It has to be. Probably.']); }
+          if (ref.clue === 6 && !state.story.clue6) { state.story.clue6 = true; save(); await say('pip', ['pid 0? That’s the idle task, swapper. Nothing lives there. It only runs when the kernel has nothing to do.', 'And host: colonel. That’s… you. The log must be corrupt. It has to be. Colonel, tell me it has to be.']); }
           return;
         }
         sound('bad');
@@ -586,7 +586,7 @@
         if (!state.memories.includes(node.ref)) state.memories.push(node.ref);
         const rw = R.reward(state, 'memory'); xp(rw.xp); sound('good');
         ui.toast(`✦ Memory fragment recovered <br><code>${node.ref.replace(/</g, '&lt;')}</code>`);
-        if (state.memories.length === 1) await say('pip', ['A memory! It looks like a kernel log line — the kind `dmesg` prints on a real Linux machine.', 'Why would YOU remember kernel logs, Colonel…? Don’t answer that. It’s a little creepy.']);
+        if (state.memories.length === 1) await say('pip', ['A memory! It looks like a kernel log line — the kind `dmesg` prints on a real Linux machine.', 'Why would YOU remember kernel logs, Colonel…? Don’t answer that. I’ve decided it’s not creepy. I decide a lot of things. It’s a PID 1 thing.']);
         claim(); save();
       }
       async function exit() {
@@ -611,7 +611,7 @@
             'Past this gate is my own home: systemd Station. Every service on the machine starts there, in order. Lil Tux’s signal goes that way.',
             { clue3: 'Colonel… that hidden process back there was signed with YOUR name. I’m sure there’s a boring explanation. A typo. A very specific typo.' }] },
         3: { badge: 'chapter3', banner: ['Chapter 3 Complete', 'The root filesystem is mounted'],
-          lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really.',
+          lines: ['Every service is running. My station, back in order. Thank you, Colonel. Really. I don’t say that to many processes.',
             'Lil Tux’s signal went down into the root filesystem: every folder on the machine, grown wild. Filesystem Forest.',
             { clue4: 'And Colonel? Your visor. It flickered red again while you stood still. Probably the station lights. Probably.' },
             'Down there, folders are trees and files are leaves. Watch where you step, and try `systemctl status` and `journalctl -xe` in the real Terminal some time.'],
@@ -619,7 +619,7 @@
         4: { badge: 'chapter4', banner: ['Chapter 4 Complete', 'Lil Tux’s signal: a shell'],
           lines: ['The burrows are shut, the gremlins are locked out, and every file is back where it belongs.',
             'Lil Tux’s signal climbed out of the roots into /bin/bash. That’s the shell: the program that reads every command you type. Down here they call it the Bash Bazaar.',
-            { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do.' },
+            { clue5: 'And Colonel? That shape at the edge of the trees, the one in the cap. It was watching you. It stood just like you do. I didn’t like how much.' },
             'Try `cp`, `mv` and `ls -l` in the real Terminal some time. Go easy on `rm`. Now: the Bazaar.'],
           later: 'The Bash Bazaar is through this gate, Colonel. Lil Tux’s signal runs right through it.' },
         5: { badge: 'chapter5', banner: ['Chapter 5 Complete', 'Chapter 6 · The NullNux Paradox'], cliffhanger: true,
@@ -761,7 +761,7 @@
         example: 'history', done: '📜 That’s every command typed in this core. As you.' };
       async function historyHall() {
         if (state.story.nnRevealed) { ui.toast('<b>Pip:</b> Still here. Still PID 1. Let’s go undo it, newest first.'); return; }
-        await say('pip', ['Colonel? COLONEL. Can you hear me? You’ve been gone for ages. I couldn’t see you at all, only static.',
+        await say('pip', ['Colonel? COLONEL. Can you hear me? You’ve been gone for ages. I’m PID 1, I can see every process on this machine, and all I got from you was static.',
           'Whatever you’ve been doing in here… I want to see it. Every shell keeps a list. Type `history`.']);
         m.learning = 'history'; m.learnExample = 'history';
         await ui.learn('history', Object.assign({}, HISTORY, { term: () => ({ ok: true, html: '<pre class="ck-out">' + H6().historyLines(state).map((l) => esc(l)).join('\n') + '</pre>' }) }));
@@ -771,7 +771,7 @@
           state.story.hist5 ? 'But we saw 1337 in the Bazaar: `sudo mv /home/liltux /dev/shm/.cage`.' : 'He wanted 1337 gone. And look at the line he kept: “nobody look in /dev/shm”. So that’s exactly where we look.',
           'That voice wasn’t Lil Tux. PID 0 only runs when the kernel rests. And you rested, and rested…']);
         await say('colonel', ['It was me.', 'All of it. Every time I slept, he typed.']);
-        await say('pip', ['It was HIM. Not you. You weren’t you.', 'Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.']);
+        await say('pip', ['It was HIM. Not you. You weren’t you. And I start every process on this machine except that one. I couldn’t stop him. I’m sorry.', 'Linux has no undo button, Colonel. Every command has its own opposite. So we walk back, newest first, and undo each one. Like an undo stack.']);
         state.story.nnRevealed = true; save(); nnLook(); sound('win');
         await ui.banner('colonel@colonel:~$', 'The prompt is yours again', 2600);
       }
@@ -789,7 +789,7 @@
         const r = await ui.tiles({ kicker: '# Root terminal · from memory', title: step.title, text: step.text, acc: '#ff2a3d', prompt: 'root@colonel:~# ', tray: st.tray, note, test: step.test, cancel: true,
           run: (v) => (H6().isKillZero(v) ? (killZero = true, { ok: false, html: '<pre class="ck-out"># kill -9 0 sends SIGKILL to every process in YOUR process group.\n# That includes this shell. Not PID 0. PID 0 can’t be signalled at all.</pre>' }) : null),
           wrong: 'Not that. Think about what he did, and what undoes it.', done: '✅ Done.' });
-        if (killZero) { sound('bad'); if (scene && scene.flicker) scene.flicker(); await say('pip', ['Ow. Colonel, that hit US. `kill -9 0` means “my own process group”, not PID 0.', 'You can’t kill the idle task. Nobody can. Beat him another way.']); }
+        if (killZero) { sound('bad'); if (scene && scene.flicker) scene.flicker(); await say('pip', ['Ow. Colonel, that hit US. `kill -9 0` means “my own process group”, not PID 0.', 'You can’t kill the idle task. Nobody can. Not you, not me, not root. Beat him another way.']); }
         if (!r.ok) return;
         step.done = true; sound('win'); xp(8);
         ui.toast(`🟢 <code>${esc(step.cmd)}</code> · ${roots.filter((x) => !x.done).length} root terminal${roots.filter((x) => !x.done).length === 1 ? '' : 's'} left.`);
@@ -801,7 +801,7 @@
         await say('nullnux', [`Not you, Colonel. Them. ${name}. The one holding the controls.`,
           `Every time you closed this game, ${name}, he rested. And every time he rested, I got to type.`,
           'You think you’re the hero? You’re the reason I’m awake.']);
-        await say('pip', [`Don’t listen to him, ${name}. Resting isn’t the problem. Resting is good. He just took the keyboard while nobody watched.`]);
+        await say('pip', [`Don’t listen to him, ${name}. Resting isn’t the problem. Resting is good. He just took the keyboard while nobody watched. That was my job, and I missed it. Not again.`]);
         setTimeout(() => host.classList.remove('ck-glitch'), 4000);
       }
       // NullNux beaten: PID 0 can't be killed. The Colonel rests on purpose, and the idle task goes back to idling.
@@ -812,7 +812,7 @@
         await ui.banner('NullNux', 'PID 0 can’t be killed', 2000);
         await say('nullnux', ['You can’t kill me. Every kernel needs its idle task. Every kernel rests. And when you rest… I’m here.']);
         await say('pip', ['He’s right, Colonel. You can’t kill PID 0. So don’t. The idle task isn’t evil. It just needs nothing to do.',
-          'Rest on purpose this time. Awake enough to know you’re resting. Then he’s just… idle.']);
+          'Rest on purpose this time. Awake enough to know you’re resting. Then he’s just… idle. I’ll be right here. I’m always right here.']);
         m.learning = 'suspend-end'; m.learnExample = 'systemctl suspend'; await ui.learn('suspend-end', SUSPEND); m.learning = null; m.learnExample = null;
         await ui.banner('💤', 'systemctl suspend', 1800);
         state.story.liltuxFreed = true; state.story.glitched = state.story.glitched.filter((x) => x !== R.region('grub').home); save();
@@ -838,7 +838,7 @@
         state.story.ended = true; state.chapter = Math.max(state.chapter || 0, 6); save();
         h.giveBadge(...BADGES.chapter6); h.giveBadge(...BADGES.end); sound('win');
         await ui.banner('The End', 'Lil Tux is home', 3200);
-        await say('pip', ['That’s it, Colonel. The machine is yours. Every room, every chapter. Go anywhere.', 'The gate here goes Home. I’ll be around. PID 1. Always running.']);
+        await say('pip', ['That’s it, Colonel. The machine is yours. Every room, every chapter. Go anywhere.', 'For the record, I always knew it wasn’t you. I just didn’t know it was also you. Paradoxes. Can’t stand them.', 'The gate here goes Home. I’ll be around. PID 1. Always running. Rest whenever you like, Colonel. This time I’ll know it’s you.']);
       }
 
       function onLose() {
@@ -964,7 +964,7 @@
         if (ev.type === 'taken') {
           await ui.banner('…', 'You wake up', 1600);
           await say('pip', ['Colonel! Colonel, wake up! And no, I’m not being dramatic this time.', 'Lil Tux is gone. Home is… glitching. Everything was fine when you went to sleep.',
-            'There’s a log line I don’t recognise: `' + S.TAKEN_LOG + '`', 'swapper/0? Nothing out here should be running as PID 0…', 'Whatever took him is still somewhere in this system. And nobody messes with our penguin. We’re going to find him.']);
+            'There’s a log line I don’t recognise: `' + S.TAKEN_LOG + '`', 'swapper/0? That’s PID 0. In `ps -ef` it’s listed as MY parent, and all it’s supposed to do is idle. It doesn’t move things. It doesn’t move anyone.', 'Whatever took him is still somewhere in this system. Nobody messes with our penguin. We’re going to find him. And from now on, I keep watch. Properly.']);
           h.giveBadge(...BADGES.chapter); sound('win');
           await ui.banner('Chapter 1 Complete', 'Lil Tux is missing', 3200);
           await say('pip', ['Next: the Kernel Core — processes, the scheduler… and maybe some answers. You rest. I’ll keep watch. PID 1 doesn’t get naps.', 'Until then, try `ls -a`, `cd` and `sudo dmesg` in the real Terminal (dmesg may need sudo). Same commands as here. Well… minus the lasers.']);
@@ -974,7 +974,7 @@
         if (ev.type === 'quiet') return; // Swap Space: nobody to wake up
         ui.toast('😴 The Colonel wakes up feeling rested.');
         if (ev.type === 'rebreak') await say('pip', [`Huh. ${region.nodes[ev.node].label} is ${region.theme === 'fs' ? 'a mess' : region.theme === 'bash' ? 'scrambled' : region.theme === 'systemd' ? 'failing' : 'broken'} again. I could’ve sworn we fixed that… Did you sleepwalk? Kidding. Probably.`]);
-        else if (ev.type === 'oddlog' && region.theme === 'bash') { ui.toast(`✦ <code>history</code> shows a command from 03:14:<br><code>${ev.line}</code>`); await say('pip', ['I didn’t type that. You didn’t type that. …Did you?']); }
+        else if (ev.type === 'oddlog' && region.theme === 'bash') { ui.toast(`✦ <code>history</code> shows a command from 03:14:<br><code>${ev.line}</code>`); await say('pip', ['I didn’t type that. You didn’t type that. …Did you? No. I was keeping watch the whole time. I was. Wasn’t I?']); }
         else if (ev.type === 'oddlog' && region.theme === 'core') { ui.toast(`✦ NullNux, in the log:<br><code>${esc(ev.line)}</code>`); await say('pip', ['Ignore him, Colonel. He only types when you’re not looking. We’re looking now.']); }
         else if (ev.type === 'oddlog') { ui.toast(`✦ A strange line appeared in the logs:<br><code>${ev.line}</code>`); await say('pip', ['That’s not a boot message… Probably nothing. Probably.']); }
         if (state.story.flicker) { state.story.flicker = false; if (scene) scene.flicker(); }
@@ -988,7 +988,7 @@
         }
         if (state.story.visor) {
           state.story.visor = false; save(); if (scene) { scene.visor(8); sim.player.face = { x: 0, y: 1 }; }
-          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'core' ? 'That’s him, isn’t it. He’s still in there. That’s fine. We know now. Keep undoing.' : reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. Probably.' : 'The station lights do that. Red signals everywhere. Probably that. Probably.']); }
+          if (!firsts.visorSaid) { firsts.visorSaid = true; await new Promise((r) => setTimeout(r, 1600)); await say('pip', ['Colonel? Your visor just went red. Just for a second.', reg().theme === 'core' ? 'That’s him, isn’t it. He’s still in there. That’s fine. We know now, and knowing is half of keeping watch. Keep undoing.' : reg().theme === 'bash' ? 'Must be the lanterns. Red paper lanterns everywhere. Probably that. I’ve stopped believing “probably”, Colonel. I just keep saying it.' : 'The station lights do that. Red signals everywhere. Probably that. I’ll keep an eye on it. On you, I mean. Same thing.']); }
         }
       }
       // Clue 3: `ps -ef` in /proc shows a process owned by the Colonel. Plain `ps` only gets a nudge.
@@ -998,7 +998,7 @@
           save();
           busy(async () => {
             ui.toast(`✦ <code>ps -ef</code> lists one process you didn’t expect:<br><code>${c.line}</code>`);
-            await say('pip', ['Owner: colonel? That’s you. You don’t own any kernel workers… do you?', 'Probably a display bug. /proc does weird things. Probably.']);
+            await say('pip', ['Owner: colonel? That’s you. You don’t own any kernel workers… do you?', 'Probably a display bug. /proc does weird things. I’m writing it down anyway. Not because I’m worried. Probably.']);
           });
         } else if (roomId === 'k15' && !ef && !state.story.clue3 && !firsts.procHint) { firsts.procHint = true; ui.toast('🧬 Plain <code>ps</code> only lists your own processes. <code>ps -ef</code> would show every process in /proc.'); }
       }
