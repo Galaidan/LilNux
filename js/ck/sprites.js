@@ -565,68 +565,187 @@
   });
 
   // ---- Chapter 3: systemd Station ----------------------------------------------------------------
-  // Fault Spark (12x12): a crackling yellow star; the two frames swap its long and short rays.
-  const spark = (f) => grid(12, 12, (x, y) => {
-    const dx = x - 5.5; const dy = y - 5.5; const ad = Math.abs(dx); const bd = Math.abs(dy);
-    if (ad < 1.6 && bd < 1.6) return 'W';
-    if (ad < 2.6 && bd < 2.6 && ad + bd < 3.6) return 'y';
-    const lng = f ? (ad < 0.8 || bd < 0.8) : Math.abs(ad - bd) < 0.8;
-    const sht = f ? Math.abs(ad - bd) < 0.8 : (ad < 0.8 || bd < 0.8);
-    if (lng && ad + bd < 8) return ad + bd < 5 ? 'y' : 'a';
-    if (sht && ad + bd < 5) return 'a';
+  // Refresh round 3 (ch3-4 creatures): each is painted in layers (later wins) and outlined 1 px in 'k' round the
+  // whole silhouette; frames 0-3 make an idle/move loop. `ramp34` picks a tone by how much a pixel faces the light
+  // (top left) on an ellipse: lit, mid, shade, deep.
+  const ramp34 = (dx, dy, rx, ry, tones) => {
+    const s = -(dx / rx) * 0.6 - (dy / ry) * 0.8;
+    return s > 0.45 ? tones[0] : s > -0.15 ? tones[1] : s > -0.6 ? tones[2] : tones[3];
+  };
+  // Fault Spark (12x12): a crackling yellow star with two beady eyes; its long rays sweep round a quarter-turn a frame.
+  const spark = (f) => outline(shapes(12, 12, [(x, y) => {
+    const dx = x - 5.5; const dy = y - 5.5; const ad = Math.abs(dx); const bd = Math.abs(dy); const m = Math.max(ad, bd);
+    if (ad < 2.6 && bd < 2.6 && ad + bd < 3.6) { // the hot core
+      if (y === 5 && (x === 4 || x === 7)) return f === 3 ? 'y' : 'k'; // eyes (a blink on the last frame)
+      if (y === 4 && (x === 4 || x === 7) && f === 3) return 'k';
+      if (ad + bd < 1.5) return f % 2 ? 'Y' : 'W';
+      return dx + dy < 0 ? 'Y' : dx + dy < 2 ? 'y' : 'a';
+    }
+    const ortho = ad < 0.8 || bd < 0.8; const diag = Math.abs(ad - bd) < 0.8;
+    const lenO = [4.5, 3.5, 2.5, 3.5][f]; const lenD = [2.5, 3.5, 4.5, 3.5][f];
+    if ((ortho && m <= lenO) || (diag && m <= lenD)) return m < 2.6 ? 'y' : m < 3.6 ? 'a' : 'O';
+    if (f % 2 && ((x === 1 && y === 1) || (x === 10 && y === 10))) return 'y'; // stray sparks fly off
     return null;
-  });
-  // Timer (20x22): an alarm clock on a stand; the minute hand jumps between frames.
-  const timer = (f) => grid(20, 22, (x, y) => {
-    if (y <= 3) return (inEll(x, y, 4, 3, 3, 2.2) || inEll(x, y, 15, 3, 3, 2.2)) ? (y === 3 ? 'k' : 'a') : null;
-    if (y >= 19) return (x >= 4 && x <= 6) || (x >= 13 && x <= 15) ? (y === 21 ? 'k' : 'L') : null;
-    if (!inEll(x, y, 9.5, 11, 9, 8)) return null;
-    if (!inEll(x, y, 9.5, 11, 8, 7)) return 'k';
-    if (!inEll(x, y, 9.5, 11, 7, 6)) return 'a';
-    if (x === 9 && y >= 6 && y <= 11) return 'k'; // hour hand: up
-    if (f ? (y === 11 && x >= 9 && x <= 14) : (x >= 9 && x <= 13 && y === 11 + (x - 9))) return 'r'; // minute hand
-    if ((x === 9 && (y === 5 || y === 16)) || (y === 11 && (x === 3 || x === 16))) return 'k';
-    return 'w';
-  });
-  // Crash Loop (16x18): a red unit with a circular arrow on its belly; legs scramble.
-  const crash = (f) => grid(16, 18, (x, y) => {
-    if (y >= 15) return (x === 4 + f || x === 11 - f) ? (y === 17 ? 'k' : 'X') : null;
-    if (y <= 1) return x === 7 || x === 8 ? 'y' : null; // a little antenna
-    if (!inEll(x, y, 7.5, 8.5, 6.5, 6.5)) return null;
-    if (!inEll(x, y, 7.5, 8.5, 5.5, 5.5)) return 'k';
-    if (y === 6 && (x === 5 || x === 10)) return f ? 'W' : 'y';
-    const d = Math.hypot(x - 7.5, y - 10.5); // the loop arrow
-    if (d > 1.6 && d < 2.8 && !(x > 8 && y < 10)) return 'W';
-    if (x === 9 && y === 9) return 'W';
-    return y < 7 ? 'r' : 'R';
-  });
-  // Socket (18x18): a wall socket that bites: two slot eyes, prongs up; asleep its slots are dim.
-  const socket = (f) => grid(18, 18, (x, y) => {
-    if (y <= 2) return (x === 5 || x === 12) ? 'L' : null;
-    if (y >= 16) return (x === 4 + f || x === 13 - f) ? 'k' : null;
-    if (x < 1 || x > 16) return null;
-    if (y === 3 || y === 15 || x === 1 || x === 16) return 'k';
-    if ((x === 5 || x === 12) && y >= 6 && y <= 9) return 'c';
-    if (y === 12 && x >= 6 && x <= 11) return f ? 'k' : 'L';
-    if (y === 13 && (x === 6 || x === 11)) return 'k';
-    return y < 8 ? 'w' : 'd';
-  });
-  // Failed Unit Golem (44x48): a hulking cabinet of riveted steel, a red status lamp for a heart, piston legs.
-  const golem = (f) => grid(44, 48, (x, y) => {
-    const legs = y >= 40 && ((x >= 10 && x <= 16) || (x >= 27 && x <= 33));
-    if (legs) return y === 47 ? 'k' : (y + f) % 3 === 0 ? 'L' : 'd';
-    if (y >= 40) return null;
-    const arms = y >= 14 && y <= 34 && (x <= 5 || x >= 38);
-    if (arms) { const ax = x <= 5 ? x : 43 - x; if (ax < 1) return null; return ax === 1 || y === 34 ? 'k' : y > 30 + f ? 'L' : 'd'; }
-    if (x < 6 || x > 37) return null;
-    if (y < 4) { if (x < 13 || x > 30) return null; return y === 0 || x === 13 || x === 30 ? 'k' : 'L'; } // head block
-    if (y === 4 || x === 6 || x === 37 || y === 39) return 'k';
-    if (y >= 1 && y <= 2 && (x === 18 || x === 25)) return 'r'; // eyes
-    if (inEll(x, y, 21.5, 20, 5, 5)) return inEll(x, y, 21.5, 20, 3.5, 3.5) ? (inEll(x, y, 20.5, 19, 1.2, 1.2) ? 'W' : 'r') : 'k'; // the lamp
-    if ((x === 9 || x === 34) && y % 5 === 2) return 'w'; // rivets
-    if (y === 30 || y === 31) return x % 4 < 2 ? 'y' : 'k'; // safety stripe
-    return y < 10 ? 'L' : (x + y) % 9 === 0 ? 'L' : 'd';
-  });
+  }]));
+  // Timer (20x22): an alarm clock on two stubby legs; its bells shake as it rings and the minute hand goes round.
+  const timer = (f) => {
+    const bx = [0, -1, 0, 1][f]; const by = [0, 0, 1, 1][f]; const cx = 9.5; const cy = 10.5 + by;
+    const MIN = [[[9, 6], [9, 7], [9, 8], [9, 9]], [[10, 10], [11, 10], [12, 10], [13, 10]], [[9, 11], [9, 12], [9, 13], [9, 14]], [[5, 10], [6, 10], [7, 10], [8, 10]]][f]
+      .map(([px, py]) => [px, py + by]);
+    return outline(shapes(20, 22, [
+      layer((x, y) => y >= 17 && y <= 20 && ((x >= 4 && x <= 6) || (x >= 13 && x <= 15)), (x, y) => (y === 20 ? 'S' : x === 4 || x === 13 ? 'd' : 'L')), // legs
+      layer((x, y) => y >= 1 && y <= 3 + by && x >= 9 + bx && x <= 10 + bx, (x, y) => (y === 1 ? 'd' : 'L')), // the hammer between the bells
+      (x, y) => { for (const bcx of [4 + bx, 15 + bx]) if (inEll(x, y, bcx, 3.5 + by, 3, 2.4)) return ramp34(x - bcx, y - 3.5 - by, 3, 2.4, ['Y', 'y', 'a', 'O']); return null; }, // bells
+      (x, y) => { // the case: a thick amber ring, lit at the top left
+        if (!inEll(x, y, cx, cy, 8.5, 7.5)) return null;
+        if (inEll(x, y, cx, cy, 6.4, 5.5)) return null;
+        return ramp34(x - cx, y - cy, 8.5, 7.5, ['Y', 'a', 'O', 'A']);
+      },
+      (x, y) => { // the face
+        if (!inEll(x, y, cx, cy, 6.4, 5.5)) return null;
+        if (!inEll(x, y, cx, cy, 5.4, 4.6)) return x - cx + (y - cy) > 1 ? 'd' : 'k'; // the bezel's inner lip
+        const hand = MIN.findIndex(([px, py]) => px === x && py === y);
+        if (hand >= 0) return hand === 3 ? 'U' : 'r';
+        if (x === 9 && y === 10 + by) return 'k'; // hub
+        if ((x === 8 && y === 9 + by) || (x === 7 && y === 8 + by)) return 'k'; // hour hand at ten
+        if ((x === 5 || x === 14) && y === 10 + by) return 'L'; // ticks at 9 and 3
+        if ((x === 9 && y === 6 + by) || (x === 9 && y === 14 + by)) return 'L'; // ticks at 12 and 6
+        if (y - cy < -2.5 && x - cx < -1.5) return 'W'; // glare on the glass
+        return x - cx + (y - cy) > 4 ? 'w' : 'T';
+      },
+    ]));
+  };
+  // Crash Loop (16x18): a red unit with a restart arrow chasing round its belly, dizzy rolling eyes, legs scrambling.
+  const crash = (f) => {
+    const by = [0, 1, 0, 1][f]; const cy = 8.5 + by; const lx = [4, 3, 4, 5][f]; const rx = [11, 12, 11, 10][f];
+    const pup = [[0, 0], [1, 0], [1, 1], [0, 1]][f]; // the pupils roll round: TL, TR, BR, BL
+    const gap = (f * Math.PI) / 2; // the arrow's gap goes round with them
+    return outline(shapes(16, 18, [
+      layer((x, y) => y >= 13 && y <= 16 && (x === lx || x === rx), (x, y) => (y === 16 ? 'X' : 'R')), // legs
+      layer((x, y) => y === 16 && (x === lx - 1 || x === rx + 1), 'X'), // feet
+      layer((x, y) => x === 7 && y >= 1 + by && y <= 2 + by, (x, y) => (y === 1 + by ? (f % 2 ? 'W' : 'y') : 'L')), // antenna and its warning bulb
+      (x, y) => (inEll(x, y, 7.5, cy, 6, 6) ? ramp34(x - 7.5, y - cy, 6, 6, ['U', 'r', 'R', 'X']) : null), // the body
+      (x, y) => { // dizzy eyes
+        for (const ex of [4, 10]) if (x >= ex && x <= ex + 1 && y >= 5 + by && y <= 6 + by) return x === ex + pup[0] && y === 5 + by + pup[1] ? 'k' : 'W';
+        if (y === 4 + by && (x === 4 || x === 11)) return 'k'; // tilted brows
+        return null;
+      },
+      (x, y) => { // the restart arrow
+        const dx = x - 7.5; const dy = y - (10.5 + by); const d = Math.hypot(dx, dy); if (d < 1.4 || d > 2.9) return null;
+        let a = Math.atan2(dy, dx) - gap; while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
+        if (Math.abs(a) < 0.55) return null; // the gap
+        if (a > 0.55 && a < 1.3) return 'y'; // the arrow head just past the gap
+        return 'T';
+      },
+    ]));
+  };
+  // Socket (18x18): a wall socket that bites: two slot eyes, prongs up, a ground-hole mouth that chomps; asleep its slots are dim.
+  const socket = (f) => {
+    const mouth = [0, 1, 2, 1][f]; const lx = [4, 4, 5, 4][f]; const rx = [12, 13, 12, 12][f];
+    return outline(shapes(18, 18, [
+      layer((x, y) => y >= 1 && y <= 3 && (x === 5 || x === 6 || x === 11 || x === 12), (x, y) => (y === 1 && f % 2 && (x === 5 || x === 12) ? 'c' : x === 5 || x === 11 ? 'T' : 'd')), // prongs
+      layer((x, y) => y >= 14 && y <= 16 && (x === lx || x === lx + 1 || x === rx || x === rx + 1), (x, y) => (y === 16 ? 'S' : 'L')), // stubby legs
+      (x, y) => { // the faceplate: rounded, lit from the top left
+        if (x < 2 || x > 15 || y < 4 || y > 14) return null;
+        if ((x === 2 || x === 15) && (y === 4 || y === 14)) return null;
+        if (y === 4 || x === 2) return 'W';
+        if (y === 14 || x === 15) return 'L';
+        if (x === 14 || y === 13) return 'd';
+        return y < 9 ? 'T' : y < 11 ? 'w' : 'd';
+      },
+      (x, y) => { // slot eyes: dark frames with a cyan glow inside; they blink on the last frame
+        for (const ex of [5, 11]) if (x >= ex && x <= ex + 1 && y >= 6 && y <= 9) {
+          if (f === 3 && y < 8) return y === 7 ? 'k' : null;
+          return x === ex ? 'c' : 'C';
+        }
+        if (y === 5 && (x === 5 || x === 6 || x === 11 || x === 12)) return 'k'; // the slots' upper lips
+        if ((x === 8 || x === 9) && y === 6) return x === 8 ? 'L' : 'S'; // the centre screw
+        return null;
+      },
+      (x, y) => { // the ground-hole mouth: closed, ajar, wide with two teeth, ajar
+        if (x < 6 || x > 11) return null;
+        if (mouth === 0) return y === 11 ? 'k' : null;
+        if (mouth === 1) return y === 11 ? 'k' : y === 12 ? (x === 6 || x === 11 ? 'k' : 'Q') : null;
+        if (y === 10) return x === 6 || x === 11 ? null : 'k';
+        if (y === 11) return x === 7 || x === 10 ? 'W' : x === 6 || x === 11 ? 'k' : 'Q';
+        if (y === 12) return x === 6 || x === 11 ? 'k' : 'Q';
+        if (y === 13) return x === 6 || x === 11 ? null : 'k';
+        return null;
+      },
+    ]));
+  };
+  // Failed Unit Golem (44x48): a hulking cabinet of riveted steel, a red status lamp for a heart, piston legs, a
+  // status screen stuck on red. It sways, its fists swing, the lamp pulses and the screen's error blips scroll.
+  const golem = (f) => {
+    const by = [0, 1, 1, 0][f]; const al = [0, 1, 2, 1][f]; const ar = [2, 1, 0, 1][f]; const lcy = 21 + by;
+    const steel = (x, y, x0, y0, x1, y1) => (y === y0 || x === x0 ? 'w' : y === y1 || x === x1 ? 'S' : y === y1 - 1 || x === x1 - 1 ? 'L' : 'd');
+    const arm = (x0, x1, dy, outer) => (x, y) => {
+      if (x < x0 || x > x1 || y < 13 + dy || y > 35 + dy) return null;
+      if (y <= 16 + dy) return y === 13 + dy ? 'w' : x === outer ? 'L' : 'd'; // shoulder joint
+      if (y === 17 + dy) return 'S';
+      if (y >= 30 + dy) { // the fist
+        if (y === 35 + dy) return 'S';
+        if (y >= 32 + dy && (x - x0) % 2 === 1) return 'L'; // knuckle lines
+        return y === 30 + dy ? 'w' : 'd';
+      }
+      if ((y - dy) % 4 === 0) return 'L'; // banded forearm
+      return x === x0 ? 'w' : x === x1 ? 'L' : 'd';
+    };
+    return outline(shapes(44, 48, [
+      (x, y) => { // piston legs: a cylinder, a sliding rod, a foot plate
+        for (const lx0 of [9, 26]) {
+          const step = (lx0 === 9 ? [0, 1, 0, 0] : [0, 0, 0, 1])[f];
+          if (x < lx0 || x > lx0 + 8 || y < 38 || y > 46) continue;
+          if (y >= 45) return y === 46 ? 'S' : x === lx0 ? 'd' : 'L';
+          if (y >= 41 + step) { if (x < lx0 + 2 || x > lx0 + 6) return null; return x === lx0 + 2 ? 'W' : x === lx0 + 3 ? 'w' : x === lx0 + 6 ? 'L' : 'd'; }
+          return (y + f) % 3 === 0 ? 'S' : x === lx0 ? 'w' : x === lx0 + 8 ? 'S' : 'L';
+        }
+        return null;
+      },
+      arm(1, 5, al, 1), arm(38, 42, ar, 42),
+      (x, y) => { // the cabinet
+        const y0 = 6 + by; const y1 = 38 + by; if (x < 6 || x > 37 || y < y0 || y > y1) return null;
+        if (y === y0 + 9) return 'S'; // the seam under the top panel
+        if (y === y0 + 10) return 'w';
+        if (x === 6 || y === y0) return 'w';
+        if (x === 37 || y === y1) return 'S';
+        if (x === 36 || y === y1 - 1) return 'L';
+        if ((x === 8 || x === 35) && (y - y0) % 5 === 2) return 'W'; // rivets
+        if ((x === 9 || x === 36) && (y - y0) % 5 === 2) return 'L';
+        if (x >= 31 && x <= 33 && y >= y0 + 13 && y <= y0 + 16 && x - 31 === y - (y0 + 13) - 1) return 'k'; // a dent
+        if (y >= y0 + 25 && y <= y0 + 26) return (x + y) % 4 < 2 ? 'y' : 'k'; // hazard stripe
+        if (y === y0 + 27) return 'L';
+        if (y >= y0 + 29 && y <= y0 + 30 && x >= 16 && x <= 27) return y === y0 + 29 ? 'S' : x === 21 || x === 22 ? 'y' : 'L'; // drawer and handle
+        if ((x + y) % 11 === 0 && y > y0 + 11) return 'L'; // brushed-metal streaks
+        return 'd';
+      },
+      (x, y) => { // top panel: a vent grille on the left, a status screen on the right
+        const y0 = 6 + by;
+        if (x >= 9 && x <= 18 && y >= y0 + 2 && y <= y0 + 6) return (y - y0) % 2 ? 'L' : 'k';
+        if (x >= 22 && x <= 34 && y >= y0 + 2 && y <= y0 + 6) {
+          if (x === 22 || x === 34 || y === y0 + 2 || y === y0 + 6) return 'k';
+          if (y === y0 + 4 && (x - 23 + f * 3) % 6 < 3) return 'r'; // the scrolling error
+          if (y === y0 + 3 && x === 23 + ((f * 3) % 11)) return 'U';
+          return 'P';
+        }
+        return null;
+      },
+      (x, y) => { // the status lamp: a gold bezel, a dark ring, a red glass that pulses
+        const d = Math.hypot(x - 21.5, y - lcy);
+        if (d > 5.6) return null;
+        if (d > 4.6) return x - 21.5 + (y - lcy) < 0 ? 'y' : 'G';
+        if (d > 3.7) return 'k';
+        if (Math.hypot(x - 20, y - (lcy - 1.5)) < 1) return 'W';
+        if (d < [1.2, 1.9, 2.6, 1.9][f]) return 'U';
+        return x - 21.5 + (y - lcy) > 2 ? 'R' : 'r';
+      },
+      (x, y) => { // the head block, a visor slit with two red eyes
+        const y0 = 1 + by; if (x < 14 || x > 29 || y < y0 || y > y0 + 5) return null;
+        if (y === y0 + 2 || y === y0 + 3) { if ((x === 17 || x === 18 || x === 25 || x === 26)) return y === y0 + 2 ? (f % 2 ? 'U' : 'r') : 'R'; return x === 14 || x === 29 ? 'd' : 'k'; }
+        return steel(x, y, 14, y0, 29, y0 + 5);
+      },
+    ]));
+  };
   // Systemd the Conductor (24x28): a navy conductor's coat, peaked cap with a cyan badge, a whistle.
   const conductorSpr = grid(24, 28, (x, y) => {
     if (y <= 5) { if (y <= 1 && (x < 6 || x > 17)) return null; if (y >= 2 && (x < 4 || x > 19)) return null; return y === 5 ? 'k' : (x === 11 || x === 12) && y >= 2 && y <= 3 ? 'c' : 'B'; }
@@ -661,65 +780,199 @@
   });
 
   // ---- Chapter 4: Filesystem Forest --------------------------------------------------------------
-  // Broken Link (16x16): a chain link snapped in two, cyan and violet halves, a spark jumping the gap.
-  const link = (f) => grid(16, 16, (x, y) => {
-    const ring = (cx, cy) => { const d = ((x - cx) / 3.8) ** 2 + ((y - cy) / 3) ** 2; return d <= 1 && d >= 0.35; };
-    if (ring(4.5, 5)) return x < 3 || y < 3 ? 'c' : 'C';
-    if (ring(11, 11)) return x > 12 || y > 12 ? 'v' : 'V';
-    if (f ? (y === 8 && (x === 8 || x === 9)) : ((x === 7 && y === 8) || (x === 8 && y === 7))) return f ? 'W' : 'y'; // the spark jumps the gap
-    if ((y === 2 && x === 2) || (y === 13 && x === 13)) return 'k';
-    return null;
-  });
-  // Tmp Mite (10x10): a tiny grey bug with a cyan dot for an eye; its legs flick between frames.
-  const tmpMite = (f) => grid(10, 10, (x, y) => {
-    if (y >= 7) return (x === 2 + f || x === 7 - f) ? 'k' : null;
-    if (!inEll(x, y, 4.5, 4, 4, 3)) return null;
-    if (!inEll(x, y, 4.5, 4, 3, 2)) return 'k';
-    if (y === 3 && x === 6) return 'c';
-    return y < 3 ? 'L' : 'd';
-  });
-  // Disk Hog (24x22): a round drive-pig: a platter for a face, a full usage bar on its side, stubby legs.
-  const hog = (f) => grid(24, 22, (x, y) => {
-    if (y >= 18) return ((x >= 5 && x <= 7) || (x >= 16 && x <= 18)) ? (y === 21 ? 'k' : y === 18 + f ? 'L' : 'd') : null;
-    if (y <= 3) return (x === 5 || x === 6 || x === 17 || x === 18) && y >= 1 ? 'r' : null; // ears
-    if (!inEll(x, y, 11.5, 11, 11, 7.5)) return null;
-    if (!inEll(x, y, 11.5, 11, 10, 6.5)) return 'k';
-    if (inEll(x, y, 6, 10, 3.5, 3.5)) return inEll(x, y, 6, 10, 1, 1) ? 'k' : inEll(x, y, 6, 10, 2.5, 2.5) ? 'w' : 'L'; // the platter
-    if (y === 13 && x >= 11 && x <= 19) return x <= 18 - f ? 'r' : 'g'; // 99% full
-    if (y === 7 && (x === 14 || x === 17)) return 'k';
-    return y < 9 ? 'd' : 'L';
-  });
-  // Permission Gremlin (16x16): a green imp with pointed ears and a padlock on its belly; arms swing.
-  const gremlin = (f) => grid(16, 16, (x, y) => {
-    if (y <= 4 && ((x <= 3 && y >= 4 - x) || (x >= 12 && y >= x - 11))) return 'E'; // ears
-    if (y >= 14) return (x === 5 || x === 10) ? 'k' : null;
-    if ((x === 1 || x === 14) && y >= 8 - f * 2 && y <= 10 - f * 2) return 'E'; // arms
-    if (!inEll(x, y, 7.5, 8, 5.5, 6)) return null;
-    if (!inEll(x, y, 7.5, 8, 4.5, 5)) return 'k';
-    if (y === 5 && (x === 5 || x === 10)) return 'y';
-    if (y >= 9 && y <= 12 && x >= 6 && x <= 9) return y === 9 ? (x === 6 || x === 9 ? 'L' : null) || 'k' : x === 7 && y === 11 ? 'k' : 'a'; // padlock
-    return y < 7 ? 'l' : 'g';
-  });
-  // Permission Gremlin King (44x48): a fat gremlin in a violet robe, a gold crown, a big key for a sceptre.
-  const king = (f) => grid(44, 48, (x, y) => {
-    if (y <= 6) { const tooth = (x - 12) % 5; if (x < 12 || x > 31) return null; return y >= 4 || tooth === 0 ? (y === 6 ? 'G' : 'y') : null; } // crown
-    const ex = x < 22 ? x : 43 - x; if (ex >= 2 && ex <= 9 && Math.abs(y - 12) <= (ex - 2) * 0.55) return ex === 2 || Math.abs(y - 12) > (ex - 2) * 0.55 - 1 ? 'E' : 'l'; // pointed ears
-    if (x >= 39 && x <= 42 && y >= 15 && y <= 42) { // the big key, held up on the right
-      if (y <= 19) return inEll(x, y, 40.5, 17, 2, 2.2) ? (x === 40 && y === 17 ? null : 'y') : null;
-      return x >= 40 && x <= 41 ? 'G' : (y >= 36 && y % 3 === 0 && x === 42) ? 'y' : null;
-    }
-    if (y >= 44) return ((x >= 13 && x <= 18) || (x >= 25 && x <= 30)) ? (y === 47 ? 'k' : 'E') : null;
-    if (!inEll(x, y, 21.5, 26, 16, 19)) return (x >= 35 && x <= 39 && y >= 25 + f && y <= 28 + f) ? 'E' : null; // his arm to the key
-    if (!inEll(x, y, 21.5, 26, 15, 18)) return 'k';
-    if (y >= 9 && y <= 22) { // the head
-      if (y === 14 && (x === 16 || x === 27)) return f ? 'W' : 'r';
-      if (y === 14 && (x === 15 || x === 17 || x === 26 || x === 28)) return 'y';
-      if (y === 19 && x >= 17 && x <= 26) return x % 2 ? 'w' : 'k';
-      return y < 12 ? 'l' : 'g';
-    }
-    if (inEll(x, y, 21.5, 31, 5, 5)) return inEll(x, y, 21.5, 31, 3.6, 3.6) ? (y >= 31 && x >= 20 && x <= 23 ? 'k' : 'a') : 'k'; // padlock badge
-    return x === 21 || x === 22 ? 'M' : (x + y) % 11 === 0 ? 'M' : 'V';
-  });
+  // Broken Link (16x16): a chain link snapped in two, a cyan half and a violet half; they strain apart and snap back
+  // while a spark jumps the gap.
+  const link = (f) => {
+    const sp = [0, 1, 0, -1][f]; const ax = 5.5 - (sp > 0 ? 1 : 0); const ay = 5 - (sp > 0 ? 1 : 0); const bx = 10 + (sp > 0 ? 1 : 0); const byy = 10.5; // the violet half keeps its feet on row 14
+    const half = (cx, cy, open, tones) => (x, y) => {
+      const dx = x - cx; const dy = y - cy;
+      if (!inEll(x, y, cx, cy, 4, 3.3) || inEll(x, y, cx, cy, 2.2, 1.5)) return null;
+      if (open * dx > 1 && open * dy > 0) return null; // the snapped end faces the gap
+      return ramp34(dx, dy, 4, 3.3, tones);
+    };
+    const SPARK = [[[8, 8], [7, 8]], [[7, 8], [8, 7], [8, 8], [9, 8]], [[8, 8], [8, 9]], [[8, 9], [9, 8]]][f];
+    return outline(shapes(16, 16, [
+      half(ax, ay, 1, ['W', 'c', 'C', 'B']),
+      half(bx, byy, -1, ['m', 'v', 'v', 'V']),
+      (x, y) => { const i = SPARK.findIndex(([px, py]) => px === x && py === y); return i < 0 ? null : f === 1 && i === 2 ? 'W' : i ? 'y' : 'Y'; },
+    ]));
+  };
+  // Tmp Mite (10x10): a tiny grey bug with a dog-eared file for a shell and a cyan eye; its legs scuttle.
+  const tmpMite = (f) => {
+    const by = [0, 1, 0, 1][f]; const L = [2, 1, 2, 3][f]; const R = [7, 8, 7, 6][f];
+    return outline(shapes(10, 10, [
+      layer((x, y) => y >= 6 && y <= 8 && (x === L || x === R || x === 4 + (f % 2)), (x, y) => (y === 8 ? 'S' : 'L')), // legs
+      layer((x, y) => (x === 7 && y === 1 + by) || (x === 8 && y === 1 + by && f % 2 === 0), 'd'), // antenna
+      (x, y) => {
+        if (!inEll(x, y, 4.5, 4.5 + by, 3.2, 2.4)) return null;
+        if (x === 2 && y === 3 + by) return 'L'; // the dog-eared corner of its shell
+        if (x === 6 && y === 4 + by) return 'c'; // the eye
+        if (x === 7 && y === 4 + by) return f === 2 ? 'c' : 'k';
+        if (y === 5 + by && x >= 2 && x <= 4) return 'L'; // a scrap of text on the shell
+        return ramp34(x - 4.5, y - 4.5 - by, 3.2, 2.4, ['W', 'w', 'd', 'L']);
+      },
+    ]));
+  };
+  // Disk Hog (24x22): a round drive-pig facing left: a spinning platter for a snout, red ears, a 99%-full usage bar on its
+  // flank, a curly cable for a tail. It trots on four stubby legs.
+  const hog = (f) => {
+    const by = [0, 1, 0, 1][f]; const lift = [[0, 0], [1, 0], [0, 0], [0, 1]][f]; const cy = 10.5 + by;
+    const legs = [[4, 0], [9, 1], [14, 1], [18, 0]];
+    return outline(shapes(24, 22, [
+      (x, y) => { // legs (front pair and back pair step in turn)
+        for (const [lx0, pair] of legs) if (x >= lx0 && x <= lx0 + 2 && y >= 15 && y <= 20 - lift[pair]) return y === 20 - lift[pair] ? 'S' : x === lx0 ? 'd' : 'L';
+        return null;
+      },
+      (x, y) => { // the curly cable tail
+        const T = [[[21, 9], [22, 8], [22, 7]], [[21, 9], [22, 9], [22, 8]], [[21, 9], [22, 8], [22, 7]], [[21, 9], [22, 10], [22, 9]]][f];
+        return T.some(([px, py]) => px === x && py + by === y) ? 'L' : null;
+      },
+      (x, y) => { // ears
+        for (const [ex, flop] of [[7, 0], [12, f === 2 ? 1 : 0]]) { // two floppy triangles tipped forward
+          const r = y - by - 1 - flop; if (r < 1 || r > 4) continue;
+          if (x >= ex - (r > 1 ? 1 : 0) && x <= ex + r - 1) return x <= ex - (r > 1 ? 1 : 0) || r === 1 ? 'U' : r >= 4 ? 'R' : 'r';
+        }
+        return null;
+      },
+      (x, y) => (inEll(x, y, 12, cy, 9.6, 6.2) ? ramp34(x - 12, y - cy, 9.6, 6.2, ['w', 'd', 'L', 'S']) : null), // the body
+      (x, y) => { // the usage bar on its flank
+        if (x < 11 || x > 20 || y < 12 + by || y > 14 + by) return null;
+        if (x === 11 || x === 20 || y === 12 + by || y === 14 + by) return 'k';
+        if (x === 19) return f === 2 ? 'k' : 'g';
+        return x < 14 ? 'U' : 'r';
+      },
+      (x, y) => { // eye
+        if ((x === 9 || x === 10) && y === 7 + by) return f === 3 ? 'k' : x === 9 ? 'W' : 'k';
+        if ((x === 9 || x === 10) && y === 8 + by) return f === 3 ? null : 'k';
+        if (y === 6 + by && x >= 9 && x <= 11) return 'S'; // a grumpy brow
+        return null;
+      },
+      (x, y) => { // the platter snout: silver, a dark spindle, a glint that goes round as it spins
+        const pcx = 4.5; const pcy = 10.5 + by; const d = Math.hypot(x - pcx, y - pcy);
+        if (d > 3.6) return null;
+        if (d > 2.7) return x - pcx + (y - pcy) < 0 ? 'T' : 'L';
+        if (d < 0.8) return 'k';
+        const G = [[3, 9], [6, 9], [6, 12], [3, 12]][f];
+        if (x === G[0] && y === G[1] + by) return 'W';
+        return d < 1.6 ? 'L' : d > 2.1 ? 'd' : 'w';
+      },
+    ]));
+  };
+  // Permission Gremlin (16x16): a green imp with long pointed ears, a toothy grin and a padlock on its belly; it hops,
+  // swings its arms and twitches an ear.
+  const gremlin = (f) => {
+    const by = [0, 1, 0, 1][f]; const al = [0, 1, 2, 1][f]; const ar = [2, 1, 0, 1][f]; const tw = f === 2 ? 1 : 0;
+    return outline(shapes(16, 16, [
+      layer((x, y) => y >= 12 && y <= 14 && (x === 5 || x === 6 || x === 9 || x === 10), (x, y) => (y === 14 ? 'E' : 'g')), // feet
+      layer((x, y) => (x === 2 && y >= 7 + al + by && y <= 8 + al + by) || (x === 13 && y >= 7 + ar + by && y <= 8 + ar + by), (x, y) => ((y - by) % 2 ? 'l' : 'g')), // arms
+      (x, y) => { // ears: long blades, lit along the top
+        const L = inPoly([[4.5, 4.5 + by], [1.2, 1 + by], [5.5, 7 + by]]); const R = inPoly([[11.5, 4.5 + by], [14.8, 1 + by + tw], [10.5, 7 + by]]);
+        if (L(x, y)) return L(x, y - 1) ? 'E' : 'l';
+        if (R(x, y)) return R(x, y - 1) ? 'E' : 'l';
+        return null;
+      },
+      (x, y) => (inEll(x, y, 7.5, 8 + by, 4.5, 4.8) ? ramp34(x - 7.5, y - 8 - by, 4.5, 4.8, ['l', 'g', 'g', 'E']) : null), // body
+      (x, y) => { // face: yellow eyes under a scowl, a grin with two teeth
+        if (y === 5 + by && (x === 5 || x === 10)) return f === 3 ? 'k' : 'y';
+        if (y === 4 + by && (x === 6 || x === 9)) return 'E';
+        if (y === 7 + by && x >= 6 && x <= 9) return x === 6 || x === 9 ? 'k' : 'W';
+        if (y === 8 + by && x >= 7 && x <= 8) return 'k';
+        return null;
+      },
+      (x, y) => { // the padlock
+        if (y === 9 + by && (x === 6 || x === 9)) return 'L';
+        if (y === 9 + by && (x === 7 || x === 8)) return null;
+        if (y >= 10 + by && y <= 12 + by && x >= 6 && x <= 9) return x === 7 && y === 11 + by ? 'k' : y === 10 + by ? 'y' : x === 9 || y === 12 + by ? 'O' : 'a';
+        return null;
+      },
+    ]));
+  };
+  // Permission Gremlin King (44x48): a fat gremlin in a violet robe with an ermine collar, a jewelled gold crown, a
+  // padlock badge and a big gold key for a sceptre. He breathes, lifts the key, wiggles his ears and blinks.
+  const king = (f) => {
+    const by = [0, 1, 1, 0][f]; const ky = [0, -1, -2, -1][f]; const ew = [0, 0, 1, 0][f]; const hy = 9.5 + by;
+    const bodyIn = (x, y) => inEll(x, y, 21.5, 27 + by * 0.5, 15.5, 17.5);
+    return outline(shapes(44, 48, [
+      (x, y) => { // feet with claws
+        for (const fx of [13, 25]) if (x >= fx && x <= fx + 5 && y >= 42 && y <= 46) return y === 46 ? ((x - fx) % 2 ? 'E' : 'w') : x === fx ? 'l' : y >= 45 ? 'E' : 'g';
+        return null;
+      },
+      (x, y) => { // the key: bow at the top, a long shaft, the bit at the bottom
+        const kcy = 14 + ky;
+        if (inEll(x, y, 40.5, kcy, 2.6, 2.6)) return inEll(x, y, 40.5, kcy, 1, 1) ? null : x - 40.5 + (y - kcy) < -0.5 ? 'Y' : x - 40.5 + (y - kcy) < 1.5 ? 'y' : 'G';
+        if ((x === 40 || x === 41) && y >= 16 + ky && y <= 42 + ky) return x === 40 ? 'y' : 'G';
+        if (x === 42 && y >= 37 + ky && y <= 41 + ky && y !== 39 + ky) return (y - ky) % 2 ? 'D' : 'G'; // the bit's teeth
+        return null;
+      },
+      (x, y) => { // pointed ears, one wiggles
+        const L = inPoly([[9, 10 + hy - 9.5], [1.5, 3 + hy - 9.5 + ew], [7.5, 18 + hy - 9.5]]); const R = inPoly([[34, 10 + hy - 9.5], [41.5, 3 + hy - 9.5], [35.5, 18 + hy - 9.5]]);
+        for (const [P, inner] of [[L, inPoly([[8, 11 + hy - 9.5], [4, 6.5 + hy - 9.5 + ew], [7.5, 15 + hy - 9.5]])], [R, inPoly([[35, 11 + hy - 9.5], [39, 6.5 + hy - 9.5], [35.5, 15 + hy - 9.5]])]]) {
+          if (!P(x, y)) continue; if (inner(x, y)) return 'E'; return P(x, y - 1) ? 'g' : 'l';
+        }
+        return null;
+      },
+      (x, y) => { // the right arm, holding the key
+        if (x >= 34 && x <= 39 && y >= 26 + ky && y <= 30 + ky) return y === 26 + ky ? 'l' : x >= 38 ? (y % 2 ? 'g' : 'E') : 'g';
+        return null;
+      },
+      (x, y) => { // body: green skin above, a violet robe below, gold trim down the front
+        if (!bodyIn(x, y)) return null;
+        const dx = x - 21.5; const dy = y - 27 - by * 0.5;
+        if (y < 23 + by) return ramp34(dx, dy + 6, 15.5, 17.5, ['l', 'g', 'g', 'E']);
+        if (y <= 25 + by) return (x + (y === 24 + by ? 2 : 0)) % 4 === 0 ? 'k' : y === 23 + by ? 'W' : 'w'; // ermine collar
+        if (x === 21 || x === 22) return 'y'; // trim
+        if (x === 20 || x === 23) return 'G';
+        if (y >= 41 && !inEll(x, y + 1.5, 21.5, 27 + by * 0.5, 15.5, 17.5)) return 'y'; // gold hem
+        if ((x === 13 || x === 30) && y > 29 + by) return 'M'; // folds
+        if ((x === 12 || x === 29) && y > 29 + by) return 'v';
+        return ramp34(dx, dy, 15.5, 17.5, ['v', 'V', 'V', 'Q']);
+      },
+      (x, y) => { // the left arm, a claw on his belly
+        const dy0 = [0, 0, 1, 0][f] + by;
+        if (x >= 7 && x <= 12 && y >= 31 + dy0 && y <= 33 + dy0) return x === 12 && y !== 32 + dy0 ? 'w' : y === 31 + dy0 ? 'l' : x === 11 ? 'E' : 'g';
+        return null;
+      },
+      (x, y) => { // the padlock badge
+        const cx = 21.5; const cy = 33 + by;
+        if (y >= cy - 6 && y <= cy - 3 && x >= 18 && x <= 25 && !(x >= 20 && x <= 23 && y >= cy - 5)) return x === 18 || y === cy - 6 ? 'w' : 'd'; // shackle
+        if (x < 17 || x > 26 || y < cy - 2 || y > cy + 4) return null;
+        if (x === 17 || x === 26 || y === cy - 2 || y === cy + 4) return 'k';
+        if ((x === 21 || x === 22) && y >= cy && y <= cy + 2) return 'k'; // keyhole
+        return y === cy - 1 || x === 18 ? 'Y' : x === 25 || y === cy + 3 ? 'O' : 'a';
+      },
+      (x, y) => { // the face
+        const y0 = Math.round(hy);
+        if (y >= y0 + 4 && y <= y0 + 6) { // eyes: yellow with red pupils, a blink on the last frame
+          for (const ex of [14, 26]) if (x >= ex && x <= ex + 3) {
+            if (f === 3) return y === y0 + 5 ? 'k' : null;
+            if (y === y0 + 4) return x === ex || x === ex + 3 ? null : 'y';
+            if (y === y0 + 6) return x === ex || x === ex + 3 ? null : 'G';
+            return x === ex + 1 || x === ex + 2 ? (x === ex + 2 ? 'r' : 'R') : 'y';
+          }
+        }
+        if (y === y0 + 2 && ((x >= 13 && x <= 16) || (x >= 27 && x <= 30))) return 'E'; // brows
+        if (y === y0 + 3 && (x === 17 || x === 26)) return 'E';
+        if (y === y0 + 8 && (x === 20 || x === 23)) return 'E'; // nostrils
+        if (y === y0 + 10 && x >= 15 && x <= 28) return 'k'; // grin
+        if (y === y0 + 11 && x >= 16 && x <= 27) return (x % 3 === 0) ? 'W' : 'k';
+        if (y === y0 + 12 && x >= 18 && x <= 25) return 'k';
+        if (y === y0 + 9 && (x === 14 || x === 29)) return 'k'; // grin corners
+        return null;
+      },
+      (x, y) => { // the crown: five points with gems, a jewelled band
+        const t = 1 + by; if (x < 13 || x > 30 || y < t || y > t + 7) return null;
+        const band = y >= t + 4;
+        const pts = [14, 18, 21.5, 25, 29]; const near = Math.min(...pts.map((p) => Math.abs(x - p)));
+        if (!band && near > (y - t) * 0.5 + 0.1) return null;
+        if (!band && y <= t + 1 && near < 0.6) return ['r', 'c', 'm', 'c', 'r'][pts.findIndex((p) => Math.abs(x - p) < 0.6)]; // a gem on each point
+        if (band && y === t + 5 && (x === 17 || x === 26)) return 'c';
+        if (band && y === t + 5 && (x === 21 || x === 22)) return 'r';
+        if (y === t + 7) return 'D';
+        if (y === t + 4) return 'Y';
+        return x < 18 ? 'Y' : x > 27 ? 'G' : 'y';
+      },
+    ]));
+  };
   // Files (24x28): a librarian folder: a tabbed amber folder body, round glasses, a page held out.
   const filesSpr = grid(24, 28, (x, y) => {
     if (y >= 25) return (x === 8 || x === 15) ? 'k' : null;
@@ -929,11 +1182,16 @@
 
   const SET = {
     stray_0: { rows: strayRows(0) }, stray_1: { rows: strayRows(1) }, job_0: { rows: jobRows(0) }, job_1: { rows: jobRows(1) },
-    spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) },
-    crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) },
-    golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
-    link_0: { rows: link(0) }, link_1: { rows: link(1) }, tmpmite_0: { rows: tmpMite(0) }, tmpmite_1: { rows: tmpMite(1) }, hog_0: { rows: hog(0) }, hog_1: { rows: hog(1) },
-    gremlin_0: { rows: gremlin(0) }, gremlin_1: { rows: gremlin(1) }, king_0: { rows: king(0) }, king_1: { rows: king(1) },
+    spark_0: { rows: spark(0) }, spark_1: { rows: spark(1) }, spark_2: { rows: spark(2) }, spark_3: { rows: spark(3) },
+    timer_0: { rows: timer(0) }, timer_1: { rows: timer(1) }, timer_2: { rows: timer(2) }, timer_3: { rows: timer(3) },
+    crash_0: { rows: crash(0) }, crash_1: { rows: crash(1) }, crash_2: { rows: crash(2) }, crash_3: { rows: crash(3) },
+    socket_0: { rows: socket(0) }, socket_1: { rows: socket(1) }, socket_2: { rows: socket(2) }, socket_3: { rows: socket(3) },
+    golem_0: { rows: golem(0) }, golem_1: { rows: golem(1) }, golem_2: { rows: golem(2) }, golem_3: { rows: golem(3) }, conductor: { rows: conductorSpr }, journald: { rows: journaldSpr }, udev: { rows: udevSpr },
+    link_0: { rows: link(0) }, link_1: { rows: link(1) }, link_2: { rows: link(2) }, link_3: { rows: link(3) },
+    tmpmite_0: { rows: tmpMite(0) }, tmpmite_1: { rows: tmpMite(1) }, tmpmite_2: { rows: tmpMite(2) }, tmpmite_3: { rows: tmpMite(3) },
+    hog_0: { rows: hog(0) }, hog_1: { rows: hog(1) }, hog_2: { rows: hog(2) }, hog_3: { rows: hog(3) },
+    gremlin_0: { rows: gremlin(0) }, gremlin_1: { rows: gremlin(1) }, gremlin_2: { rows: gremlin(2) }, gremlin_3: { rows: gremlin(3) },
+    king_0: { rows: king(0) }, king_1: { rows: king(1) }, king_2: { rows: king(2) }, king_3: { rows: king(3) },
     glob_0: { rows: glob(0) }, glob_1: { rows: glob(1) }, globlet_0: { rows: globlet(0) }, globlet_1: { rows: globlet(1) },
     mimicbarrel_0: { rows: mimic(0, false) }, mimicbarrel_1: { rows: mimic(0, false) }, mimic_0: { rows: mimic(0, true) }, mimic_1: { rows: mimic(1, true) },
     quote_0: { rows: quoteSpr(0) }, quote_1: { rows: quoteSpr(1) }, writer_0: { rows: writer(0) }, writer_1: { rows: writer(1) }, reader_0: { rows: reader(0) }, reader_1: { rows: reader(1) },
