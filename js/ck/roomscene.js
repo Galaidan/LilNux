@@ -514,7 +514,7 @@
     const stepHop = (e) => { const b = foeBodies.get(e.id); return b && b.moving && !reduced() && Math.floor(t * 8 + (Number(String(e.id).slice(1)) || 0)) % 2 ? 1 : 0; }; // a 1 px step while it walks
     function drawMite(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
-      const frame = (Math.floor(t * 6) + Number(e.id.slice(1))) % 2;
+      const frame = (Math.floor(t * 6) + Number(e.id.slice(1))) % (spr.mite_2 ? 4 : 2);
       const b = spr['mite_' + frame];
       const jitter = visible || reduced() ? 0 : (Math.floor(t * 20) % 3) - 1;
       // cloaked: a faint shimmer (0.22 read as faint on the old navy floor; the pale plaza needs less)
@@ -678,8 +678,9 @@
     }
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
-      const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
-      let b = spr[foeSprite(e) + '_' + frame]; let flip = false;
+      const nf = spr[foeSprite(e) + '_3'] ? 4 : 2; // creatures with a four-frame cycle animate a little faster and smoother
+      const frame = reduced() ? 0 : (Math.floor(t * (nf === 4 ? 8 : 5)) + Number(e.id.slice(1))) % nf;
+      let b = spr[foeSprite(e) + '_' + frame] || spr[foeSprite(e) + '_0']; let flip = false;
       if (e.kind === 'nullnux') { const ps = nullnuxPose(e); b = ps.b; flip = ps.flip; }
       const tell = e.state === 'tell' || e.sigTellT > 0;
       const forking = e.tellT > 0 && (e.kind === 'forker' || e.kind === 'timerUnit'); // a forker glows before it forks; a timer before it goes off
