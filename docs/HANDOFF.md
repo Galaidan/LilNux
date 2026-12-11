@@ -36,7 +36,15 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   Colonel, Pip, creatures and NPCs. Motion (drawing only, hitboxes untouched): creatures are drawn at `CK.Motion` springs
   (`foeBodies` in roomscene), a hit knocks the drawn body back 3 px (bosses 1.5) and squashes it, walking adds a 1 px step,
   standing still breathes; NPCs breathe. `hit`/`kill` events now carry `kind` (and `id` on hits). Reduced motion turns
-  squash, breathing and the springs off. Next per Jer's pick: redraws with expanded ramps, then deeper dialogue.
+  squash, breathing and the springs off. Then, on Jer's pick "Systems + Colonel/NullNux": six new palette steps (`H P Y D U
+  Z`: lit cap, deep armour, bright and deep gold, lit and deep cape) and `Sprites.shade` (rim and form shading from the top left,
+  per material family) on every `colonel_*` pose, plus cape pleats; NullNux gets `nullnux_<pose>` for every Colonel pose
+  (`NN_PALETTE` has the new keys) and the c20 boss faces the Colonel, walks, raises a red-edged blade in his tell and dashes in
+  his lunge (`nullnuxPose` in roomscene). Shadows: `Pixel.floorShade(lum)` inks them near-black and stronger on dark floors
+  (mean ground brightness, sampled per room). Jer: "add passive light columns to make the shadows pop": on dark floors
+  `RoomArt.lightColumns` lays 2-4 soft shafts down-right in the floor's own `slabHi` (added light, clipped to the ground),
+  with drifting dust motes, plus a soft pool where the Colonel stands. Next: Pip and Lil Tux, then NPCs by chapter with
+  deeper dialogue, then creatures and bosses.
 - **2026-12-10: PRs 14-17 merged in order** (cache **`lilnux-v42`**). Motion v38, depth pass v39, NullNux white v40,
   story gaps v41, then v42 for one line the merge exposed: Pip's c20 boss card still said NullNux wears "a black cap"; it now
   says "in white armour" (core-world.js, script rebuilt). Every unit and e2e suite passed after each merge.
