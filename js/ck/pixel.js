@@ -29,7 +29,7 @@
   }
 
   const GLOW_PAD = 4;
-  const SHADOW_INK = '#081e36'; // the floor's shade (deep navy, the colour of A.shadow), never black or white
+  const SHADOW_INK = '#081e36'; const SHADOW_DARK = '#020208'; // the floor's shade (deep navy, the colour of A.shadow), never black or white
   // Light comes from the top left, so a standing sprite's shadow lies on the floor toward the bottom right: its feet
   // stay put and its head lands down and right. The matrix maps sprite pixels (u, v) to the floor (pure, tested).
   const SHADOW = { LEAN: 0.45, FLAT: 0.28 };
@@ -37,17 +37,20 @@
     o = o || SHADOW; const k = o.LEAN; const q = o.FLAT; const left = x - w / 2;
     return flip ? [-1, 0, -k, -q, left + w + k * h, y + q * h] : [1, 0, -k, -q, left + k * h, y + q * h];
   }
+  // How shadows should look on a floor of this mean luminance (0-1): navy at full strength on the pale plazas,
+  // near-black and stronger on dark floors where navy disappears. Pure.
+  function floorShade(lum) { return lum >= 0.45 ? { dark: false, k: 1 } : { dark: true, k: 1 + Math.min(1, (0.45 - lum) / 0.3) * 1.2 }; }
   // Two layers: a firm core and a softer, slightly wider second pass. Plus a dark contact patch at the feet.
   function castShadow(ctx, b, x, y, o) {
-    o = o || {}; const a = o.alpha === undefined ? 1 : o.alpha; if (!b.sil || a <= 0) return;
+    o = o || {}; const a = (o.alpha === undefined ? 1 : o.alpha) * (o.k || 1); if (!b.sil || a <= 0) return;
     ctx.save();
     const base = ctx.getTransform();
     for (const [dx, al] of [[1, 0.18], [0, 0.3]]) {
       const m = shadowMatrix(b.w, b.h, x + dx, y, o.flip);
       ctx.setTransform(base); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-      ctx.globalAlpha = al * a; ctx.drawImage(b.sil, 0, 0);
+      ctx.globalAlpha = Math.min(1, al * a); ctx.drawImage(o.dark ? b.silDark : b.sil, 0, 0);
     }
-    ctx.setTransform(base); ctx.globalAlpha = 0.3 * a; ctx.fillStyle = SHADOW_INK;
+    ctx.setTransform(base); ctx.globalAlpha = Math.min(1, 0.3 * a); ctx.fillStyle = o.dark ? SHADOW_DARK : SHADOW_INK;
     const r = Math.max(3, Math.min(14, b.w * 0.3)); ctx.beginPath(); ctx.ellipse(x + 1, y - 0.5, r, Math.max(1.5, r * 0.32), 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -69,7 +72,9 @@
     gx.globalAlpha = 1;
     const sil = canvasOf(p.w, p.h); const sx = sil.getContext('2d'); // the silhouette, for cast shadows
     sx.drawImage(img, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = SHADOW_INK; sx.fillRect(0, 0, p.w, p.h);
-    return { w: p.w, h: p.h, img, white, glow, sil };
+    const silDark = canvasOf(p.w, p.h); const dx2 = silDark.getContext('2d'); // on dark floors navy vanishes: near-black instead
+    dx2.drawImage(img, 0, 0); dx2.globalCompositeOperation = 'source-in'; dx2.fillStyle = SHADOW_DARK; dx2.fillRect(0, 0, p.w, p.h);
+    return { w: p.w, h: p.h, img, white, glow, sil, silDark };
   }
 
   // (x, y) is the sprite's feet centre in buffer pixels.
@@ -90,5 +95,5 @@
     ctx.restore();
   }
 
-  CK.Pixel = { parse, build, draw, hex, GLOW_PAD, SHADOW, SHADOW_INK, shadowMatrix, castShadow };
+  CK.Pixel = { parse, build, draw, hex, GLOW_PAD, SHADOW, SHADOW_INK, SHADOW_DARK, floorShade, shadowMatrix, castShadow };
 })(typeof window !== 'undefined' ? window : globalThis);
