@@ -97,3 +97,15 @@ test('NullNux: the Colonel\'s pixels in white armour, gold trim, red visor', () 
   for (const k of ['m', 'v', 'c']) { const [r, g, b] = rgb(N[k]); assert.ok(r > 150 && g < 60 && b < 70, `${k}: the visor is red`); }
   assert.equal(N.k, P.k, 'same dark outline');
 });
+
+test('cast shadows fall down and to the right of the feet (light from the top left), never off the other way', () => {
+  const ap = (m, u, v) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]];
+  for (const flip of [false, true]) {
+    const m = Pixel.shadowMatrix(24, 28, 100, 200, flip);
+    const feetL = ap(m, flip ? 24 : 0, 28); const feetR = ap(m, flip ? 0 : 24, 28);
+    assert.deepEqual([feetL[0], feetL[1]], [88, 200], 'the feet row stays under the feet'); assert.deepEqual([feetR[0], feetR[1]], [112, 200]);
+    const head = ap(m, 12, 0); assert.ok(head[0] > 100 && head[1] > 200, `the head lands down-right: ${head}`);
+    assert.ok(head[1] - 200 < 28 * 0.4, 'flattened onto the floor');
+  }
+  assert.ok(!/^#f|^#e|white/i.test(Pixel.SHADOW_INK), 'shadow ink is dark');
+});

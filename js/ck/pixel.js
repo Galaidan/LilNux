@@ -29,6 +29,28 @@
   }
 
   const GLOW_PAD = 4;
+  const SHADOW_INK = '#081e36'; // the floor's shade (deep navy, the colour of A.shadow), never black or white
+  // Light comes from the top left, so a standing sprite's shadow lies on the floor toward the bottom right: its feet
+  // stay put and its head lands down and right. The matrix maps sprite pixels (u, v) to the floor (pure, tested).
+  const SHADOW = { LEAN: 0.45, FLAT: 0.28 };
+  function shadowMatrix(w, h, x, y, flip, o) {
+    o = o || SHADOW; const k = o.LEAN; const q = o.FLAT; const left = x - w / 2;
+    return flip ? [-1, 0, -k, -q, left + w + k * h, y + q * h] : [1, 0, -k, -q, left + k * h, y + q * h];
+  }
+  // Two layers: a firm core and a softer, slightly wider second pass. Plus a dark contact patch at the feet.
+  function castShadow(ctx, b, x, y, o) {
+    o = o || {}; const a = o.alpha === undefined ? 1 : o.alpha; if (!b.sil || a <= 0) return;
+    ctx.save();
+    const base = ctx.getTransform();
+    for (const [dx, al] of [[1, 0.18], [0, 0.3]]) {
+      const m = shadowMatrix(b.w, b.h, x + dx, y, o.flip);
+      ctx.setTransform(base); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+      ctx.globalAlpha = al * a; ctx.drawImage(b.sil, 0, 0);
+    }
+    ctx.setTransform(base); ctx.globalAlpha = 0.3 * a; ctx.fillStyle = SHADOW_INK;
+    const r = Math.max(3, Math.min(14, b.w * 0.3)); ctx.beginPath(); ctx.ellipse(x + 1, y - 0.5, r, Math.max(1.5, r * 0.32), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
   function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
   // Browser only. img = the sprite; glow = soft halo (drawn later with 'lighter'); white = hit flash.
@@ -45,7 +67,9 @@
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dy) === r) gx.drawImage(img, GLOW_PAD + dx, GLOW_PAD + dy);
     }
     gx.globalAlpha = 1;
-    return { w: p.w, h: p.h, img, white, glow };
+    const sil = canvasOf(p.w, p.h); const sx = sil.getContext('2d'); // the silhouette, for cast shadows
+    sx.drawImage(img, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = SHADOW_INK; sx.fillRect(0, 0, p.w, p.h);
+    return { w: p.w, h: p.h, img, white, glow, sil };
   }
 
   // (x, y) is the sprite's feet centre in buffer pixels.
@@ -55,6 +79,7 @@
     ctx.save();
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
     if (o.flip) { ctx.translate(left * 2 + b.w, 0); ctx.scale(-1, 1); }
+    if (o.sx || o.sy) { const fx = left + b.w / 2; const fy = top + b.h; ctx.translate(fx, fy); ctx.scale(o.sx || 1, o.sy || 1); ctx.translate(-fx, -fy); } // squash and stretch about the feet
     if (o.glow) {
       const prev = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * o.glow;
@@ -65,5 +90,5 @@
     ctx.restore();
   }
 
-  CK.Pixel = { parse, build, draw, hex, GLOW_PAD };
+  CK.Pixel = { parse, build, draw, hex, GLOW_PAD, SHADOW, SHADOW_INK, shadowMatrix, castShadow };
 })(typeof window !== 'undefined' ? window : globalThis);
