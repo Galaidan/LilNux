@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-11 (v44).
+Read this first, then the design docs it points to. Last updated 2026-12-11 (v45).
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -50,7 +50,13 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   dialogue for the 21 Ch1-5 NPCs (personality beat, a callback, a few quiet 03:14 / while-resting hints that never name
   NullNux as the Colonel; Acpi now mentions s2idle and that Fedora leaves hibernate off; CMOS says `sudo hwclock`; Hist sets
   up `history -d`). Firmware friends stay at 4 lines (`firmware-map.test.js` caps them). Next: per-creature and boss redraws
-  with new shapes and 4-frame animation; Pip's own lines.
+  with new shapes and 4-frame animation; Pip's own lines. PR #18 merged to main (8c6bbfa, live v44 confirmed).
+  Round 3 (cache **`lilnux-v45`**): every creature and boss redrawn (layered shapes, 3-4 tones per material) with a four-frame
+  loop `<key>_0.._3` (roomscene plays four frames at 8 fps when `_3` exists; mites too); canvases and hitboxes unchanged
+  (glob frames 1-2 and the thief's frame 2 sit 1 px lower inside the canvas). Helpers in sprites.js: `ell inked dots nudge
+  segDist` (Ch1-2 block), `ramp34` (Ch3-4), `ink lightOf tone` (Ch5-6). Pip's arc sharpened at ~24 beats (bravado, "keep
+  watch", "Probably" stops working, PID 1 starts everything except PID 0, "This time I'll know it's you"). Fixed
+  `tools/script/apply.js`: strings listed twice in script-index.json were patched twice and corrupted main.js (test added).
 - **2026-12-10: PRs 14-17 merged in order** (cache **`lilnux-v42`**). Motion v38, depth pass v39, NullNux white v40,
   story gaps v41, then v42 for one line the merge exposed: Pip's c20 boss card still said NullNux wears "a black cap"; it now
   says "in white armour" (core-world.js, script rebuilt). Every unit and e2e suite passed after each merge.
