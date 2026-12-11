@@ -51,5 +51,20 @@
     return `rgb(${q(r)},${q(g)},${q(b)})`;
   }
 
-  CK.Vitals = { SECTIONS, COLORS, stability, glitch, heat, heatSegs, costs, overheats, bevel, shade };
+  // the rings snap their shading to three bands (pixel-art clean, no muddy gradient): lit rim, body, shaded rim
+  const band = (lit) => (lit >= 1.3 ? 'hi' : lit <= 0.72 ? 'lo' : 'mid');
+
+  // ---- a health ring around each creature once it's engaged (hurt, or close to the Colonel). Bosses use the HUD bar.
+  const FOE = { ENGAGE_R: 64, MIN_R: 9, MAX_R: 20, DRAIN: 1.2 }; // px; px; px; life fraction per second the pale chip drains
+  const FOE_COLORS = { ok: '#6dffb0', warn: '#ffb347', low: '#ff5d73' };
+  function foeLife(hp, maxHp) {
+    const frac = maxHp > 0 ? clamp(hp / maxHp, 0, 1) : 0; const tone = frac <= 0.25 ? 'low' : frac <= 0.5 ? 'warn' : 'ok';
+    return { frac, tone, color: FOE_COLORS[tone] };
+  }
+  const foeEngaged = (e, dist, was) => !!was || e.hp < e.maxHp - 1e-9 || dist <= FOE.ENGAGE_R;
+  const foeRingR = (h, w) => clamp(Math.round(Math.max(h, w) / 2 + 3), FOE.MIN_R, FOE.MAX_R);
+  // the pale chip of life just lost: it starts at the old value and drains down to what is left; healing jumps up
+  const chip = (lag, frac, dt) => (lag <= frac ? frac : Math.max(frac, lag - FOE.DRAIN * dt));
+
+  CK.Vitals = { SECTIONS, COLORS, stability, glitch, heat, heatSegs, costs, overheats, bevel, shade, band, FOE, FOE_COLORS, foeLife, foeEngaged, foeRingR, chip };
 })(typeof window !== 'undefined' ? window : globalThis);

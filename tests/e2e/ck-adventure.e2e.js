@@ -605,16 +605,24 @@ const tests = {
     await pg.waitForSelector('.ck-learn');
     assert.match(await pg.textContent('.ck-learn .p'), /\[user9lives@/);
   },
-  async 'enemies show health bars once you can see them'(b) {
+  async 'engaged enemies wear a health ring; a fresh one across the room and a cloaked one show nothing'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', checkpoint: { region: 'firmware', node: 'f3' }, switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f3', 'f5', 'f7'] }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw));
     await settle(pg); await walk(pg, 'e', 'f5'); await settle(pg);
-    await pg.evaluate(() => { const s = CK._test.main.sim; s.enemies.forEach((e) => { e.speed = 0; e.shootTimer = e.lungeTimer = 999; }); s.enemies[0].revealedUntil = 999; s.enemies[0].hp = 15; s.enemies[1].revealedUntil = 0; });
+    await pg.evaluate(() => { const s = CK._test.main.sim; const P = s.player; s.enemies.forEach((e, i) => { e.speed = 0; e.shootTimer = e.lungeTimer = 999; e.x = P.x + 90 + i * 20; e.y = P.y; e.revealedUntil = 999; }); s.enemies[1].revealedUntil = 0; });
     await wait(250);
+    assert.deepEqual(await pg.evaluate(() => CK._test.main.scene.bars), [], 'nobody is engaged yet');
+    await pg.evaluate(() => { const s = CK._test.main.sim; s.enemies[0].hp = 15; s.enemies[1].hp = 15; });
+    await wait(300);
     const bars = await pg.evaluate(() => CK._test.main.scene.bars);
-    const b0 = bars.find((x) => x.id === 'e0'); assert.ok(b0, JSON.stringify(bars)); assert.equal(b0.frac, 0.5);
+    const b0 = bars.find((x) => x.id === 'e0'); assert.ok(b0, JSON.stringify(bars)); assert.equal(b0.frac, 0.5); assert.equal(b0.tone, 'warn');
     assert.ok(!bars.some((x) => x.id === 'e1'), 'a cloaked mite gives nothing away');
-    const px = await pg.evaluate((bb) => { const m = CK._test.main; const d = m.engine.bctx.getImageData(Math.round(bb.x - m.scene.cam.x) + 1, Math.round(bb.y - m.scene.cam.y), 1, 1).data; return [d[0], d[1], d[2]]; }, b0);
-    assert.deepEqual(px, [255, 179, 71], 'half health reads amber');
+    const px = await pg.evaluate((bb) => { const m = CK._test.main; const d = m.engine.bctx.getImageData(Math.round(bb.x - m.scene.cam.x + bb.r * 0.707), Math.round(bb.y - m.scene.cam.y - bb.r * 0.707), 1, 1).data; return [d[0], d[1], d[2]]; }, b0);
+    assert.ok(px[0] > 120 && px[1] > 60 && px[1] < px[0] && px[2] < 80, 'the ring\'s top-right quarter (filled clockwise from the top) reads amber: ' + px);
+    const left = await pg.evaluate((bb) => { const m = CK._test.main; const d = m.engine.bctx.getImageData(Math.round(bb.x - m.scene.cam.x - bb.r * 0.707), Math.round(bb.y - m.scene.cam.y + bb.r * 0.707), 1, 1).data; return [d[0], d[1], d[2]]; }, b0);
+    assert.ok(left[0] < 90 && left[2] > left[0], 'its bottom-left quarter is the empty track: ' + left);
+    await pg.evaluate(() => { const s = CK._test.main.sim; const e = s.enemies[2]; if (e) { e.x = s.player.x + 30; e.y = s.player.y; } });
+    await wait(300);
+    if (await pg.evaluate(() => !!CK._test.main.sim.enemies[2])) assert.ok((await pg.evaluate(() => CK._test.main.scene.bars)).some((x) => x.id === 'e2'), 'coming close engages it too');
   },
   async 'bosses get a named health bar in the HUD'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f10', prev: 'f9', explored: { firmware: ['f9', 'f10', 'f12'] }, cleared: { firmware: ['f1', 'f3', 'f5', 'f9', 'f10'] } }, learnedFw));
