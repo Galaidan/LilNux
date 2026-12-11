@@ -114,12 +114,12 @@
     }
     function damage(e, n, how) {
       if (e.dead) return;
-      e.hp -= n; e.flash = 0.08; ev('hit', e.x, e.y); s.events[s.events.length - 1].n = Math.round(n);
+      e.hp -= n; e.flash = 0.08; ev('hit', e.x, e.y, { kind: e.kind, id: e.id }); s.events[s.events.length - 1].n = Math.round(n);
       if (e.hp <= 0 && e.restarts > 0) { // Restart=on-failure: back once, at half HP, after a moment down
         e.restarts--; e.restarted = true; e.hp = Math.round(e.maxHp / 2); e.down = true; e.downT = e.restartTime || 1.5; ev('restart', e.x, e.y, { id: e.id }); return;
       }
       if (e.hp <= 0) {
-        e.hp = 0; e.dead = true; ev('kill', e.x, e.y); if (e.onDeath) ev(e.onDeath, e.x, e.y, { id: e.id });
+        e.hp = 0; e.dead = true; ev('kill', e.x, e.y, { kind: e.kind }); if (e.onDeath) ev(e.onDeath, e.x, e.y, { id: e.id });
         settle(e, how || 'kill');
         if (Proc) {
           const r = Proc.onDeath(e, s.enemies);

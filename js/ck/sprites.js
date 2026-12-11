@@ -9,6 +9,8 @@
     B: '#18285a', e: '#0c1430', G: '#c99a2e', L: '#4a5a8a', C: '#1673d6', N: '#0d1430', F: '#161f48', f: '#1b2654',
     V: '#4b2fa0', R: '#a8324a', M: '#9b2f8a', X: '#6e1c36',
     l: '#b6ff5c', E: '#4f8a1e', O: '#c4721a', A: '#8a5418', T: '#f4f7ff', Q: '#2a0f33',
+    // ramps added for the character refresh (2026-12-11): a lit and a deep step for cap, armour, gold and cape
+    H: '#2c4288', P: '#10162e', Y: '#fff3b8', D: '#8a6418', U: '#d4485f', Z: '#45102a',
   };
 
   // NullNux's pigment table: the Colonel's, with his armour turned white, gold trim kept, a red visor and a dark cape
@@ -17,7 +19,24 @@
     B: '#dfe5f0', e: '#8a93a8', S: '#e8edf5', L: '#ffffff', s: '#a9b3c9', // white cap, grey brim, white armour lit from the upper left
     m: '#ff2a3d', v: '#ff2a3d', c: '#a8102a', W: '#ffd6da', // red visor with hot eyes; the chest gem goes red too
     R: '#14103a', X: '#060a1c', M: '#c99a2e', // dark cape with a gold edge
+    H: '#ffffff', P: '#6f7890', U: '#2a2260', Z: '#03050e', // the refresh's ramps: white cap lit, grey armour in deep shade, the cape stays dark
   });
+
+  // Rim shading (light from the top left): a material pixel on the silhouette's upper-left edge takes its lit step,
+  // one on the lower-right edge its deep step. Gives the flat fills a rounded, 3D read without redrawing every pose.
+  const RAMP = { B: ['H', 'e'], S: ['L', 's'], s: ['S', 'P'], L: [null, 's'], R: ['U', 'X'], X: ['R', 'Z'], y: ['Y', 'G'], G: ['y', 'D'] };
+  const FAMILY = {}; for (const [f, cs] of Object.entries({ cap: 'BHe', arm: 'SLsP', cape: 'RUXZM', gold: 'yYGD' })) for (const c of cs) FAMILY[c] = f;
+  function shade(rows, ramp) {
+    ramp = ramp || RAMP; const h = rows.length; const w = rows[0].length;
+    const fam = (c) => FAMILY[c] || c; // a neighbour from another material (cape next to armour) is an edge too: form, not just rim
+    const out = (x, y, c) => x < 0 || y < 0 || x >= w || y >= h || rows[y][x] === '.' || rows[y][x] === 'k' || fam(rows[y][x]) !== fam(c);
+    return rows.map((r, y) => r.split('').map((c, x) => {
+      const rp = ramp[c]; if (!rp) return c;
+      if (rp[0] && (out(x, y - 1, c) || out(x - 1, y, c))) return rp[0];
+      if (rp[1] && (out(x, y + 1, c) || out(x + 1, y, c))) return rp[1];
+      return c;
+    }).join(''));
+  }
 
   // ---- helpers: build rows from centred strings and patches ---------------------------------
   const blank = (w, h) => Array.from({ length: h }, () => '.'.repeat(w));
@@ -82,7 +101,7 @@
     if (!inC(x, y)) return null;
     if (y >= 27 && x % 3 === 0) return null; // a ragged hem
     if (edgeLining && y >= 23 && (!inC(x - 1, y) || !inC(x + 1, y))) return 'M'; // the lining shows where it flares
-    return x % 4 === 1 && y > 18 ? 'X' : 'R'; // long folds
+    return x % 4 === 1 && y > 18 ? 'X' : x % 4 === 0 && y > 19 ? 'U' : 'R'; // long folds: a lit ridge beside each shadowed crease
   };
   // head: an angular visor helmet under a peaked officer cap with the penguin emblem
   const capLayers = (emblem) => [
@@ -875,6 +894,19 @@
     return arrow.map((r, y) => r.split('').map((c, x) => (c === '.' && trail.some(([tx, ty]) => tx === x && ty === y) ? 'm' : c)).join(''));
   };
 
+  // Tile Thief (12x12): a masked violet scrap of root privilege clutching a stolen amber command tile; its wing flicks.
+  const thiefRows = (f) => grid(12, 12, (x, y) => {
+    if (x >= 7 && x <= 11 && y >= 6 && y <= 10) return x === 7 || x === 11 || y === 6 || y === 10 ? 'k' : (x === 9 && y === 8 ? 'A' : 'a'); // the tile
+    if (y <= 2 && (f ? x === 2 || x === 3 : x === 1 || x === 2)) return 'k'; // a flicking wing tip
+    if (!inEll(x, y, 4.5, 5.5, 4, 4.2)) return null; if (!inEll(x, y, 4.5, 5.5, 3, 3.2)) return 'k';
+    if (y === 4 || y === 5) return (x === 3 || x === 6) && y === 5 ? 'r' : 'W'; // the white mask, red eyes
+    if (y === 8 && (x === 3 || x === 5)) return 'k'; // feet tucked
+    return y < 4 ? 'v' : 'V';
+  });
+  // Blinks: Pip's lid comes down over his eye; Lil Tux's eyes close.
+  const pipBlink = pip.map((r, y) => r.split('').map((c, x) => (c === 'W' || c === 'b' ? (y === 8 && x >= 5 && x <= 10 ? 'k' : (Math.hypot(x - 4, y - 5) < 1.3 ? 'W' : 'c')) : c)).join(''));
+  const liltuxBlink = liltux.map((r, y) => r.split('').map((c, x) => ((y === 6 || y === 7) && (x === 8 || x === 15) ? (y === 7 ? 'k' : 'b') : c)).join(''));
+
   // ---- Chapter 6: the core --------------------------------------------------------------------------
   // Watchdog (16x16): a squat grey hound whose body is a stopwatch, ears up, a red collar LED.
   const watchdogSpr = (f) => grid(16, 16, (x, y) => {
@@ -928,11 +960,21 @@
     colonel_attack_down_2: { rows: attackDown2 }, colonel_attack_up_2: { rows: attackUp2 }, colonel_attack_side_2: { rows: attackSide2 },
     colonel_attack_down_3: { rows: attackDown3 }, colonel_attack_up_3: { rows: attackUp3 }, colonel_attack_side_3: { rows: attackSide3 },
     colonel_dash: { rows: dash },
-    pip: { rows: pip }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
+    pip: { rows: pip }, pip_blink: { rows: pipBlink }, liltux_blink: { rows: liltuxBlink }, thief_0: { rows: thiefRows(0) }, thief_1: { rows: thiefRows(1) }, mite_0: { rows: mite0 }, mite_1: { rows: mite1 },
     orb: { rows: orb }, bolt: { rows: bolt },
     tile_floor: { rows: floor }, tile_floor_alt: { rows: floorAlt },
     tile_wall_top: { rows: wallTop }, tile_wall_front: { rows: wallFront }, tile_door: { rows: door },
   };
+
+  // The Colonel's poses are rim-shaded; NullNux wears every one of them in his own colours (the c20 boss turns, swings and dashes).
+  for (const k of Object.keys(SET)) if (k.startsWith('colonel_')) SET[k].rows = shade(SET[k].rows);
+  for (const k of Object.keys(SET)) if (k.startsWith('colonel_')) SET['nullnux_' + k.slice(8)] = { rows: SET[k].rows, palette: NN_PALETTE };
+  SET.nullnux_0 = { rows: SET.colonel_down_0.rows, palette: NN_PALETTE }; SET.nullnux_1 = { rows: SET.colonel_down_1.rows, palette: NN_PALETTE };
+
+  // Every character, creature and boss gets volume shading (Pixel.volume); the Colonel and NullNux are shaded by palette
+  // steps instead, and tiles, props and projectiles stay flat.
+  const FLAT = /^(colonel_|nullnux_|tile_|terminal|pedestal|mod_|bits|crystal|sign|switch_|crack|block|gate|barrier|orb|bolt)/;
+  for (const [k, v] of Object.entries(SET)) if (!FLAT.test(k)) v.volume = true;
 
   let builtCache = null;
   function built() {
@@ -942,5 +984,5 @@
     return builtCache;
   }
 
-  CK.Sprites = { PALETTE, NN_PALETTE, SET, built, centre, patch, grid };
+  CK.Sprites = { PALETTE, NN_PALETTE, RAMP, SET, built, centre, patch, grid, shade };
 })(typeof window !== 'undefined' ? window : globalThis);

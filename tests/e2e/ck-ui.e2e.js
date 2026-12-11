@@ -308,6 +308,14 @@ const tests = {
     assert.ok(lit > 200, `${lit} lit pixels`);
     assert.deepEqual(pg.errs, []);
   },
+  async 'each line of dialogue is voiced by its speaker, one line at a time'(b) {
+    const pg = await page(b);
+    await pg.evaluate(() => { H.ui.say('bios', ['HALT. Who goes there?', 'Simple. Normally.']); });
+    await pg.click('.ck-say [data-ck=next]');
+    const v = await pg.evaluate(() => H.voiced);
+    assert.equal(v.length, 2, 'one voice per line shown'); assert.ok(v.every(([who, n]) => who === 'bios' && n > 0), JSON.stringify(v));
+    assert.deepEqual(pg.errs, []);
+  },
   async 'rotate overlay in portrait on a phone'(b) {
     const pg = await page(b, { ...devices['iPhone 13'] });
     assert.equal(await pg.isVisible('.ck-rotate'), true);

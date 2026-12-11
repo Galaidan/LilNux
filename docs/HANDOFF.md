@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-10 (v39).
+Read this first, then the design docs it points to. Last updated 2026-12-11 (v44).
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -25,6 +25,32 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
 
 ## Repository state (2026-12-09)
 
+- **2026-12-11: character refresh, shared systems** (branch `claude/project-thread-iiwdvt`, cache **`lilnux-v43`**). Jer: refine
+  every sprite (more detail, bigger palette, voices, deeper dialogue, shadows, movement). Phase 1 was a table of all 56
+  characters/creatures/bosses as drawn (project files `sprites-refresh/`). This round adds what lifts all of them before any
+  redraw: `js/ck/voice.js` (`CK.Voice`, pure): every speaker and creature has a voice (wave, pitch, speed, glide, buzz); a line
+  becomes one blip per syllable (max 14, 1.6 s), seeded by the text, questions rise; creatures cry when hit (throttled) and
+  when beaten. `SFX.voice(blips, keep)` in game.js plays it (a new line cuts the old one; cries overlay). The Swap Space
+  "Lil Tux" voice is his voice with a faint buzz. Shadows: `Pixel.build` keeps a silhouette (`sil`) and `Pixel.castShadow`
+  lays it on the floor down-right of the feet (light top left, navy ink, two soft layers plus a contact patch) for the
+  Colonel, Pip, creatures and NPCs. Motion (drawing only, hitboxes untouched): creatures are drawn at `CK.Motion` springs
+  (`foeBodies` in roomscene), a hit knocks the drawn body back 3 px (bosses 1.5) and squashes it, walking adds a 1 px step,
+  standing still breathes; NPCs breathe. `hit`/`kill` events now carry `kind` (and `id` on hits). Reduced motion turns
+  squash, breathing and the springs off. Then, on Jer's pick "Systems + Colonel/NullNux": six new palette steps (`H P Y D U
+  Z`: lit cap, deep armour, bright and deep gold, lit and deep cape) and `Sprites.shade` (rim and form shading from the top left,
+  per material family) on every `colonel_*` pose, plus cape pleats; NullNux gets `nullnux_<pose>` for every Colonel pose
+  (`NN_PALETTE` has the new keys) and the c20 boss faces the Colonel, walks, raises a red-edged blade in his tell and dashes in
+  his lunge (`nullnuxPose` in roomscene). Shadows: `Pixel.floorShade(lum)` inks them near-black and stronger on dark floors
+  (mean ground brightness, sampled per room). Jer: "add passive light columns to make the shadows pop": on dark floors
+  `RoomArt.lightColumns` lays 2-4 soft shafts down-right in the floor's own `slabHi` (added light, clipped to the ground),
+  with drifting dust motes, plus a soft pool where the Colonel stands. Round 2 (Jer: "continue", cache **`lilnux-v44`**):
+  `Pixel.volume` (opt-in `volume: true`, set on every SET entry except the Colonel/NullNux, tiles and props) lights each
+  sprite's top-left rim, deepens its bottom-right rim and adds a top-to-bottom gradient, leaving the outer outline, eyes and
+  holes alone; Pip and Lil Tux blink (`pip_blink`, `liltux_blink`); the Tile Thief has its own art (`thief_0/1`). Deeper
+  dialogue for the 21 Ch1-5 NPCs (personality beat, a callback, a few quiet 03:14 / while-resting hints that never name
+  NullNux as the Colonel; Acpi now mentions s2idle and that Fedora leaves hibernate off; CMOS says `sudo hwclock`; Hist sets
+  up `history -d`). Firmware friends stay at 4 lines (`firmware-map.test.js` caps them). Next: per-creature and boss redraws
+  with new shapes and 4-frame animation; Pip's own lines.
 - **2026-12-10: PRs 14-17 merged in order** (cache **`lilnux-v42`**). Motion v38, depth pass v39, NullNux white v40,
   story gaps v41, then v42 for one line the merge exposed: Pip's c20 boss card still said NullNux wears "a black cap"; it now
   says "in white armour" (core-world.js, script rebuilt). Every unit and e2e suite passed after each merge.
@@ -295,7 +321,8 @@ The user's playtest: Firmware Foundry's layout was hard to read, doors looked in
 | `js/ck/roomart.js` | paints a room's static look (plazas, cliffs, landmarks, corruption), the five Firmware area motifs and landmarks, the lit layer and the dimmed unpowered copy |
 | `js/ck/foes.js`, `action.js` | creature behaviours + the pure fight simulation (targeting, lock-on, dash shield; no drawing) |
 | `js/ck/input.js` | keyboard, mouse, touch stick and buttons (tool slots, use, lock toggle, hold J to charge) |
-| `js/ck/motion.js` | the drawn Colonel's spring (`body`, `jump`, `follow`, `snap`): eases dashes, stops and sword steps; drawing only |
+| `js/ck/motion.js` | the drawn Colonel's spring (`body`, `jump`, `follow`, `snap`): eases dashes, stops and sword steps; drawing only (creatures use it too) |
+| `js/ck/voice.js` | character voices (pure): `VOICES` per speaker and creature, `plan(id, text)` blips for a line, `cry(kind, mood)`; played by `SFX.voice` in game.js |
 | `js/ck/pixengine.js` | low-res buffer (~480×270), integer scale, fixed 60 Hz step |
 | `js/ck/roomscene.js`, `puzzlescene.js` | drawing: rooms, effects, health bars, reticle, darkness, slides; the pixel puzzle |
 | `js/ck/tiles.js`, `drops.js` | command tiles (pure: split, decoys, trays, hints) and code drops/locks (lock table, matching way per creature, carriers, the Stray Pointer) |
