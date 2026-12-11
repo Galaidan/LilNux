@@ -9,6 +9,8 @@
     B: '#18285a', e: '#0c1430', G: '#c99a2e', L: '#4a5a8a', C: '#1673d6', N: '#0d1430', F: '#161f48', f: '#1b2654',
     V: '#4b2fa0', R: '#a8324a', M: '#9b2f8a', X: '#6e1c36',
     l: '#b6ff5c', E: '#4f8a1e', O: '#c4721a', A: '#8a5418', T: '#f4f7ff', Q: '#2a0f33',
+    // ramps added for the character refresh (2026-12-11): a lit and a deep step for cap, armour, gold and cape
+    H: '#2c4288', P: '#10162e', Y: '#fff3b8', D: '#8a6418', U: '#d4485f', Z: '#45102a',
   };
 
   // NullNux's pigment table: the Colonel's, with his armour turned white, gold trim kept, a red visor and a dark cape
@@ -17,7 +19,24 @@
     B: '#dfe5f0', e: '#8a93a8', S: '#e8edf5', L: '#ffffff', s: '#a9b3c9', // white cap, grey brim, white armour lit from the upper left
     m: '#ff2a3d', v: '#ff2a3d', c: '#a8102a', W: '#ffd6da', // red visor with hot eyes; the chest gem goes red too
     R: '#14103a', X: '#060a1c', M: '#c99a2e', // dark cape with a gold edge
+    H: '#ffffff', P: '#6f7890', U: '#2a2260', Z: '#03050e', // the refresh's ramps: white cap lit, grey armour in deep shade, the cape stays dark
   });
+
+  // Rim shading (light from the top left): a material pixel on the silhouette's upper-left edge takes its lit step,
+  // one on the lower-right edge its deep step. Gives the flat fills a rounded, 3D read without redrawing every pose.
+  const RAMP = { B: ['H', 'e'], S: ['L', 's'], s: ['S', 'P'], L: [null, 's'], R: ['U', 'X'], X: ['R', 'Z'], y: ['Y', 'G'], G: ['y', 'D'] };
+  const FAMILY = {}; for (const [f, cs] of Object.entries({ cap: 'BHe', arm: 'SLsP', cape: 'RUXZM', gold: 'yYGD' })) for (const c of cs) FAMILY[c] = f;
+  function shade(rows, ramp) {
+    ramp = ramp || RAMP; const h = rows.length; const w = rows[0].length;
+    const fam = (c) => FAMILY[c] || c; // a neighbour from another material (cape next to armour) is an edge too: form, not just rim
+    const out = (x, y, c) => x < 0 || y < 0 || x >= w || y >= h || rows[y][x] === '.' || rows[y][x] === 'k' || fam(rows[y][x]) !== fam(c);
+    return rows.map((r, y) => r.split('').map((c, x) => {
+      const rp = ramp[c]; if (!rp) return c;
+      if (rp[0] && (out(x, y - 1, c) || out(x - 1, y, c))) return rp[0];
+      if (rp[1] && (out(x, y + 1, c) || out(x + 1, y, c))) return rp[1];
+      return c;
+    }).join(''));
+  }
 
   // ---- helpers: build rows from centred strings and patches ---------------------------------
   const blank = (w, h) => Array.from({ length: h }, () => '.'.repeat(w));
@@ -82,7 +101,7 @@
     if (!inC(x, y)) return null;
     if (y >= 27 && x % 3 === 0) return null; // a ragged hem
     if (edgeLining && y >= 23 && (!inC(x - 1, y) || !inC(x + 1, y))) return 'M'; // the lining shows where it flares
-    return x % 4 === 1 && y > 18 ? 'X' : 'R'; // long folds
+    return x % 4 === 1 && y > 18 ? 'X' : x % 4 === 0 && y > 19 ? 'U' : 'R'; // long folds: a lit ridge beside each shadowed crease
   };
   // head: an angular visor helmet under a peaked officer cap with the penguin emblem
   const capLayers = (emblem) => [
@@ -934,6 +953,11 @@
     tile_wall_top: { rows: wallTop }, tile_wall_front: { rows: wallFront }, tile_door: { rows: door },
   };
 
+  // The Colonel's poses are rim-shaded; NullNux wears every one of them in his own colours (the c20 boss turns, swings and dashes).
+  for (const k of Object.keys(SET)) if (k.startsWith('colonel_')) SET[k].rows = shade(SET[k].rows);
+  for (const k of Object.keys(SET)) if (k.startsWith('colonel_')) SET['nullnux_' + k.slice(8)] = { rows: SET[k].rows, palette: NN_PALETTE };
+  SET.nullnux_0 = { rows: SET.colonel_down_0.rows, palette: NN_PALETTE }; SET.nullnux_1 = { rows: SET.colonel_down_1.rows, palette: NN_PALETTE };
+
   let builtCache = null;
   function built() {
     if (builtCache) return builtCache;
@@ -942,5 +966,5 @@
     return builtCache;
   }
 
-  CK.Sprites = { PALETTE, NN_PALETTE, SET, built, centre, patch, grid };
+  CK.Sprites = { PALETTE, NN_PALETTE, RAMP, SET, built, centre, patch, grid, shade };
 })(typeof window !== 'undefined' ? window : globalThis);

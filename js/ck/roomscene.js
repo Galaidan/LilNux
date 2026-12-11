@@ -21,6 +21,13 @@
     let zone = o.zone; let glow = !!o.glow; // Firmware area look and the secret-cache glow
     let theme = o.theme || null; // a chapter's own look ('kernel' for Chapter 2)
     let art = Art.paint(room, { accent, seed: o.seed || 7, zone, glow, theme }); // plaza, cliffs, walls, creep (static) + props/cores/leds
+    // the floor's mean brightness decides how character shadows are inked (navy on pale floors, near-black on dark ones)
+    function floorLook() {
+      try { const c = art.ground; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; let L = 0;
+        for (let i = 0; i < d.length; i += 4 * 7) if (d[i + 3] > 200) { L += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
+        return Pix.floorShade(n ? L / n : 1); } catch (e) { return Pix.floorShade(1); }
+    }
+    let shade = floorLook();
     // power: a room whose job is done is on; broken ones are dim. powerK crossfades 0 (off) to 1 (on). regionPower lights the floor motif.
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
@@ -288,13 +295,13 @@
       for (const b of sim.bolts) light(g, b.x, b.y + 2, COL.cyan, 10, 0.3);
 
       // shadows: each body's own silhouette laid on the floor toward the bottom right (light from the top left)
-      { const s = colonelSprite(P); if (s.b) Pix.castShadow(g, s.b, P.x, P.y, { flip: s.flip }); }
+      { const s = colonelSprite(P); if (s.b) Pix.castShadow(g, s.b, P.x, P.y, { flip: s.flip, dark: shade.dark, k: shade.k }); }
       for (const e0 of sim.enemies) {
         if (e0.dead) continue; const e = atBody(e0);
         const shown = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
-        const b = foeImg(e, 0); if (b) Pix.castShadow(g, b, e.x, e.y + e.r + 2, { alpha: shown ? (e.bg ? 0.3 : 1) : 0.15 }); // a cloaked mite barely touches the floor
+        const b = foeImg(e, 0); if (b) Pix.castShadow(g, b, e.x, e.y + e.r + 2, { alpha: shown ? (e.bg ? 0.3 : 1) : 0.15, dark: shade.dark, k: shade.k, flip: e.kind === 'nullnux' && nullnuxPose(e).flip }); // a cloaked mite barely touches the floor
       }
-      Pix.castShadow(g, spr.pip, pip.x, P.y - 2, { alpha: 0.45 }); // Pip floats: a faint shadow
+      Pix.castShadow(g, spr.pip, pip.x, P.y - 2, { alpha: 0.45, dark: shade.dark, k: shade.k }); // Pip floats: a faint shadow
 
       drawPipes(g);
       // y-sorted: the Colonel, mites, landmarks, capacitors, blooms, Pip
@@ -460,7 +467,16 @@
           const m = g.getTransform(); g.drawImage(g.canvas, Math.round(L + m.e), Math.round(y + m.f), s.b.w, h, L + dx, y, s.b.w, h); } // source is in canvas pixels, past the camera
       }
     }
-    const foeImg = (e, frame) => (e.kind === 'glitchMite' ? spr['mite_' + frame] : spr[foeSprite(e) + '_' + frame]);
+    // NullNux wears the Colonel's whole pose set: he faces the Colonel, walks, raises a red-edged blade in his tell and dashes in his lunge.
+    function nullnuxPose(e) {
+      const P = sim.player; const f = e.lungeT > 0 && e.dir ? e.dir : { x: P.x - e.x, y: P.y - e.y };
+      const side = Math.abs(f.x) > Math.abs(f.y); const dir = side ? 'side' : f.y < 0 ? 'up' : 'down'; const flip = side && f.x < 0;
+      if (e.lungeT > 0) return { b: spr.nullnux_dash, flip: f.x < 0 };
+      if (e.state === 'tell' || e.sigTellT > 0) return { b: spr['nullnux_attack_' + dir + '_3'], flip };
+      const b0 = foeBodies.get(e.id); const frame = b0 && b0.moving && !reduced() ? Math.floor(t * 8) % 2 : 0;
+      return { b: spr[`nullnux_${dir}_${frame}`], flip };
+    }
+    const foeImg = (e, frame) => (e.kind === 'nullnux' ? nullnuxPose(e).b : e.kind === 'glitchMite' ? spr['mite_' + frame] : spr[foeSprite(e) + '_' + frame]);
     // a hit squashes a creature wide and short, then it springs back; at rest it breathes (drawing only)
     function squashOf(e) {
       if (reduced()) return {};
@@ -526,7 +542,7 @@
       switch (p.kind) {
         case 'terminal': Pix.draw(g, p.broken ? spr.terminal_off : spr.terminal, fx, fy, { glow: p.broken ? 0 : 0.4 }); break;
         case 'npc': { const who = npcAt(p); if (who && spr[who]) { // standing still, breathing; the shadow is its own shape
-          Pix.castShadow(g, spr[who], fx, fy); Pix.draw(g, spr[who], fx, fy, { glow: 0.2, sy: reduced() ? 1 : 1 + 0.035 * Math.sin(t * 2.2 + p.tx) }); } break; }
+          Pix.castShadow(g, spr[who], fx, fy, { dark: shade.dark, k: shade.k }); Pix.draw(g, spr[who], fx, fy, { glow: 0.2, sy: reduced() ? 1 : 1 + 0.035 * Math.sin(t * 2.2 + p.tx) }); } break; }
         case 'pedestal': Pix.draw(g, spr.pedestal, fx, fy); if (p.icon && spr[p.icon] && !p.taken) Pix.draw(g, spr[p.icon], fx, fy - 10 + bob, { glow: 0.7 }); break;
         case 'crystal': if (!p.taken) { shadow(g, fx, fy - 1, 5); Pix.draw(g, spr.crystal, fx, fy - 2 + bob, { glow: 0.8 }); } break;
         case 'sign': Pix.draw(g, spr.sign, fx, fy); break;
@@ -636,12 +652,13 @@
     function drawFoe(g, e) {
       const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
       const frame = reduced() ? 0 : (Math.floor(t * 5) + Number(e.id.slice(1))) % 2;
-      const b = spr[foeSprite(e) + '_' + frame];
+      let b = spr[foeSprite(e) + '_' + frame]; let flip = false;
+      if (e.kind === 'nullnux') { const ps = nullnuxPose(e); b = ps.b; flip = ps.flip; }
       const tell = e.state === 'tell' || e.sigTellT > 0;
       const forking = e.tellT > 0 && (e.kind === 'forker' || e.kind === 'timerUnit'); // a forker glows before it forks; a timer before it goes off
       const asleep = e.kind === 'socketUnit' && !e.awake; const down = !!e.down; // a dormant socket is dim; a crashed unit flickers while it restarts
       const alpha = !visible ? 0.13 : e.bg ? 0.3 : e.orphan ? 0.7 : asleep ? 0.6 : down ? (reduced() ? 0.4 : 0.25 + 0.3 * (Math.floor(t * 12) % 2)) : 1;
-      Pix.draw(g, b, e.x, e.y + e.r + 2 - stepHop(e), Object.assign({ alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) }, squashOf(e)));
+      Pix.draw(g, b, e.x, e.y + e.r + 2 - stepHop(e), Object.assign({ flip, alpha, glow: visible && !asleep && !down ? (forking ? 1 : 0.5) : 0, flash: !reduced() && (e.flash > 0 || ((tell || forking) && Math.floor(t * 10) % 2 === 0)) }, squashOf(e)));
       if (visible) drawCarry(g, e);
       if (e.shielded && !e.dead && e.kind !== 'serpentSeg') { // the Golem's armour: a cyan hex ring while its lamps aren't all green
         g.globalAlpha = 0.35 + (reduced() ? 0 : 0.2 * Math.sin(t * 4)); g.strokeStyle = '#38f2ff'; g.lineWidth = 1;
@@ -905,7 +922,7 @@
         room = v.room; accent = v.accent || accent; dark = !!v.dark; glitched = !!v.glitched; npcs = v.npcs || [];
         if ((v.theme || null) !== theme) { theme = v.theme || null; if (deep) { const sz = { w: deep.w, h: deep.h }; deep = null; scene.resize(sz); } }
         zone = v.zone; glow = !!v.glow; powerTarget = v.powered === false ? 0 : 1; powerK = powerTarget; regionPower = !!v.regionPower; goalSide = v.goalSide || null;
-        art = Art.paint(room, { accent, seed: v.seed || 7, zone, glow, theme });
+        art = Art.paint(room, { accent, seed: v.seed || 7, zone, glow, theme }); shade = floorLook();
         scene.setSim(v.sim); litT = 0; latch = null; near = null; touched = new Set();
         if (o.onNear) o.onNear(null);
         slideT = slide && !reduced() ? SLIDE : 0; slideDir = slide || null;

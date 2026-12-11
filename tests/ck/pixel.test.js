@@ -109,3 +109,31 @@ test('cast shadows fall down and to the right of the feet (light from the top le
   }
   assert.ok(!/^#f|^#e|white/i.test(Pixel.SHADOW_INK), 'shadow ink is dark');
 });
+
+test('shadows are inked navy on pale floors and darker and stronger on dark ones', () => {
+  assert.deepEqual(Pixel.floorShade(0.8), { dark: false, k: 1 });
+  const d = Pixel.floorShade(0.1); assert.equal(d.dark, true); assert.ok(d.k > 1.5 && d.k <= 2.2, String(d.k));
+  assert.ok(Pixel.floorShade(0.3).k < d.k, 'darker floor, stronger shadow');
+});
+
+test('the Colonel is rim-shaded from the top left without changing his silhouette', () => {
+  const S = globalThis.CK.Sprites;
+  const flat = ['..kkk..', '.kSSSk.', '.kSSSk.', '..kkk..'];
+  assert.deepEqual(S.shade(flat), ['..kkk..', '.kLLLk.', '.kLssk.', '..kkk..']);
+  const mask = (rows) => rows.map((r) => r.replace(/[^.k]/g, '#'));
+  assert.deepEqual(mask(S.shade(S.SET.colonel_down_0.rows)), mask(S.SET.colonel_down_0.rows), 'shading twice changes no outline or hole');
+  const keys = Object.keys(S.SET).filter((k) => k.startsWith('colonel_'));
+  for (const k of keys) {
+    const rows = S.SET[k].rows; const used = new Set(rows.join(''));
+    assert.ok(used.has('Y'), `${k}: gold catches the light`);
+  }
+});
+
+test('NullNux has every one of the Colonel\'s poses, in his own colours', () => {
+  const S = globalThis.CK.Sprites;
+  for (const k of Object.keys(S.SET).filter((x) => x.startsWith('colonel_'))) {
+    const n = 'nullnux_' + k.slice(8); assert.ok(S.SET[n], n);
+    assert.deepEqual(S.SET[n].rows, S.SET[k].rows); assert.equal(S.SET[n].palette, S.NN_PALETTE);
+  }
+  for (const c of Object.keys(S.PALETTE)) assert.ok(S.NN_PALETTE[c], `NullNux palette has ${c}`);
+});
