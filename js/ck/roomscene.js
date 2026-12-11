@@ -28,6 +28,22 @@
         return Pix.floorShade(n ? L / n : 1); } catch (e) { return Pix.floorShade(1); }
     }
     let shade = floorLook();
+    // Dark floors get passive light columns (shafts from the top left, in the floor's own slabHi, clipped to the ground)
+    // with a few dust motes drifting down them, so shadows have lit floor to fall on. Pale floors don't need them.
+    function buildBeams() {
+      if (!shade.dark) return null;
+      const c = document.createElement('canvas'); c.width = art.ground.width; c.height = art.ground.height; const x = c.getContext('2d');
+      const cols = Art.lightColumns(room.w, room.h, (o.seed || 7) + room.w * 3 + room.h); const hi = Art.slabHiOf(theme);
+      const dim = 0.4 + 0.6 * Math.min(1, (shade.k - 1) / 1.2); // the darker the floor, the stronger the shaft (the Bazaar's paler stone needs less)
+      for (const b of cols) for (const [grow, a] of [[8, 0.35], [4, 0.6], [0, 1]]) { // soft edges: wider, fainter passes
+        x.globalAlpha = b.a * a * dim; x.fillStyle = hi; x.beginPath();
+        x.moveTo(b.x - grow, 0); x.lineTo(b.x + b.w + grow, 0); x.lineTo(b.x + b.w + grow + room.h * b.lean, room.h); x.lineTo(b.x - grow + room.h * b.lean, room.h); x.fill();
+      }
+      x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(art.ground, 0, 0); // light only lands on the floor
+      const motes = []; for (const b of cols) for (let i = 0; i < 5; i++) motes.push({ b, u: Math.random(), v: Math.random(), sp: 4 + Math.random() * 5 });
+      return { img: c, cols, motes };
+    }
+    let beams = buildBeams();
     // power: a room whose job is done is on; broken ones are dim. powerK crossfades 0 (off) to 1 (on). regionPower lights the floor motif.
     let powerTarget = o.powered === false ? 0 : 1; let powerK = powerTarget; let regionPower = !!o.regionPower; let goalSide = o.goalSide || null;
     // world state for chapter rooms
@@ -288,6 +304,16 @@
       }
       g.setTransform(1, 0, 0, 1, -cam.x + sx, -cam.y + sy);
       drawGround(g);
+      if (beams) { // the light columns and their drifting dust
+        g.globalCompositeOperation = 'lighter'; g.drawImage(beams.img, 0, 0); // added light: it lifts the dark floor without greying it
+        light(g, body.x + 4, body.y + 2, Art.slabHiOf(theme), 30, 0.55, 'lighter'); // and a soft pool where the Colonel stands, so his shadow always has light to fall on
+        g.globalCompositeOperation = 'source-over'; const hi = Art.slabHiOf(theme); g.fillStyle = hi;
+        for (const m of beams.motes) {
+          const v = reduced() ? m.v : (m.v + (t * m.sp) / room.h) % 1; const y = v * room.h; const x = m.b.x + m.u * m.b.w + y * m.b.lean;
+          g.globalAlpha = 0.35 + 0.3 * Math.sin(t * 2 + m.u * 9); g.fillRect(Math.round(x), Math.round(y), 1, 1);
+        }
+        g.globalAlpha = 1;
+      }
       drawDoors(g);
 
       // danger and shots tint the plaza under them
@@ -922,7 +948,7 @@
         room = v.room; accent = v.accent || accent; dark = !!v.dark; glitched = !!v.glitched; npcs = v.npcs || [];
         if ((v.theme || null) !== theme) { theme = v.theme || null; if (deep) { const sz = { w: deep.w, h: deep.h }; deep = null; scene.resize(sz); } }
         zone = v.zone; glow = !!v.glow; powerTarget = v.powered === false ? 0 : 1; powerK = powerTarget; regionPower = !!v.regionPower; goalSide = v.goalSide || null;
-        art = Art.paint(room, { accent, seed: v.seed || 7, zone, glow, theme }); shade = floorLook();
+        art = Art.paint(room, { accent, seed: v.seed || 7, zone, glow, theme }); shade = floorLook(); beams = buildBeams();
         scene.setSim(v.sim); litT = 0; latch = null; near = null; touched = new Set();
         if (o.onNear) o.onNear(null);
         slideT = slide && !reduced() ? SLIDE : 0; slideDir = slide || null;
