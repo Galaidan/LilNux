@@ -40,3 +40,11 @@ test('the depth margin covers the largest parallax offset', () => {
   const m = RoomArt.depthMargin(480, 272);
   assert.ok(m >= Math.ceil(0.18 * 480 / 2), `margin ${m}`);
 });
+
+test('light columns: a few soft shafts across the room, leaning down-right (light from the top left), same every load', () => {
+  const A = globalThis.CK.RoomArt;
+  const a = A.lightColumns(480, 272, 9); const b = A.lightColumns(480, 272, 9);
+  assert.deepEqual(a, b); assert.ok(a.length >= 2 && a.length <= 5, String(a.length));
+  for (const c of a) { assert.ok(c.lean > 0, 'leans right going down'); assert.ok(c.a > 0 && c.a <= 0.6, 'soft'); assert.ok(c.w >= 20 && c.w <= 40); }
+  for (const t of ['kernel', 'fs', 'bash', 'core', 'systemd']) assert.ok(!/^#f{3,6}$/i.test(A.slabHiOf(t)), `${t}: the floor's own colour, never white`);
+});

@@ -268,6 +268,7 @@
         const show = () => {
           box.querySelector('p').innerHTML = code(lines[i]);
           record('say', ch.name, code(lines[i]));
+          if (h.voice) h.voice(speaker, lines[i]);
           box.querySelector('[data-ck=next]').textContent = i === lines.length - 1 ? 'Got it ✓' : 'Next ▶';
         };
         sayState = {

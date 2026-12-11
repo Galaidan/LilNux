@@ -690,5 +690,17 @@
     return img;
   }
 
-  CK.RoomArt = { ART, TILES, cliffs, paint, deep, vignette, PARALLAX, parallax, depthMargin };
+  // Passive light columns for the dark chapters: soft shafts falling from the top left across the floor, so characters
+  // standing in them throw shadows that read. Pure layout (tested); roomscene paints them clipped to the ground.
+  const BEAM = { EVERY: 130, WIDTH: [24, 38], LEAN: 0.45, ALPHA: 0.5 };
+  function lightColumns(w, h, seed) {
+    const R = rngOf(seed || 5); const n = Math.max(2, Math.round(w / BEAM.EVERY)); const out = [];
+    for (let i = 0; i < n; i++) {
+      const slot = w / n; const bw = BEAM.WIDTH[0] + R() * (BEAM.WIDTH[1] - BEAM.WIDTH[0]);
+      out.push({ x: Math.round(slot * i + slot * (0.15 + R() * 0.5) - h * BEAM.LEAN * 0.5), w: Math.round(bw), lean: BEAM.LEAN, a: BEAM.ALPHA * (0.8 + R() * 0.4), phase: R() * 6.28 });
+    }
+    return out;
+  }
+  const slabHiOf = (theme) => (themeArt(theme) && themeArt(theme).PALETTE.slabHi) || ART.slabHi;
+  CK.RoomArt = { ART, TILES, cliffs, paint, deep, vignette, PARALLAX, parallax, depthMargin, BEAM, lightColumns, slabHiOf };
 })(typeof window !== 'undefined' ? window : globalThis);

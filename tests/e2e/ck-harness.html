@@ -39,6 +39,7 @@
   <script src="../../js/ck/action.js"></script>
   <script src="../../js/ck/vitals.js"></script>
   <script src="../../js/ck/motion.js"></script>
+  <script src="../../js/ck/voice.js"></script>
   <script src="../../js/ck/pixengine.js"></script>
   <script src="../../js/ck/puzzlescene.js"></script>
   <script src="../../js/ck/ui.js"></script>
@@ -53,6 +54,7 @@
         onEquip: (id) => CK.Rules.equip(H.state, id), onUnequip: (id) => CK.Rules.unequip(H.state, id),
         onBuy: (id) => CK.Rules.buyUpgrade(H.state, id), onSkill: () => {},
         onLearned: (id) => CK.Rules.learn(H.state, id), speak: () => {}, inFight: () => !!H.fight,
+        voice: (who, text) => { (H.voiced = H.voiced || []).push([who, CK.Voice.plan(who, text).length]); },
       });
       H.ui.hud(H.state);
     });
