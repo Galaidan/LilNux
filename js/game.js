@@ -344,7 +344,8 @@
           ${editing ? '<button type="button" class="ghost" data-go="players">Cancel</button>' : ''}
         </div>
       </form>
-      <p class="note">🔒 Progress is saved only in this web browser on this computer. Nothing is sent anywhere.</p>`;
+      <p class="note">🔒 Progress is saved only in this web browser on this computer. Nothing is sent anywhere.</p>
+      ${window.LILNUX_VERSION ? `<p class="note build-version">v${window.LILNUX_VERSION}</p>` : ''}`;
     $('#pform').addEventListener('submit', (e) => {
       e.preventDefault();
       const f = new FormData(e.target);

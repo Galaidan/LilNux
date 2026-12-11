@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-11 (v45).
+Read this first, then the design docs it points to. Last updated 2026-12-11 (v46).
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -345,7 +345,12 @@ Entry screens (outside `js/ck/`):
 
 When adding files: add them to `index.html`, `tests/e2e/ck-harness.html` if tests need them, and the `FILES`
 list in `sw.js` (`tests/ck/wiring.test.js` checks this). **Bump `VERSION` in `sw.js` whenever shipped files
-change** (`lilnux-v32` with Chapter 6; the wiring test asserts the number, so update it there too).
+change** (`lilnux-v32` with Chapter 6; the wiring test asserts the number, so update it there too). Since v46 the
+same number also lives in `js/version.js` (`LILNUX_VERSION = 46`), shown dim under the privacy note on the launch
+page; the wiring test fails if it and `sw.js` disagree. The page can't read `sw.js`, and the sandbox test bans
+`importScripts`, so the two copies are deliberate. The service worker fetches with `cache: 'no-cache'` so a push
+reaches phones on the next launch instead of after GitHub's 10-minute HTTP cache. If a phone looks stale, check the
+label first: an old number means the home-screen app was resumed, not restarted (swipe it away and reopen).
 
 ## How we work (this PC)
 
