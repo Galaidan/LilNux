@@ -106,7 +106,27 @@
       if (fin) tone([[110, 0.14]]);
     } catch (e) { /* no audio */ }
   }
-  const SFX = { click, ambient, good: () => { const v = vary(); tone([[660 * v, 0.12], [880 * v, 0.2]]); }, bad: () => tone([[200, 0.25]]), win: () => tone([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.4]]), pop: () => tone([[520, 0.06]]), block: () => tone([[310, 0.05], [230, 0.07]]), swing1: () => swish(1), swing2: () => swish(2), swing3: () => swish(3) };
+  // Character voices: CK.Voice turns a line into blips; this plays them. A new line cuts the old one off.
+  let voiceNodes = [];
+  function voice(blips, keep) { // keep: a creature's cry plays over a line instead of cutting it
+    if (!S.sound || !blips || !blips.length) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const now = AC.currentTime; if (!keep) { for (const o of voiceNodes) { try { o.stop(now); } catch (e) { /* already done */ } } voiceNodes = []; }
+      const t0 = now + 0.02;
+      for (const b of blips) {
+        const t = t0 + b.t; const o = AC.createOscillator(); const g = AC.createGain();
+        o.type = b.wave; o.frequency.setValueAtTime(b.f, t); o.frequency.exponentialRampToValueAtTime(b.f2, t + b.d);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(b.g, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + b.d);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + b.d + 0.02); if (!keep) voiceNodes.push(o);
+        if (b.fm) { // a buzz: a low oscillator wobbling the pitch
+          const m = AC.createOscillator(); const mg = AC.createGain(); m.frequency.value = b.fm; mg.gain.value = b.f * 0.06;
+          m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(t + b.d + 0.02); if (!keep) voiceNodes.push(m);
+        }
+      }
+    } catch (e) { /* no audio */ }
+  }
+  const SFX = { click, voice, ambient, good: () => { const v = vary(); tone([[660 * v, 0.12], [880 * v, 0.2]]); }, bad: () => tone([[200, 0.25]]), win: () => tone([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.4]]), pop: () => tone([[520, 0.06]]), block: () => tone([[310, 0.05], [230, 0.07]]), swing1: () => swish(1), swing2: () => swish(2), swing3: () => swish(3) };
   const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
   function speak(html) {
     if (!canSpeak) return;

@@ -71,6 +71,12 @@
       const save = () => { player.ck = state; try { h.save(); } catch (e) { /* storage blocked: keep playing */ } };
       const xp = (n) => { if (n) h.addXP(n); };
       const sounds = []; // debug: what played
+      const voices = []; // debug: who spoke aloud
+      let cryAt = 0; // creatures cry when hit (at most every 0.25 s) and when beaten
+      const cry = (kind, mood) => {
+        const now = Date.now(); if (mood === 'hurt' && now - cryAt < 250) return; cryAt = now;
+        try { if (CK.Voice && h.sound && h.sound.voice && (!h.soundOn || h.soundOn())) { h.sound.voice(CK.Voice.cry(kind, mood), true); voices.push(kind + ':' + mood); if (voices.length > 50) voices.splice(0, 25); } } catch (e) { /* ignore */ }
+      };
       const sound = (k) => { try { if (h.sound && h.sound[k] && (!h.soundOn || h.soundOn())) { h.sound[k](); if (sounds.length > 200) sounds.splice(0, 100); sounds.push(k); } } catch (e) { /* ignore */ } };
       // The quiet room tone: on while you're in the Adventure with sound on and the page visible.
       let ambOn = false;
@@ -113,6 +119,7 @@
         onLearned: (id) => { if (id === 'rest') state.story.restUnlocked = true; else if (W.SKILLS[id]) R.learn(state, id); toolsChanged(); save(); }, // story steps (echo $$) are not skills
         onRest: () => { if (canRest()) busy(async () => { await ui.banner('💤 Resting…', 'systemctl suspend', 1800); await wake(S.rest(state, Math.random)); }); },
         speak: (t) => { if (h.speak) h.speak(t); },
+        voice: (who, text) => { try { if (CK.Voice && h.sound && h.sound.voice && (!h.soundOn || h.soundOn())) { h.sound.voice(CK.Voice.plan(who, text)); voices.push(who); if (voices.length > 50) voices.splice(0, 25); } } catch (e) { /* ignore */ } },
         inFight,
       });
 
@@ -457,6 +464,7 @@
           case 'parry': case 'dash': case 'reveal': case 'switch': case 'ping': sound('pop'); break;
           default: break;
         }
+        if ((ev.type === 'kill' || ev.type === 'hit') && ev.kind) cry(ev.kind, ev.type === 'kill' ? 'die' : 'hurt');
         if (ev.type === 'parry' && !firsts.parry) { firsts.parry = true; ui.toast(LINES.parry); }
         if (ev.type === 'guard' && !firsts.guard) { firsts.guard = true; ui.toast(LINES.guard); }
         if (ev.type === 'lock') sound('pop');
@@ -1090,7 +1098,7 @@
         CK._test.main = {
           get state() { return state; }, get room() { return room; }, get sim() { return sim; }, get scene() { return scene; }, get roomId() { return roomId; },
           engine, input, ui, events,
-          sceneKind: () => (puzzle ? 'puzzle' : scene ? 'room' : 'none'), sounds,
+          sceneKind: () => (puzzle ? 'puzzle' : scene ? 'room' : 'none'), sounds, voices,
           busy: () => lock > 0 || ui.busy(),
           get learning() { return m.learning; }, get learnExample() { return m.learnExample; },
           get lock() { return roomLock; }, get roomDrops() { return roomDrops; },
