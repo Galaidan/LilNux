@@ -1,6 +1,6 @@
 # LilNux — handoff for the next session
 
-Read this first, then the design docs it points to. Last updated 2026-12-11 (v43).
+Read this first, then the design docs it points to. Last updated 2026-12-11 (v44).
 
 **Kernel Beats is a separate project.** A private fork (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`, its
 own handoff) reworks the Adventure's Chapter 1 around bash, music and timing. Don't work on it from here and never
@@ -43,8 +43,14 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   his lunge (`nullnuxPose` in roomscene). Shadows: `Pixel.floorShade(lum)` inks them near-black and stronger on dark floors
   (mean ground brightness, sampled per room). Jer: "add passive light columns to make the shadows pop": on dark floors
   `RoomArt.lightColumns` lays 2-4 soft shafts down-right in the floor's own `slabHi` (added light, clipped to the ground),
-  with drifting dust motes, plus a soft pool where the Colonel stands. Next: Pip and Lil Tux, then NPCs by chapter with
-  deeper dialogue, then creatures and bosses.
+  with drifting dust motes, plus a soft pool where the Colonel stands. Round 2 (Jer: "continue", cache **`lilnux-v44`**):
+  `Pixel.volume` (opt-in `volume: true`, set on every SET entry except the Colonel/NullNux, tiles and props) lights each
+  sprite's top-left rim, deepens its bottom-right rim and adds a top-to-bottom gradient, leaving the outer outline, eyes and
+  holes alone; Pip and Lil Tux blink (`pip_blink`, `liltux_blink`); the Tile Thief has its own art (`thief_0/1`). Deeper
+  dialogue for the 21 Ch1-5 NPCs (personality beat, a callback, a few quiet 03:14 / while-resting hints that never name
+  NullNux as the Colonel; Acpi now mentions s2idle and that Fedora leaves hibernate off; CMOS says `sudo hwclock`; Hist sets
+  up `history -d`). Firmware friends stay at 4 lines (`firmware-map.test.js` caps them). Next: per-creature and boss redraws
+  with new shapes and 4-frame animation; Pip's own lines.
 - **2026-12-10: PRs 14-17 merged in order** (cache **`lilnux-v42`**). Motion v38, depth pass v39, NullNux white v40,
   story gaps v41, then v42 for one line the merge exposed: Pip's c20 boss card still said NullNux wears "a black cap"; it now
   says "in white armour" (core-world.js, script rebuilt). Every unit and e2e suite passed after each merge.
