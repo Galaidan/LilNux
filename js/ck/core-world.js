@@ -48,7 +48,7 @@
     intro: ['Colonel? Colonel, is that you? It’s me. It’s Lil Tux.', 'I’m stuck somewhere dark. I can hear you, but I can’t see you. Please, help me out of here.',
       'I’ll tell you what to fix. Just do what I say. Trust me.'],
     outro: ['NullNux is still here, Colonel. PID 0 can’t be killed. But he isn’t typing as you any more.',
-      'You let him idle. That’s all he was ever meant to do.'],
+      'You let him idle. That’s all he was ever meant to do. Every CPU has one, you know: swapper/0, swapper/1… All PID 0, all just sitting there. As they should.'],
     nodes: {
       c0: n(100, 300, 'Swap Wake', 'start'),
       c1: n(220, 300, 'Echo: Power Rail', 'problem', swap('watchdog', { watchdog: 2 }, 'enable'), { zone: 'firmware' }),

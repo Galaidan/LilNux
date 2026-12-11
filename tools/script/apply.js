@@ -51,6 +51,7 @@ function patch(p) {
   for (const f of Object.keys(p.srcs)) {
     const edits = p.changes.filter((c) => c.file === f).flatMap((c) => c.at.map((a) => ({ start: a.start, end: a.end, text: c.quote + L.encode(c.after, c.quote) + c.quote })));
     edits.sort((a, b) => b.start - a.start);
+    for (let i = edits.length - 1; i > 0; i--) if (edits[i].start === edits[i - 1].start) edits.splice(i, 1); // one string listed twice: patch it once
     let s = p.srcs[f]; for (const e of edits) s = s.slice(0, e.start) + e.text + s.slice(e.end);
     files[f] = s;
   }

@@ -109,8 +109,8 @@
   const kernel = {
     id: 'kernel', name: 'Kernel Core', accent: '#8b5cff', theme: 'kernel', chapter: 2, start: 'k0', boss: 'k18', exit: 'k19', powerNode: 'k12',
     intro: ['The Kernel Core. Every program on this machine runs in here, in turns. Lil Tux’s signal went this way.',
-      'Careful, Colonel. Things in here multiply.'],
-    outro: ['Its heads went quiet the moment the body did. And look: they’re coming to me. Orphans get adopted by PID 1. That’s the rule.',
+      'Careful, Colonel. Things in here multiply. Stay where I can see you. For your sake. Obviously not mine.'],
+    outro: ['Its heads went quiet the moment the body did. And look: they’re coming to me. Orphans get adopted by PID 1. That’s the rule. Nobody on my machine goes without a parent.',
       'The scheduler’s back in rhythm. And you’ve got a GPU now: you’ll see further on the map.',
       'Lil Tux’s signal goes east, out of the kernel. Toward… me. PID 1. Let’s go.'],
     nodes: {

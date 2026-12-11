@@ -109,7 +109,7 @@
   const station = {
     id: 'systemd', name: 'systemd Station', accent: '#38f2ff', theme: 'systemd', chapter: 3, start: 's0', boss: 's18', exit: 's19', powerNode: 's12',
     intro: ['systemd Station. Oh. Oh, Colonel. I know this place. These are my tracks.',
-      'On a real Fedora machine PID 1 IS systemd. That’s me. I start everything. Welcome to my home. It’s… a mess right now.'],
+      'On a real Fedora machine PID 1 IS systemd. That’s me. I start everything. Welcome to my home. It’s a mess. Someone’s been in here, Colonel. In MY timetable.'],
     outro: ['Every lamp green. The Golem was made of failed units: once they started, there was nothing left of it.',
       'local-fs.target reached. The root filesystem is mounted. And you’ve got a new power supply: you can take more hits now.',
       'Lil Tux’s signal is in the filesystem now. Somewhere in all those folders. Let’s go find him.'],
