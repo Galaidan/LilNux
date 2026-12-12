@@ -62,7 +62,7 @@ test('emboss: lit from the top left, shaded bottom right', () => {
   assert.equal(V.shade('rgb(100,50,0)', 0.5), 'rgb(50,25,0)');
 });
 
-// ---- rings v3: crisper bands, and a health ring around each creature once it's engaged
+// ---- rings v3: crisper bands, and health dots over each creature once it's engaged
 test('ring shading snaps to three clean bands: a lit rim, the body, a shaded rim', () => {
   assert.equal(V.band(V.bevel(-0.7, -0.7)), 'hi'); // the top-left rim faces the light
   assert.equal(V.band(1), 'mid');
@@ -81,9 +81,10 @@ test('a creature is engaged once it is hurt or comes close, and stays engaged', 
   assert.equal(V.foeEngaged({ hp: 30, maxHp: 30 }, R - 1, false), true, 'so does coming close');
   assert.equal(V.foeEngaged({ hp: 30, maxHp: 30 }, 500, true), true, 'once engaged, it stays engaged when it backs off');
 });
-test('a creature ring fits around its sprite: a few pixels past it, never tiny, never huge', () => {
-  assert.equal(V.foeRingR(16, 16), 11); assert.equal(V.foeRingR(10, 12), V.FOE.MIN_R);
-  assert.equal(V.foeRingR(48, 40), V.FOE.MAX_R); assert.ok(V.foeRingR(24, 18) > V.foeRingR(16, 16));
+test('health dots: five, one per fifth of life, never zero while alive; just-lost dots linger pale', () => {
+  assert.equal(V.FOE.DOTS, 5);
+  assert.deepEqual([1, 0.8, 0.61, 0.5, 0.2, 0.01, 0].map((f) => V.foeDots(f).on), [5, 4, 4, 3, 1, 1, 0]);
+  assert.deepEqual(V.foeDots(0.4, 1), { on: 2, lost: 3, n: 5 }); assert.equal(V.foeDots(0.4, 0.4).lost, 0);
 });
 test('lost life lingers as a pale chip, then drains down to what is left', () => {
   assert.equal(V.chip(1, 0.5, 0), 1, 'right after a hit the whole loss shows');

@@ -605,7 +605,7 @@ const tests = {
     await pg.waitForSelector('.ck-learn');
     assert.match(await pg.textContent('.ck-learn .p'), /\[user9lives@/);
   },
-  async 'engaged enemies wear a health ring; a fresh one across the room and a cloaked one show nothing'(b) {
+  async 'engaged enemies show health dots; a fresh one across the room and a cloaked one show nothing'(b) {
     const pg = await openWith(b, Object.assign({ node: 'f3', prev: 'f1', checkpoint: { region: 'firmware', node: 'f3' }, switches: ['f1'], explored: { firmware: ['f0', 'f1', 'f3', 'f5', 'f7'] }, cleared: { firmware: ['f1', 'f3'] } }, learnedFw));
     await settle(pg); await walk(pg, 'e', 'f5'); await settle(pg);
     await pg.evaluate(() => { const s = CK._test.main.sim; const P = s.player; s.enemies.forEach((e, i) => { e.speed = 0; e.shootTimer = e.lungeTimer = 999; e.x = P.x + 90 + i * 20; e.y = P.y; e.revealedUntil = 999; }); s.enemies[1].revealedUntil = 0; });
@@ -616,10 +616,10 @@ const tests = {
     const bars = await pg.evaluate(() => CK._test.main.scene.bars);
     const b0 = bars.find((x) => x.id === 'e0'); assert.ok(b0, JSON.stringify(bars)); assert.equal(b0.frac, 0.5); assert.equal(b0.tone, 'warn');
     assert.ok(!bars.some((x) => x.id === 'e1'), 'a cloaked mite gives nothing away');
-    const px = await pg.evaluate((bb) => { const m = CK._test.main; const d = m.engine.bctx.getImageData(Math.round(bb.x - m.scene.cam.x + bb.r * 0.707), Math.round(bb.y - m.scene.cam.y - bb.r * 0.707), 1, 1).data; return [d[0], d[1], d[2]]; }, b0);
-    assert.ok(px[0] > 120 && px[1] > 60 && px[1] < px[0] && px[2] < 80, 'the ring\'s top-right quarter (filled clockwise from the top) reads amber: ' + px);
-    const left = await pg.evaluate((bb) => { const m = CK._test.main; const d = m.engine.bctx.getImageData(Math.round(bb.x - m.scene.cam.x - bb.r * 0.707), Math.round(bb.y - m.scene.cam.y + bb.r * 0.707), 1, 1).data; return [d[0], d[1], d[2]]; }, b0);
-    assert.ok(left[0] < 90 && left[2] > left[0], 'its bottom-left quarter is the empty track: ' + left);
+    assert.equal(b0.on, 3, 'half life lights three of five dots');
+    const at = (bb, i) => pg.evaluate(([bb, i]) => { const m = CK._test.main; const d = m.engine.bctx.getImageData(bb.x - Math.round(m.scene.cam.x) + 2 + i * 4, bb.y - Math.round(m.scene.cam.y) + 2, 1, 1).data; return [d[0], d[1], d[2]]; }, [bb, i]);
+    assert.deepEqual(await at(b0, 0), [255, 179, 71], 'half life reads amber');
+    const last = await at(b0, 4); assert.ok(last[0] < 60 && last[2] > last[0], 'the last dot is empty: ' + last);
     await pg.evaluate(() => { const s = CK._test.main.sim; const e = s.enemies[2]; if (e) { e.x = s.player.x + 30; e.y = s.player.y; } });
     await wait(300);
     if (await pg.evaluate(() => !!CK._test.main.sim.enemies[2])) assert.ok((await pg.evaluate(() => CK._test.main.scene.bars)).some((x) => x.id === 'e2'), 'coming close engages it too');

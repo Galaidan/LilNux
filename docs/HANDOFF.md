@@ -29,11 +29,11 @@ in the top bar). Both share players, XP, ranks, badges and the sound switch (`lo
   bars cleaner, more defined and robust, and give enemies health circles around their sprites once engaged". The Colonel's rings
   (`ringPixels` + `buildRings` in roomscene) now snap their shading to three bands (`CK.Vitals.band`: lit rim, body, shaded rim)
   instead of a smooth gradient, have a solid 1 px ink outline and 1 px-plus ink breaks between segments, a faint dark halo for the
-  light columns, and a 4 px tube (was 3.6). The small bars over creatures are gone: once a creature is engaged (hurt, or within
-  `CK.Vitals.FOE.ENGAGE_R` 64 px of the Colonel; it stays engaged) it wears a health ring around its sprite in four quarters, filled
-  clockwise from the top, mint / amber at half / coral at a quarter (`foeLife`), sized by `foeRingR`; life just lost lingers as a
-  pale chip that drains (`chip`). Same exclusions as the old bars (bosses, zombies, orphans, disguised mimics, serpent body,
-  cloaked). `scene.bars` still lists what's drawn (now with `r`, `tone`). The boss HUD bar got the same treatment in CSS (ink
+  light columns, and a 4 px tube (was 3.6). Creature health shows as five embossed dots over the head (Jer tried rings around the sprite first and found them
+  "a bit much"): once a creature is engaged (hurt, or within `CK.Vitals.FOE.ENGAGE_R` 64 px of the Colonel; it stays engaged)
+  the dots appear, one per fifth of life (`foeDots`, never zero while alive), mint / amber at half / coral at a quarter
+  (`foeLife`); dots just lost stay pale while the chip drains (`chip`). Same exclusions as the old bars (bosses, zombies,
+  orphans, disguised mimics, serpent body, cloaked). `scene.bars` lists what's drawn (`on`, `lost`, `tone`). The boss HUD bar got the same treatment in CSS (ink
   border, lit top and shaded bottom edge, eased drain). Drawing only: hitboxes untouched. Shots: project files `hud-v47/`.
 - **2026-12-11: character refresh, shared systems** (branch `claude/project-thread-iiwdvt`, cache **`lilnux-v43`**). Jer: refine
   every sprite (more detail, bigger palette, voices, deeper dialogue, shadows, movement). Phase 1 was a table of all 56
