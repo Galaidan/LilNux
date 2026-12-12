@@ -61,3 +61,34 @@ test('emboss: lit from the top left, shaded bottom right', () => {
   assert.equal(V.shade('#808080', 2), 'rgb(255,255,255)');
   assert.equal(V.shade('rgb(100,50,0)', 0.5), 'rgb(50,25,0)');
 });
+
+// ---- rings v3: crisper bands, and health dots over each creature once it's engaged
+test('ring shading snaps to three clean bands: a lit rim, the body, a shaded rim', () => {
+  assert.equal(V.band(V.bevel(-0.7, -0.7)), 'hi'); // the top-left rim faces the light
+  assert.equal(V.band(1), 'mid');
+  assert.equal(V.band(V.bevel(0.7, 0.7)), 'lo');
+  assert.ok(['hi', 'mid', 'lo'].includes(V.band(V.bevel(1, 0))));
+});
+test('creature life: mint above half, amber at half or less, coral at a quarter or less', () => {
+  assert.deepEqual([V.foeLife(30, 30).tone, V.foeLife(16, 30).tone, V.foeLife(15, 30).tone, V.foeLife(7.5, 30).tone, V.foeLife(1, 30).tone], ['ok', 'ok', 'warn', 'low', 'low']);
+  assert.equal(V.foeLife(15, 30).frac, 0.5); assert.equal(V.foeLife(-3, 30).frac, 0); assert.equal(V.foeLife(40, 30).frac, 1);
+  assert.equal(V.foeLife(15, 30).color, '#ffb347'); assert.equal(V.foeLife(30, 30).color, '#6dffb0'); assert.equal(V.foeLife(2, 30).color, '#ff5d73');
+});
+test('a creature is engaged once it is hurt or comes close, and stays engaged', () => {
+  const R = V.FOE.ENGAGE_R; assert.ok(R >= 48 && R <= 96, 'close means a lunge or two away');
+  assert.equal(V.foeEngaged({ hp: 30, maxHp: 30 }, R + 40, false), false, 'a fresh creature across the room shows no ring');
+  assert.equal(V.foeEngaged({ hp: 29, maxHp: 30 }, 500, false), true, 'any damage engages it');
+  assert.equal(V.foeEngaged({ hp: 30, maxHp: 30 }, R - 1, false), true, 'so does coming close');
+  assert.equal(V.foeEngaged({ hp: 30, maxHp: 30 }, 500, true), true, 'once engaged, it stays engaged when it backs off');
+});
+test('health dots: five, one per fifth of life, never zero while alive; just-lost dots linger pale', () => {
+  assert.equal(V.FOE.DOTS, 5);
+  assert.deepEqual([1, 0.8, 0.61, 0.5, 0.2, 0.01, 0].map((f) => V.foeDots(f).on), [5, 4, 4, 3, 1, 1, 0]);
+  assert.deepEqual(V.foeDots(0.4, 1), { on: 2, lost: 3, n: 5 }); assert.equal(V.foeDots(0.4, 0.4).lost, 0);
+});
+test('lost life lingers as a pale chip, then drains down to what is left', () => {
+  assert.equal(V.chip(1, 0.5, 0), 1, 'right after a hit the whole loss shows');
+  const a = V.chip(1, 0.5, 0.2); assert.ok(a < 1 && a > 0.5, String(a));
+  assert.equal(V.chip(1, 0.5, 5), 0.5, 'it never drains past what is left');
+  assert.equal(V.chip(0.3, 0.6, 0.1), 0.6, 'healing jumps straight up');
+});
