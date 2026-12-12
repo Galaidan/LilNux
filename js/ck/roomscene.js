@@ -222,6 +222,7 @@
       for (const p of steam) { if (!reduced()) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; } p.life -= dt; }
       for (let i = steam.length - 1; i >= 0; i--) if (steam[i].life <= 0) steam.splice(i, 1);
       ventT = Math.max(0, ventT - dt / 0.7);
+      trackFoeRings(dt);
       { const P0 = sim.player; const st = CK.Vitals.stability(P0.stability, P0.maxStability); ringA += (st.alpha - ringA) * Math.min(1, dt * 3);
         const want = P0.heat > 0.5 || sim.time < P0.overheatUntil || (sim.hadFoes && !sim.outcome && sim.enemies.some((e) => !e.dead)) ? 1 : 0; // the heat ring shows in a fight, or while there's heat
         heatA += (want - heatA) * Math.min(1, dt * 4); if (heatA < 0.05 && !want) heatA = 0;
@@ -414,50 +415,58 @@
     }
     // ---- the rings around the Colonel (CK.Vitals): stability in 10 sections, heat outside it, steam when kill cools him
     // Two embossed tubes, drawn pixel by pixel into a small sprite that is rebuilt only when what it shows changes.
-    const RING_R = 20.5; const RING_HEAT = 27; const RING_CY = 14; const RING_W = 3.6; // mid radii, body centre above his feet, tube width
+    // v3: shading snaps to three bands (lit rim, body, shaded rim), a solid 1 px ink outline and ink breaks between
+    // segments make every cell read on its own, and a faint dark halo keeps the rings readable in the light columns.
+    const RING_R = 20.5; const RING_HEAT = 27; const RING_CY = 14; const RING_W = 4; // mid radii, body centre above his feet, tube width
     const RING_BOX = Math.ceil(RING_HEAT + RING_W / 2 + 2) * 2 + 1;
     const RING_OUT = RING_HEAT + RING_W / 2 + 2; // the outer edge of the heat ring's glow
-    const ringPx = (() => { // every pixel of both rings: ring, segment, where it sits across the tube and along its segment
-      const out = []; const c = (RING_BOX - 1) / 2; const step = TAU / 10;
-      for (let y = 0; y < RING_BOX; y++) for (let x = 0; x < RING_BOX; x++) {
-        const dx = x - c; const dy = y - c; const d = Math.hypot(dx, dy);
-        for (const [ring, mid] of [['st', RING_R], ['ht', RING_HEAT]]) {
-          const off = d - mid; const half = RING_W / 2; if (Math.abs(off) > half + 1) continue;
-          const ang = (Math.atan2(dx, -dy) + TAU) % TAU; const seg = Math.min(9, Math.floor(ang / step)); const along = ang / step - seg; // 0..1 clockwise inside its segment
+    const INK = [5, 6, 13];
+    // every pixel of a segmented ring around (c, c): body, ink (outline and the breaks) or halo, plus its band
+    function ringPixels(box, rings, segs, gap) {
+      const out = []; const c = (box - 1) / 2;
+      for (let y = 0; y < box; y++) for (let x = 0; x < box; x++) {
+        const dx = x - c; const dy = y - c; const d = Math.hypot(dx, dy); let best = null;
+        for (const [ring, mid, w] of rings) {
+          const off = d - mid; const half = w / 2; const ao = Math.abs(off); if (ao > half + 2) continue;
+          const ang = (Math.atan2(dx, -dy) + TAU) % TAU; const step = TAU / segs[ring]; const seg = Math.min(segs[ring] - 1, Math.floor(ang / step)); const along = ang / step - seg; // 0..1 clockwise inside its segment
           const gapPx = Math.min(along, 1 - along) * step * d; // distance to the nearest segment break, in pixels
           const ux = dx / (d || 1); const uy = dy / (d || 1); const across = Math.max(-1, Math.min(1, off / half)); // -1 inner edge .. 1 outer edge
-          out.push({ i: (y * RING_BOX + x) * 4, ring, seg, along, edge: Math.abs(off) > half || gapPx < 0.7, lit: CK.Vitals.bevel(ux * across, uy * across), x, y });
-          break;
+          const kind = ao > half + 1 ? 'halo' : ao > half || gapPx < gap ? 'ink' : 'body';
+          const p = { i: (y * box + x) * 4, ring, seg, along, kind, edge: kind !== 'body', band: CK.Vitals.band(CK.Vitals.bevel(ux * across, uy * across)), x, y };
+          if (!best || (best.kind === 'halo' && kind !== 'halo')) best = p;
         }
+        if (best) out.push(best);
       }
       return out;
-    })();
+    }
+    const ringPx = ringPixels(RING_BOX, [['st', RING_R, RING_W], ['ht', RING_HEAT, RING_W]], { st: 10, ht: 10 }, 1);
+    const BANDS = { hi: (c) => c.map((v) => v + (255 - v) * 0.5), mid: (c) => c, lo: (c) => c.map((v) => v * 0.6) };
+    const SLOT = { hi: 'lo', mid: 'mid', lo: 'hi' }; // an empty slot is recessed: lit from the other side
     let ringCv = null; let ringKey = ''; let lastHeat = 0; let gain = null; let heatA = 0; // the sprite, what it shows, heat just added (flash), the heat ring's eased presence
     const HEAT_LOW = [255, 156, 40]; const HEAT_HIGH = [255, 34, 52];
     const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
     function buildRings(st, o) {
       if (!ringCv) { ringCv = document.createElement('canvas'); ringCv.width = ringCv.height = RING_BOX; }
       const c = ringCv.getContext('2d'); const img = c.createImageData(RING_BOX, RING_BOX); const D = img.data; const sc = rgb(st.color);
-      let A = 1; const put = (i, col, f, a) => { const w = Math.max(0, f - 1.25) * 0.9; for (let j = 0; j < 3; j++) { const v = Math.min(255, col[j] * f); D[i + j] = v + (255 - v) * w; } D[i + 3] = a * A; }; // f past 1.25: the lit rim catches a white highlight
+      const put = (i, col, a) => { D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = Math.round(a); };
       for (const p of ringPx) {
-        A = p.ring === 'st' ? o.ringA : o.heatA;
+        const A = p.ring === 'st' ? o.ringA : o.heatA; if (A <= 0) continue;
+        if (p.kind === 'halo') { put(p.i, INK, 70 * A); continue; }
+        if (p.kind === 'ink') { put(p.i, INK, 255 * Math.max(A, p.ring === 'st' ? 0.95 : A)); continue; } // the outline stays solid when the full ring fades, so it reads on a pale floor
         if (p.ring === 'st') {
-          if (p.edge) { const a0 = A; A = Math.max(A, 0.95); put(p.i, [5, 6, 13], 1, 200); A = a0; continue; } // the outline stays dark when the tube fades, so it reads on a pale floor
-          if (p.seg < st.on) put(p.i, sc, p.lit, 255); else put(p.i, [40, 48, 78], 2 - p.lit, 230); // lost sections: a recessed slot, lit from the other side
+          if (p.seg < st.on) put(p.i, BANDS[p.band](sc), 255 * A); else put(p.i, BANDS[SLOT[p.band]]([30, 38, 70]), 235 * A);
           continue;
         }
-        if (o.heatA <= 0) continue;
-        if (p.edge) { put(p.i, [5, 6, 13], 1, 200); continue; }
         const h = (p.seg + p.along) * 10; // the heat this pixel stands for
         const k = p.seg / 9; const col = o.hot ? HEAT_HIGH : HEAT_LOW.map((v, j) => v + (HEAT_HIGH[j] - v) * k);
-        if (h < o.heat) put(p.i, col, p.lit, 255);
+        if (h < o.heat) put(p.i, BANDS[p.band](col), 255 * A);
         else if (o.cost && h < o.heat + o.cost) { const over = o.heat + o.cost >= 100; const on = (p.x + p.y) % 2 === 0; // the cost preview: a hatched ghost of what it would add
-          put(p.i, over ? [255, 60, 70] : [255, 226, 150], on ? p.lit * 1.1 : p.lit * 0.6, on ? 235 : 150); }
-        else put(p.i, [42, 26, 34], 2 - p.lit, 220);
+          put(p.i, BANDS[on ? p.band : 'lo'](over ? [255, 60, 70] : [255, 226, 150]), (on ? 240 : 170) * A); }
+        else put(p.i, BANDS[SLOT[p.band]]([50, 28, 38]), 230 * A);
         if (o.gain && h >= o.gain[0] && h < o.gain[1]) { const w = o.gain[2]; D[p.i] += (255 - D[p.i]) * w; D[p.i + 1] += (255 - D[p.i + 1]) * w; D[p.i + 2] += (255 - D[p.i + 2]) * w; } // what was just added glows white, then cools
       }
       c.putImageData(img, 0, 0);
-      let edgeA = 0; for (const p of ringPx) if (p.ring === 'st' && p.edge) edgeA = Math.max(edgeA, D[p.i + 3]); fx.ringOutline = edgeA;
+      let edgeA = 0; for (const p of ringPx) if (p.ring === 'st' && p.kind === 'ink') edgeA = Math.max(edgeA, D[p.i + 3]); fx.ringOutline = edgeA;
     }
     function drawVitals(g, P) {
       const V = CK.Vitals; const cx = Math.round(P.x); const cy = Math.round(P.y - RING_CY);
@@ -798,20 +807,45 @@
 
     // Health bars over creatures you can see (bosses get a named bar in the HUD instead). Cloaked = no bar.
     const FOE_H = { glitchMite: 16, loopWisp: 24, forkImp: 16, forker: 24, zombie: 20, spinlock: 20, hydra: 40, hydraHead: 18, faultSpark: 12, timerUnit: 22, crashLoop: 18, socketUnit: 18, golem: 48, brokenLink: 16, tmpMite: 10, diskHog: 22, gremlin: 16, gremlinKing: 48, glob: 16, aliasMimic: 16, quote: 16, pipeWriter: 20, pipeReader: 14, serpent: 28, serpentSeg: 14, strayPointer: 12, bgJob: 16, watchdog: 16, auditd: 16, nullnux: 32, tileThief: 12 };
-    let bars = [];
+    // Health dots over creatures once they're engaged (hurt, or close to the Colonel). Bosses get a named bar in the
+    // HUD instead; cloaked creatures give nothing away. Five embossed dots in an ink frame, mint / amber / coral by life
+    // left; dots just lost stay pale for a moment, then go dark. Drawn last, over the vignette.
+    let bars = []; const engaged = new Map(); const chips = new Map();
+    function ringable(e) { return !(e.dead || e.boss || e.kind === 'zombie' || e.orphan || e.disguised || (e.kind === 'serpentSeg' && !e.tail)); } // zombies are already dead; orphans are on their way to PID 1; a barrel has no health; only the serpent's tail can be hurt
+    function foeSeen(e) { return !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil; }
+    function trackFoeRings(dt) {
+      const P = sim.player; const V = CK.Vitals;
+      for (const e of sim.enemies) {
+        if (!ringable(e)) { engaged.delete(e.id); chips.delete(e.id); continue; }
+        const was = engaged.has(e.id); const d = Math.hypot(e.x - P.x, e.y - P.y);
+        if (!was && foeSeen(e) && V.foeEngaged(e, d, false)) engaged.set(e.id, { a: reduced() ? 1 : 0 });
+        const en = engaged.get(e.id); if (!en) continue;
+        en.a = Math.min(1, en.a + dt / 0.15);
+        const f = V.foeLife(e.hp, e.maxHp).frac; chips.set(e.id, reduced() ? f : V.chip(chips.has(e.id) ? chips.get(e.id) : f, f, dt));
+      }
+    }
+    const DOT = 3; const PITCH = 4; // a dot's core, and dot to dot (one ink pixel between)
     function drawBars(g, sx, sy) {
       bars = [];
-      for (const e of sim.enemies) {
-        if (e.dead || e.boss || e.kind === 'zombie' || e.orphan || e.disguised || (e.kind === 'serpentSeg' && !e.tail)) continue; // a barrel has no health bar; only the serpent's tail can be hurt // zombies are already dead; orphans are on their way to PID 1
-        const visible = !e.cloaked || sim.time < e.revealedUntil || sim.time < e.stunUntil;
-        if (!visible) continue;
-        const w = e.kind === 'loopWisp' ? 18 : 14; const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));
-        const x = Math.round(e.x - w / 2); const y = Math.round(e.y + e.r + 2 - (FOE_H[e.kind] || 16) - 4);
+      for (const e0 of sim.enemies) {
+        const en = engaged.get(e0.id); if (!en || !ringable(e0) || !foeSeen(e0)) continue;
+        const e = atBody(e0); const life = CK.Vitals.foeLife(e0.hp, e0.maxHp); const dots = CK.Vitals.foeDots(life.frac, chips.get(e0.id));
+        const w = dots.n * PITCH + 1; const x = Math.round(e.x - w / 2); const y = Math.round(e.y + e0.r + 2 - (FOE_H[e0.kind] || 16) - 7);
         const X = x - Math.round(cam.x) + sx; const Y = y - Math.round(cam.y) + sy;
-        g.fillStyle = A.cliff3; g.fillRect(X - 1, Y - 1, w + 2, 4);
-        g.fillStyle = '#1c2448'; g.fillRect(X, Y, w, 2);
-        g.fillStyle = frac > 0.5 ? COL.mint : frac > 0.25 ? COL.amber : COL.coral; g.fillRect(X, Y, Math.max(1, Math.round(frac * w)), 2);
-        bars.push({ id: e.id, x, y, w, frac });
+        const col = rgb(life.color); const css = (c) => `rgb(${c.map(Math.round).join(',')})`;
+        g.globalAlpha = en.a * (e0.bg ? 0.45 : 1);
+        g.fillStyle = 'rgba(5,6,13,0.35)'; g.fillRect(X - 1, Y - 1, w + 2, DOT + 4); // a soft halo so it reads in the light columns
+        g.fillStyle = css(INK); g.fillRect(X, Y, w, DOT + 2); // the ink frame and the breaks between dots
+        for (let i = 0; i < dots.n; i++) {
+          const dx = X + 1 + i * PITCH; const dy = Y + 1;
+          const base = i < dots.on ? col : i < dots.on + dots.lost ? [255, 246, 228] : null;
+          if (!base) { g.fillStyle = css(BANDS.mid([30, 38, 70])); g.fillRect(dx, dy, DOT, DOT); g.fillStyle = css(BANDS.lo([30, 38, 70])); g.fillRect(dx, dy, DOT, 1); g.fillRect(dx, dy, 1, DOT); continue; } // empty: recessed
+          g.fillStyle = css(BANDS.mid(base)); g.fillRect(dx, dy, DOT, DOT);
+          g.fillStyle = css(BANDS.lo(base)); g.fillRect(dx, dy + DOT - 1, DOT, 1); g.fillRect(dx + DOT - 1, dy, 1, DOT);
+          g.fillStyle = css(BANDS.hi(base)); g.fillRect(dx, dy, 1, 1); // lit from the top left
+        }
+        g.globalAlpha = 1;
+        bars.push({ id: e0.id, x, y, w, frac: life.frac, tone: life.tone, on: dots.on, lost: dots.lost });
       }
     }
 
