@@ -43,7 +43,7 @@ The text below was moved word for word from the old HANDOFF.md on 2026-12-25. "N
   dialogue for the 21 Ch1-5 NPCs (personality beat, a callback, a few quiet 03:14 / while-resting hints that never name
   NullNux as the Colonel; Acpi now mentions s2idle and that Fedora leaves hibernate off; CMOS says `sudo hwclock`; Hist sets
   up `history -d`). Firmware friends stay at 4 lines (`firmware-map.test.js` caps them). Next: per-creature and boss redraws
-  with new shapes and 4-frame animation; Pip's own lines. PR #18 merged to main (8c6bbfa, live v44 confirmed).
+  with new shapes and 4-frame animation; Pip's own lines. PR #18 merged to main (bb2a562, live v44 confirmed).
   Round 3 (cache **`lilnux-v45`**): every creature and boss redrawn (layered shapes, 3-4 tones per material) with a four-frame
   loop `<key>_0.._3` (roomscene plays four frames at 8 fps when `_3` exists; mites too); canvases and hitboxes unchanged
   (glob frames 1-2 and the thief's frame 2 sit 1 px lower inside the canvas). Helpers in sprites.js: `ell inked dots nudge
@@ -93,7 +93,7 @@ The text below was moved word for word from the old HANDOFF.md on 2026-12-25. "N
   `tests/ck/storyline.test.js` walks the story path through all six chapters and checks the rests, clues, history numbers,
   PIDs and the script itself. How to use it: `docs/script/README.md`.
 
-- **2026-12-10: Chapter 3 invisible walls, round 2** (branch `claude/project-thread-x6cybt`, cache **`lilnux-v35`**). the user still
+- **2026-12-10: Chapter 3 invisible walls, round 2** (branch `claude/project-thread-x6cybt`, cache **`lilnux-v35`**). The user still
   hit invisible walls in the Station. Cause: lamp posts (`O`), signal gantries (`W`) and unit lamps/turrets (`u`) drew a 3-7 px
   pole and a 9 px base on a fully solid 16 px tile, so about two thirds of what stopped the Colonel was bare floor. The old
   audit only asked for 8 drawn columns, which a 9 px base passes. Each now stands on a 14x12 footing that fills its tile
@@ -125,7 +125,7 @@ The text below was moved word for word from the old HANDOFF.md on 2026-12-25. "N
   once the command is built. New creature: Stray Pointer. API for Ch5/Ch6: `CK.Tiles`, `ui.tiles(spec)`, `CK.Drops`.
   Notes: `docs/superpowers/plans/2026-12-09-command-tiles-and-drops-README.md`.
 - **2026-12-09: Chapter 5, Bash Bazaar** (branch `claude/project-thread-rvg1jz`, cache **`lilnux-v29`**, PR #4, merged and pushed on
-  the user's go-ahead after PR #5; Pages deployed 448b9c5). 22 bazaar rooms past the Forest exit, pipelines built stall by stall (`grep` from Shelly, `|` and `>` from
+  the user's go-ahead after PR #5; Pages deployed f811840). 22 bazaar rooms past the Forest exit, pipelines built stall by stall (`grep` from Shelly, `|` and `>` from
   Tee), clue 6 (signal traced to pid 0 on host colonel), the Pipe Serpent (Network Card), and the `echo $$` cliffhanger into
   Chapter 6, The NullNux Paradox (the final chapter, designed in its own thread). Notes and rulings:
   `docs/superpowers/plans/2026-12-09-chapter-5-bash-bazaar-README.md`.
@@ -175,9 +175,9 @@ The text below was moved word for word from the old HANDOFF.md on 2026-12-25. "N
   offset from the room centre; cliffs are deeper. `tests/ck/roomgen-golden.test.js` pins all 32 Chapter 1 grids. Notes:
   `docs/superpowers/plans/2026-12-08-collisions-and-depth-README.md`. This is round 1 of Chapters 2–4
   (design `docs/superpowers/specs/2026-12-08-chapters-2-4-design.md`, approved): next is Chapter 2, Kernel Core.
-- Before that, `main` was at `47bf339`, cache **`lilnux-v20`** (2026-12-06: the controls round, merged from `ck-controls-map` and
+- Before that, `main` was at `904a35d`, cache **`lilnux-v20`** (2026-12-06: the controls round, merged from `ck-controls-map` and
   pushed, checked live the same day: `sw.js` serves v20 and the new `action.js` is served; menu memory, dash cooldown, 1.4 s hit invulnerability, trap tap-parry / hold-barrier, echo hold-to-aim,
-  3D map; build notes `docs/superpowers/plans/2026-12-06-controls-and-3d-map-README.md`. Earlier 2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `a70755f` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
+  3D map; build notes `docs/superpowers/plans/2026-12-06-controls-and-3d-map-README.md`. Earlier 2026-12-06: CLAUDE.md and the Stop hook, no game change; 2026-12-03: three-strike sword combo with its own sounds and poses, see `docs/superpowers/plans/2026-12-03-sword-combo-README.md`; 2026-11-30: door labels hide under bubbles and touch buttons; 2026-11-28: smaller bubbles, goal and lock labels fade out after entering a room). Before that, the Firmware map rework (branch `ck-firmware-map`) was merged as `2dab051` and pushed 2026-11-27 (checked the same day: `sw.js` serves v15; `js/ck/rules.js`,
   `js/ck/sprites.js` and `css/ck.css` return 200). Everything below is merged and pushed. Still to check on a real iPhone: door labels vs the HUD, crossfade and shimmer cost.
 - Every local branch is merged into `main` (safe to delete): `ck-action`, `ck-chapter1`, `ck-colonel-look`,
   `ck-combo-finish`, `ck-craft-floors`, `ck-firmware-map`, `ck-hud-buttons`, `ck-polish`, `ck-signs-clear`,

@@ -8,10 +8,10 @@ Read this before a task. Before you finish, replace what changed and update the 
 
 - Family web game that teaches Fedora 44 and Linux. Two modes sharing one save: **Learn** (lessons, quizzes, a pretend terminal) and **Adventure** (Colonel Kernel, a pixel action game).
 - All six Adventure chapters are built. Chapter 6 is the last one planned.
-- The last game change on `main` is `152ec63` (PR #21), build **v47**. Only docs changed after it. The live site was recorded serving v47 on 2026-12-23.
+- The last game change on `main` is `0ac5204` (PR #21), build **v47**. Only docs changed after it. The live site was recorded serving v47 on 2026-12-23.
 - Nothing is in progress. The next round starts from playtest notes or a new request.
 
-## Tests on `152ec63`
+## Tests on `0ac5204`
 
 Run 2026-12-25 on Linux in Chromium. Nothing failed or was skipped.
 
@@ -48,6 +48,7 @@ Waiting on the user:
 
 ## Branches and folders
 
+- **History was rewritten and force-pushed on 2026-12-25** for privacy, so every older commit id changed. Any copy cloned before that must be cloned again. Never push or merge from an old copy: it would bring the old history back.
 - Three GitHub branches are not in `main`: `ck-chapter5-superseded` and `wip-hud-rings` (both replaced by newer work), and `ck-rooms` (November). Don't build on them.
 - On the PC, work only in `C:\ClaudeBro\LilNux`. Playtest zips go in `C:\ClaudeBro\LilNux-playtests` and are throwaway.
 - **Kernel Beats is a separate project** (`Galaidan/Kernel-Beats`, `C:\Kernel-Beats`). Fixes go from LilNux to it, never back.

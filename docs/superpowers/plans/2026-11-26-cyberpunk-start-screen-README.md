@@ -3,7 +3,7 @@
 All commentary, decisions and caveats from the build go here instead of the chat. Newest entries at the bottom of each task.
 Plan: `2026-11-26-cyberpunk-start-screen.md` · Spec: `../specs/2026-11-26-cyberpunk-start-screen-design.md`
 
-## Task 1 — pure core + wiring (done, commit 37185e0)
+## Task 1 — pure core + wiring (done, commit 5e11233)
 - Added `js/start-fx.js` (score + field simulation), `css/entry.css` (stub), wired both into `index.html` and `sw.js`; cache is now `lilnux-v14`.
 - 190 unit tests pass (173 existing + 16 FX + 1 wiring).
 - **Call:** runners carry their own `bounds` because the planned `stepRunner(r, dt, rng)` has no screen size. Cosmetic risk only.
@@ -42,7 +42,7 @@ Plan: `2026-11-26-cyberpunk-start-screen.md` · Spec: `../specs/2026-11-26-cyber
 ## Task 6 — handoff addendum (paste into `docs/HANDOFF.md` after the `handoff-2026-11-26` branch is merged)
 **Why here and not in HANDOFF.md:** `main` still has the old 2026-11-22 handoff; the rewritten one is only on the unmerged `handoff-2026-11-26` branch, so editing it on this branch would conflict.
 
-- **Repo state:** branch `cyberpunk-start` (off `main` at `968015b`), cache **`lilnux-v14`**, not pushed. Design: `docs/superpowers/specs/2026-11-26-cyberpunk-start-screen-design.md`; plan: `docs/superpowers/plans/2026-11-26-cyberpunk-start-screen.md`; approved mockup: `docs/superpowers/specs/2026-11-26-cyberpunk-start-screen-mockup.html`.
+- **Repo state:** branch `cyberpunk-start` (off `main` at `d0ac7e8`), cache **`lilnux-v14`**, not pushed. Design: `docs/superpowers/specs/2026-11-26-cyberpunk-start-screen-design.md`; plan: `docs/superpowers/plans/2026-11-26-cyberpunk-start-screen.md`; approved mockup: `docs/superpowers/specs/2026-11-26-cyberpunk-start-screen-mockup.html`.
 - **What changed:** the Welcome (pick-a-player) screen and the hub are "Circuit Void" entry screens: always dark, centered, embossed buttons, neon lightbars, a live Tron circuit field and a synthesized synthwave loop. Tagline: "Crack the machine, level up, save the day. No pressure."
 - **Rule:** the `players` and `hub` views are always dark (`body[data-screen="entry"]`, set in `go()`); every other view keeps the normal light/dark look. The music plays only on those two views and stops for Learn and the Adventure.
 - **Code map:** `js/start-fx.js` (pure score + field simulation, then the canvas/Web Audio runtime: `StartFX.mount/unmount/setSound/isMounted/_debug`); `css/entry.css` (the dark tokens and all entry-screen styling). `go()` and the 🔊 handler in `js/game.js` drive it.

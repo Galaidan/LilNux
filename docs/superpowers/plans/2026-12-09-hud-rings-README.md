@@ -6,7 +6,7 @@ Design: `docs/superpowers/specs/2026-12-09-hud-rings-design.md`. Cache `lilnux-v
 
 The work was built on the user's machine, uncommitted, on a local `ck-chapter5` branch whose Chapter 5 (Fork Bomb Swarm,
 UPS Battery, Package Port hook) was never pushed. `main` shipped a different Chapter 5 (PR #4, Pipe Serpent) and Chapter 6
-since. Only the HUD change was ported onto `main` (diff of the working tree against local commit `b1170f2`, applied with
+since. Only the HUD change was ported onto `main` (diff of the working tree against local commit `13ca903`, applied with
 `git am -3`). The local alternate Chapter 5 is untouched and not in this branch.
 
 ## Merge rulings

@@ -152,7 +152,7 @@ rooms, roomgen, roomart, foes, action, input, pixengine, roomscene, puzzlescene,
 
 - [ ] **Step 1: Be on the branch**
 
-The plan was committed on `ck-chapter1`, which was cut from `main` at `a8fd659`.
+The plan was committed on `ck-chapter1`, which was cut from `main` at `e6c554a`.
 
 ```powershell
 git switch ck-chapter1; git log --oneline -1

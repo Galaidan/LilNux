@@ -26,7 +26,7 @@ apply.
 
 ## Global Constraints
 
-- **Branch** `ck-chapter2` off `main` (`4e7de29`).
+- **Branch** `ck-chapter2` off `main` (`5f8800d`).
 - **Cache.** The cache goes to `lilnux-v23` at the end. Update `tests/ck/wiring.test.js` with it.
 - **New shipped files** go in `index.html` (after their Chapter 1 counterpart), `tests/e2e/ck-harness.html` and
   `sw.js` `FILES`. The new files are `js/ck/kernel-world.js`, `kernel-rooms.js`, `kernel-art.js`,

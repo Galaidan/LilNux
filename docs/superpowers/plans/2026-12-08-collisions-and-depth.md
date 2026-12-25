@@ -22,7 +22,7 @@ layers and deeper cliff faces. Chapter 1's room layouts stay byte-identical.
 ## Global Constraints
 
 - **Branch** `ck-collisions-depth`: the design branch `ck-chapters-2-4` renamed (it is `main` plus the spec
-  commit `46204aa` and this plan).
+  commit `8cfd6e3` and this plan).
 - **Cache.** Bump `VERSION` in `sw.js` from `lilnux-v20` to `lilnux-v21`, and update `tests/ck/wiring.test.js`.
 - **New files.** Every new shipped file goes in `index.html`, `tests/e2e/ck-harness.html` and `sw.js` `FILES`.
   This plan adds none.
